@@ -1,0 +1,1718 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>SREの文化的コンテキスト</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Chapter 4. The Cultural Context of SRE" data-type="chapter" epub:type="chapter"><div class="chapter" id="ch04">
+<h1><span class="label">第4章 </span>SREの文化的コンテキスト</h1><div data-type="note"><p>この作品はAIを使って翻訳されている。ご意見、ご感想をお待ちしている：<a href="mailto:translation-feedback@oreilly.com">translation-feedback@oreilly.com</a></p></div>
+<p class="byline">著者：アイレット・サクト、ブライアン・クジア、イゴール・オクス、
+<span class="keep-together">ジェニファー・ペトフ、</span>
+<span class="keep-together">ルカ・チェルヴァシオ、</span>
+ネイサン・ハーヴェイ、ローマン・サイベル<br/>
+<span class="keep-together">ガレット・ホルタウスとの</span>共著</p>
+<p>組織文化は、SRE変換の長期的な成功または
+失敗の基盤となる。SREは技術的な
+実践やプロセスに依存しているが、それらは周囲の環境や、それらを実装する人々によって深く影響を受ける。我々が言いたいのは、初日から
+好ましい文化が整っていることが前提条件だということではなく、むしろ
+支援的な文化を築くことが、成功するSREの実践を確立し維持する上で
+役立つということだ。 本章では、文化の決定的な重要性について、データに基づき、
+研究に裏付けられた論拠を提示する。これにより、SREを支える文化的要素を特定し、
+文化がSREの成功に不可欠である理由を明確に説明し、信頼性の文化を
+確立・育成するための計画を策定し、文化的アンチパターンを
+認識して緩和するのに役立つだろう。</p>
+<section data-pdf-bookmark="The Case for Culture" data-type="sect1"><div class="sect1" id="ch04_the_case_for_culture">
+<h1>文化の重要性</h1>
+<blockquote>
+<p>5つ目の「9」は「人」だ。</p>
+<p data-type="attribution">トリシャ・ウィアー、Google SREマネージャー</p>
+</blockquote>
+<p>まず、テクノロジー主導の環境において、文化がなぜ
+ユーザへの高い信頼性の確保、エンジニアの満足度向上、
+そして組織全体の成功を実現するための
+強力な触媒となるのか、その根拠を明らかにすることから始めよう。</p>
+<p>ウィアの引用にある「ナイン」とは、
+信頼性のパーセンテージに含まれる「9」の数を指す。可用性99.999％（<a data-primary="five nines" data-type="indexterm" id="id1215"></a>）は
+「ファイブ・ナイン」と呼ばれる。この視点は、プロセスやツールを通じて
+信頼性を向上させることはできるものの、人間の振る舞い、コラボレーション、
+そして根底にある文化こそが、最高水準のパフォーマンスに到達し、
+それを維持するために不可欠であることを強調している。 このレベルの成熟度を達成した組織は、
+<span class="keep-together">信頼性を</span>最大で1桁分向上させることができる。GoogleのSREの
+創始者であるベン・トレイナー・スロスは、SREチームが
+信頼性のための専任の代弁者となる能力を極めて重要視しており、
+SREを効果的に機能させるためには文化的要素が不可欠である。これについて
+さらに掘り下げてみよう。</p>
+<section data-pdf-bookmark="Key Elements of a Reliability-Focused Culture" data-type="sect2"><div class="sect2" id="ch04_key_elements_of_a_reliability_focused_culture">
+<h2>信頼性を重視する文化の重要な要素</h2>
+<p>本質的に、SREはソフトウェア<a data-primary="culture" data-seealso="organizational culture" data-type="indexterm" id="id1216"></a><a data-primary="organizational culture" data-seealso="culture" data-type="indexterm" id="id1217"></a><a data-primary="organizational culture" data-secondary="key elements" data-type="indexterm" id="id1218"></a>エンジニアリングの考え方を、本番環境の
+サービス管理に応用するものだ。このアプローチは、体系的で戦略的かつ
+再現性のある改善を促進し、手作業への依存を減らしながら、
+システムを持続可能性を持ってスケールさせることを可能にする。このエンジニアリングの考え方が、
+堅牢な信頼性重視の文化が繁栄するための基盤となる。</p>
+<p>このような
+文化を醸成し、これらの原則を日々の現実のものにするには、どのような実践的なステップが必要だろうか。
+信頼性を重視する高パフォーマンスな文化は、連携、学習、コラボレーション、そしてユーザ
+満足度を優先するいくつかの重要な
+構成要素の上に築かれる。これらの文化的構成要素は、チームが
+複雑なシステムを効果的に管理し、インシデントに対応し、
+継続的な改善を推進するために不可欠だ。これらが相まって、SREの実践が繁栄し、有意義な
+成果をもたらすための条件を作り出すのだ。</p>
+<p>まずは基本から始めよう。
+信頼性を重視する文化には、2つの基本的な側面がある：</p>
+<dl>
+<dt>ユーザに焦点を当てる</dt>
+<dd>
+<p>SREは本質的にユーザ中心である。これには、エンドユーザのニーズや目標を深く
+理解すること、そして彼らの
+シグナルを活用して製品やサービスを継続的に改善することが含まれる。 SREのアプローチは
+「いかなる犠牲を払っても信頼性を追求する」<em>ものではない</em>。むしろ、SREは信頼性とスピードのスペクトルに沿って、エンドユーザとビジネスの期待のバランスを取ることに焦点を当てている。信頼性の高いシステムを維持することは
+、根本的にはこれらの期待に応えることであり、それがひいては
+ユーザの満足につながる。そのためには、ユーザ体験を忠実に反映した方法で、システムの正常性とパフォーマンスを測定する必要がある。</p>
+</dd>
+<dt>中核の価値としての信頼性</dt>
+<dd>
+<p>信頼性に対する
+組織的なコミットメントが前提となる。信頼性は単なる
+技術的な目標としてだけでなく、あらゆる製品やサービスに不可欠な要素として理解される。
+エンジニアから経営陣に至るまで、組織全体で
+その価値が認められ、評価され、報われることが必要であり、それによってSREが
+意思決定の場に参画できるようになる。</p>
+</dd>
+</dl>
+<p>これらの概念は他のすべての基盤となるが、具体的な文化的要素や実践によって支えられなければならない。</p>
+</div></section>
+<section data-pdf-bookmark="Fostering a Reliability-Focused Culture" data-type="sect2"><div class="sect2" id="ch04_fostering_a_reliability_focused_culture">
+<h2>信頼性重視の文化の醸成</h2>
+<p>前節で概説した基本原則と、SREが知られる高い卓越性の基準を支える「<a data-primary="organizational culture" data-secondary="fostering" data-type="indexterm" id="id1219"></a>」の文化的要素が7つある。それらは以下の通りだ：</p>
+<ul>
+<li>
+<p>データ駆動型の考え方</p>
+</li>
+<li>
+<p>コラボレーションと責任の共有</p>
+</li>
+<li>
+<p>学習と継続的な改善</p>
+</li>
+<li>
+<p>非難しない文化</p>
+</li>
+<li>
+<p>心理的安全性</p>
+</li>
+<li>
+<p>信頼</p>
+</li>
+<li>
+<p>エンパワーメント</p>
+</li>
+</ul>
+<p>このセクションでは、信頼性重視の文化を構成する要素を表す
+いくつかの側面から、これらをそれぞれ掘り下げていく。2つの基本的な
+側面である「中核的価値としての信頼性」と「ユーザ重視」が、
+他のすべての基盤となっている。それでは、残りの7つの
+文化的側面が、これら2つを<em>どのように</em>促進<em>するのかを</em>詳しく見ていこう。 ソフトウェア
+開発ライフサイクル全体にわたり、組織が
+信頼性を重視する文化や実践をビジネスにどのように統合できるかを検討する。</p>
+<section data-pdf-bookmark="Data-driven mindset" data-type="sect3"><div class="sect3" id="ch04_data_driven_mindset">
+<h3>データ駆動型の考え方</h3>
+<p>SREでは、取り組みの優先順位を効果的に付け、将来のインシデントを最小限に抑えるために、データ駆動型の<a data-primary="organizational culture" data-secondary="data-driven mindset" data-type="indexterm" id="orgcult-relfoc_ddmndst"></a> アプローチが必要だ。例えば、
+目標に対する達成度を測定したり、問題が発生した際にアラートを出したり、
+根本原因を発見するために問題をデバッグしたりするため、様々なメトリックを確立する必要がある。<em>測定文化</em>を取り入れることで、<a data-primary="measurement culture" data-type="indexterm" id="mesrcltr"></a> このデータ駆動型のアプローチが促進される。</p>
+<p>適切な目標を設定し、透明性を確保し、
+データ駆動型の意思決定プロセスを構築するには、<em>重要性または関連性のあるあらゆるものを
+</em>測定する必要がある。つまり、信頼性メトリックだけでなく、無駄な作業のメトリックや顧客体験を表すデータも必要となる。このデータは、
+ギャップを特定し、ビジネスニーズや顧客の期待に基づいて解決策の優先順位を
+付けるのに役立つ。 例えば、事後検証（
+インシデント事後レビュー、PIRとも呼ばれる）からのデータは、
+パターンを特定し、障害分析への投資を導く上で極めて重要だ。</p>
+<p>SREは、Googleにおける大規模な本番システムの運用とスケーリングという課題に対処するために創設された。
+このスケーリングには、技術的な変更だけでなく、
+
+<span class="keep-together">組織的および</span>人的な変化も必要だった。組織は、イノベーションを阻害することなく、
+「顧客満足」という共通の目標に向かって一致団結しなければならなかった。これは、ビジネス、開発、運用といった異なる
+組織間のインセンティブを整合させることを意味した。これを達成するには、
+製品ライフサイクル全体にわたる共通言語が必要となる。 システム
+信頼性の分野において、その共通言語は現在、サービスレベル指標（SLI）やサービスレベル目標（SLO）といった概念を通じて広く定着している。<a data-type="xref" href="ch08.html#ch08">第8章で</a>論じるこれらの
+要素は、SREの測定文化の基盤を形成し
+、データ駆動型の考え方を文脈化するものである。</p>
+<p>「100％の信頼性」という達成不可能な目標に
+完全に囚われるのではなく、イノベーションを起こすためには、
+システムがユーザの期待に応えつつ許容できる
+リスクの上限と失敗許容度を数値的に推定する方法が必要だ。これを「<em>エラーバジェット</em>」として表現する――つまり、
+ユーザが許容できる停止時間の量である（<a data-type="xref" href="ch08.html#ch08">第8章参照</a>）。 私たちは、エラーバジェットに対して現状がどの程度達成されているかを測定し、
+これをデータ駆動型のプロセス、意思決定、および作業計画に活用する。
+例えば、ロールアウトを凍結したり、チームの一部を一時的に
+信頼性向上業務に再配置したりする決定を下すこともある。</p>
+<p>測定文化は、信頼性メトリックだけでなく、
+私たちが自らに課す高い卓越性の基準を支える
+ビジネスのあらゆる側面に適用される。例えば、Googleでは非常に
+徹底した事後分析<a data-primary="postmortems" data-secondary="importance" data-type="indexterm" id="id1220"></a>の文化があり、詳細なレポートの作成や
+事後分析のアクション項目のトラッキングなどが含まれる。レポートの作成や
+アクション項目の実装に体系的な遅延が見られた際、
+私たちはデータ駆動型のアプローチを採用した。 メトリクスを収集し、
+「最初の草案の作成」や「レビューと公開」にかかる最大時間など、
+事後分析プロセスに関連するSLOを設定した。また、
+これらのSLOの遵守状況をトラッキングするために、ダッシュボード、アラート、
+経営陣が確認できるレポートも作成した。これにより、レポートの
+公開時間が短縮され、アクション項目の実装率が向上し、
+「同じ根本原因」による再発インシデントが減少した。</p>
+<p class="fix_tracking">同様に、優先度の高い内部課題の対応についても、
+（レポート機能と明確な期待値を伴う）SLOを導入した。これには、
+内部への進捗報告までの時間や、課題の解決までの時間が含まれる。
+インシデントに関しては、以下のようなメトリックに対する目標を設定し、遵守を徹底している：</p>
+<dl>
+<dt>対応不能なインシデントの割合</dt>
+<dd>
+<p>対応不能な
+インシデントの発生率が高いことは、ノイズが多いか、設定が不適切な
+<span class="keep-together">監視体制</span>を示唆している<span class="keep-together">。</span></p>
+</dd>
+<dt>手動で検出されたインシデントの割合</dt>
+<dd>
+<p>ユーザや他のチームから
+最初に報告される問題の割合が高い場合は、SLIの定義が不適切であるか、
+監視範囲が不十分であることを示唆している。</p>
+</dd>
+<dt>インシデントあたりのページ数比率</dt>
+<dd>
+<p>単一のインシデントに対してアラートが多すぎると、
+当直担当者の注意が散漫になり、何が起きているのかを診断しにくくなる。</p>
+</dd>
+</dl>
+<p>この測定文化を人事運営にも適用している。バーンアウトを
+防ぐため、オンコール時間のメトリックを追跡している。また、オンコール担当者が
+本番環境で手動による変更を適用しなければならない頻度もトラッキングしており、
+この数値を可能な限りゼロに近づけるよう努めている<a data-primary="measurement culture" data-startref="mesrcltr" data-type="indexterm" id="id1221"></a> 。</p>
+<p>結局のところ、データ駆動型の考え方は、パフォーマンスの測定<a data-primary="organizational culture" data-secondary="data-driven mindset" data-startref="orgcult-relfoc_ddmndst" data-type="indexterm" id="id1222"></a> から、効果的な優先順位付けや
+コラボレーションの推進に至るまで、SREが行うすべての活動の基盤となっている。</p>
+</div></section>
+<section data-pdf-bookmark="Collaboration and shared responsibility" data-type="sect3"><div class="sect3" id="ch04_collaboration_and_shared_responsibility">
+<h3>コラボレーションと責任の共有</h3>
+<p>SREの責任範囲は広範であるため<a data-primary="organizational culture" data-secondary="collaboration and shared responsibility" data-type="indexterm" id="orgcult-relfoc_colab"></a>、緊密なコラボレーションと
+足並みの統一が不可欠であり、それはあらゆるレベルで実現されなければならない。すなわち、SREチーム内部、
+より広範なSRE組織内、そして関連するソフトウェア
+開発チームとの間においてもである。</p>
+<section data-pdf-bookmark="Within a team" data-type="sect4"><div class="sect4" id="ch04_within_a_team">
+<h4>チーム内において</h4>
+<p>機能や組織間のサイロ化についてはよく語られるが（<a data-primary="collaboration" data-secondary="within teams" data-secondary-sortas="teams" data-type="indexterm" id="id1223"></a> ）、サイロは
+チーム内においても、情報、
+専門知識、あるいはスキルの孤立という形で存在し得る。知識のサイロが形成される一般的な理由としては、
+職の安定のために知識を独占すること、無知（コラボレーションがなぜ有益なのかを
+理解していないこと）、不信感（
+潜在的なパートナーシップが実際に役立つとは信じていないこと）、あるいは単に
+時間の不足や明確な期待の欠如などが挙げられる。 サイロ化への傾向を
+克服するには、情報を共有することで人々が利点を受けられるような
+文化を築くことが重要だ。学習重視の組織は、
+成長志向を奨励し、人々にすべてを知っていることを期待するのではなく、
+継続的な改善に投資する。Googleでは、評価や昇進を通じて
+コラボレーションを積極的に報いるよう努めている。これを実現するために、
+さまざまな戦略を通じて透明性と広範な知識共有を
+促進している。</p>
+<p>最新情報の共有や信頼性に関する課題の検討を行う仕組みの一つが、
+毎週<em>開催される本番環境ミーティング</em>（<a data-type="xref" href="ch06.html#ch06">第6章</a>参照）だ。ここでは、<a data-primary="production meetings" data-type="indexterm" id="id1224"></a>SREチームのメンバーが、過去のインシデントやそこから得た教訓、
+および今後の本番環境の変更、リリース、テストについて互いに情報を共有する。</p>
+<p>もう一つの戦略は、毎週行われる<em>トレーニングセッション</em>だ。ここでは、<a data-primary="training sessions" data-type="indexterm" id="id1225"></a>の各チーム
+メンバーが、製品、技術、SREの基礎、個人的な
+取り組みなどについて発表を行う。知識の共有に加え、トレーニングセッションは
+教えることによる個人の成長を促し、オンコール時の
+準備を向上させ、学習文化を育む役割も果たしている。</p>
+<p>知識のサイロを打破し、専門知識を共有するための3つ目の仕組みは、<a data-primary="Wheel of Misfortune" data-type="indexterm" id="id1226"></a>「<em>Wheel of Misfortune</em>」（<a data-type="xref" href="ch05.html#ch05">第5章参照</a>）のようなシミュレーションへの参加だ。</p>
+<p class="fix_tracking">我々は、
+<a href="https://sre.google/resources/practices-and-processes/no-heroes"><em>英雄的行為</em></a>
+に依存することを避けるよう努めている。これは、必要な時に個人が独自に並外れた努力を払い、
+複雑な問題を解決したり未然に防いだりすることを指す。その場では満足感を得られ、
+称賛されることも多いが、長期的にはこの振る舞いは好ましくなく、
+いくつかのSREアンチパターンにつながる：</p>
+<ul>
+<li>
+<p>それは、決して解決されない体系的な問題をマスキングしてしまう。チームには、
+現実的なSLOを設定したり、長期的な体系的な
+改善に取り組んだりする動機が生まれない。</p>
+</li>
+<li>
+<p>これにより、チームメンバーに求められる業務について、非現実的な期待を
+強めるようなチーム文化が醸成されてしまう。</p>
+</li>
+<li>
+<p>これは持続不可能であり、バーンアウトにつながる。</p>
+</li>
+<li>
+<p>サイロ化を招く。</p>
+</li>
+</ul>
+</div></section>
+<section class="pagebreak-before less_space" data-pdf-bookmark="Within the broader SRE organization" data-type="sect4"><div class="sect4" id="ch04_within_the_broader_sre_organization">
+<h4>より広範なSRE組織内において</h4>
+<p>ジュニアSREは、組織全体の経験豊富なSREとのやり取りを通じて、
+方法論やベストプラクティスを学ぶことで、<a data-primary="collaboration" data-secondary="within SRE organizations" data-secondary-sortas="SRE organizations" data-type="indexterm" id="id1227"></a> に利点をもたらす。また、
+経験豊富なSREの個人的および組織的な
+成長戦略を観察し、それをレプリケーションすることもできる。可能な限り、地理的に同じ場所に集まることは、
+この学習にプラスの効果をもたらす。</p>
+<p>チームレベルの運用会議と同様に、Googleではサイト全体で毎週
+<em>運用会議</em>が開催されており、そこで<a data-primary="production meetings" data-type="indexterm" id="id1228"></a>チームはオンコール時の課題や学びを共有している。これには
+過去に処理したインシデントの検討、新しいプロジェクトの設計、そしてSREにとって有益な
+新しい自動化技術についての議論が含まれる（サイドバー<a data-type="xref" href="ch06.html#ch06_production_meetings">「運用会議」</a>を参照）。 さらに、SREのリーダーシップは定期的に
+「Google’s Greatest Hits and
+Misses」と題した全社向けレポートを発行している。これは、ユーザや収益に最も
+深刻な影響を与えたインシデントについて、透明性が高く可読性が高い四半期ごとのレビューであり、エンジニアに
+サービス停止を防止し、信頼性の高いシステムを構築する方法を教えることを目的としている。</p>
+<p>また、あるチームの<a data-primary="tech talks" data-type="indexterm" id="id1229"></a> 分野の専門家が、組織全体に向けてプレゼンテーション
+やデモを行う<em>テックトークも</em>、コラボレーションや責任の共有、
+知識の交換を促進する。このトピックについては
+<a data-type="xref" href="ch05.html#ch05">第5章</a>でさらに詳しく掘り下げる。</p>
+</div></section>
+<section data-pdf-bookmark="Outside SRE" data-type="sect4"><div class="sect4" id="ch04_outside_sre">
+<h4>SREの外</h4>
+<p>Googleは意図的にSREを<a data-primary="collaboration" data-secondary="SRE and development functions" data-type="indexterm" id="colab_sredev"></a> 開発部門から分離し、
+自律性を確保している――SREチームは開発リーダーに報告しない（<a data-type="xref" href="ch06.html#ch06">第6章</a>）。その目的は、
+SREと開発が対等なパートナーとして緊密にコラボレーションできるようにすることだ。</p>
+<p><em>ユーザー中心の</em>文化<a data-primary="user-focused culture" data-type="indexterm" id="id1230"></a>は、SREと
+開発が<em>適切な信頼性を備えたシステム</em>を維持するための共通のフレームワークを提供する。ここで
+いう「適切な信頼性」とは、顧客のニーズによって定義されるものである。ビジネスオーナーは
+、特定の製品にとって「適切な」信頼性のレベルを定義する必要があり、
+組織文化は、開発者と
+運用担当者の双方がそれを実行できるようにすべきである。</p>
+<p>GoogleのSREおよび開発組織は、2つの重要な優先事項のバランスを取るよう意図的に
+構成されている。開発の主な焦点は
+製品の機能性に寄与する機能を提供することであり、SREの主な焦点は
+信頼性を提供すること（それ自体がミッションクリティカルな機能である）だ。 両者とも、価値があり安定した製品を
+作成するという共通の目標に向かって取り組んでおり、どちらの役割も
+製品に対するオーナーシップ意識を持ち、意思決定や優先順位を
+ビジネスゴールに整合させなければならない。例えば、5ナインの
+信頼性が求められる定評のある製品では、意図的にロールアウトを遅らせ、
+自動ロールバックや徹底したカナリアテストが実施される。 逆に、新製品の場合、顧客は
+多くの場合、新機能をいち早く体験することに興味があり、
+サービス停止に対してもより寛容である可能性があるため、開発チームとSREチームは、
+スピードと
+イノベーションを優先するために、より低いSLOを設定することを決定する場合がある。 しかし、これは、新興製品の急速な展開という性質を理由に、開発側が一方的に
+信頼性を無視したり、SREの考慮事項を脇に追いやってよい、あるいはそうすべきだ
+という意味ではない。むしろ、どのようなトレードオフが行われているのか、そしてその理由について明確な合意のもと、
+協力して取り組むべきだ。</p>
+<p>SLOやエラーバジェットにより、ビジネス、開発、運用各チームは、
+合意されたビジネスゴールに向けた進捗状況をトラッキングできる。我々は皆、
+ユーザに最大の価値を提供できるよう、開発のスピードと信頼性の
+バランスを取りたいと考えている。</p>
+<p>SREと開発者の間のコラボレーションは、開発者が
+本番環境に関する会議に参加すること、インシデントや
+事後検証のレビューでの協力、そしてSREと開発者のリーダーシップ<em>による運用レビュー</em>を通じてさらに促進される。そこでは、
+両チームが共同で本番環境のメトリックや先行指標を検証する。</p>
+<p>頻繁に議論の的となるのは、SREが新製品の設計に
+どの段階で関与すべきかという点だ。 関与が遅れると、設計や運用に関して指摘されたリスクが
+信頼性基準を満たさない場合、SREによるレビューが
+リリース遅延につながる可能性がある。信頼性の専門家として、SREは
+将来の製品の信頼性や拡張性について助言できなければならない。また、
+本番環境の責任者として、SREは<a data-primary="organizational culture" data-secondary="collaboration and shared responsibility" data-startref="orgcult-relfoc_colab" data-type="indexterm" id="id1231"></a><a data-primary="collaboration" data-secondary="SRE and development functions" data-startref="colab_sredev" data-type="indexterm" id="id1232"></a> 新しい開発内容を事前に把握し、
+本番環境への移行や
+サポートに必要な人的リソースやコンピューティングリソースを割り当てる必要がある。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Learning and continuous improvement" data-type="sect3"><div class="sect3" id="ch04_learning_and_continuous_improvement">
+<h3>学習と継続的改善</h3>
+<blockquote>「良い危機を無駄にしてはならない」。
+<p data-type="attribution">ウィンストン・チャーチルによるものと広く帰属表示されている</p>
+</blockquote>
+<p><a data-primary="organizational culture" data-secondary="postmortems" data-type="indexterm" id="id1233"></a><a data-primary="postmortems" data-type="indexterm" id="id1234"></a>への新機能追加といったイノベーションには、本質的に変化と
+リスクが伴うため、ある程度のシステム失敗は避けられない。 我々はサービス停止を、
+学びと改善のための貴重な機会と捉えている（<a data-type="xref" href="ch11.html#ch11">第11章</a>）。しかし、これは手続き上の
+および／または体系的な原因を特定できた場合にのみ可能となる。<em>事後分析は</em>、
+サービス停止から学ぶための体系化されたプロセスである。これは、
+再発するインシデントを防止・低減する、あるいは
+少なくともその発生確率と影響を軽減するための、広範なメカニズムを提供する。 私たちは、
+インシデントに関する文書記録を社内で公開している。これには、緩和措置、影響、根本原因、および
+再発防止のためのフォローアップ措置が含まれる。さらに、
+ポストモーテムを広く共有することで、チームが共同で停止から学び、
+教訓を改善に向けた具体的な行動へと転換し、
+他のチームが自身のシステムで同様のインシデントを防止できるようにしている。</p>
+<p>優れた事後分析は非難を伴わず、誰に
+責任があるかという議論を防ぐ。責任の帰属表示を行うのではなく、理解と
+
+<span class="keep-together">改善</span>に焦点を当てる<span class="keep-together">。</span></p>
+<p>事後分析のプロセスは、継続的な改善を推進し、
+SREがもたらす高い水準の卓越性を支える仕組みの
+一例に過ぎない。 その核心にあるのは、学習と継続的な改善を通じて、
+SREのデータ駆動型かつソフトウェアエンジニアリング的な考え方を活用し、
+システムそのものを根本的に改善し、より
+自律的なものにして、将来の障害を未然に防ぐことだ。このテーマは、<a data-type="xref" data-xrefstyle="select:labelnumber" href="ch05.html#ch05">本書の第5章</a>、<a data-type="xref" data-xrefstyle="select:labelnumber" href="ch11.html#ch11">第11章</a>、<a data-type="xref" data-xrefstyle="select:labelnumber" href="ch12.html#ch12">第12章</a>、<a data-type="xref" data-xrefstyle="select:labelnumber" href="ch13.html#ch13">第13章など</a>、多くの章にわたり織り込まれている。</p>
+</div></section>
+<section data-pdf-bookmark="Blamelessness and blame awareness" data-type="sect3"><div class="sect3" id="ch04_blamelessness_and_blame_awareness">
+<h3>非難しない文化と非難への意識</h3>
+<p>非難を伴わない事後検証（<a data-primary="organizational culture" data-secondary="blamelessness" data-type="indexterm" id="id1235"></a>）は、非難を伴わない文化の一側面である。安全な
+環境を作成し、学習の文化を育むには、
+非難を理解し、認知バイアスを認識することが必要だ。<a href="https://oreil.ly/UWN5A">ブレネー・ブラウンが指摘するように</a>、非難は
+不快感を解消する手段となり得る。 「基本的帰属誤謬」（他者の行動を内面的属性に帰属させ、自身の行動を外的
+状況に帰属させる傾向）や「後知恵バイアス」（過去の出来事を予測可能だったと見なす傾向）といった<a href="https://oreil.ly/AY7oG">
+認知バイアスを</a>認識することが
+極めて重要だ。</p>
+<p><em>非難しない文化は</em>、<a data-primary="blamelessness" data-type="indexterm" id="id1236"></a>インシデント発生後の責任の焦点を、<em>人から</em>
+<em>システムやプロセスへと</em>移す。責任のなすり合いは、リスク
+回避や恐怖、過ちを隠そうとする傾向につながり、その結果、
+状況認識が低下し、問題が蓄積するリスクが高まり、
+組織の先を見越した対応能力が制限される――つまり、
+革新や改善の能力を阻害することになる。 それに対し、非難しない文化は、インシデントの発生を<em>許してしまった</em>システムやプロセスを特定し、改善することに焦点を当てる。それは、個人が善意で行動し、
+入手可能な最善の情報に基づいて意思決定を行うことを前提としている。</p>
+<p><em>「非難への気づき（Blame Awareness）」は</em>、この「<a data-primary="blame awareness" data-type="indexterm" id="id1237"></a>」をさらに一歩進めたものだ。これは、非難が
+人間にとって自然な反応であることを認めつつ、それを無視するのではなく、
+一見ミスに見える行動が、その行動をとった本人にとって当時<em>なぜ</em>理にかなっていた<em>のかについて</em>、
+意識的かつ好奇心を持って検証することを奨励する。それは、
+「当時の状況、入手可能な情報、そしてその瞬間のプレッシャーを
+考慮すると、なぜこの行動は妥当だったのか？」と問うものである。 このアプローチは、
+「何があったか」の背後にある「なぜ」を理解しようとするものであり、
+それによってシステム上の欠陥に対するより深い
+理解につながる。</p>
+<p>しかし、非難から理解へのこの転換は、<a data-primary="accountability, blameless cultures" data-type="indexterm" id="id1238"></a>責任の免除とみなされるべきではない。事後検証は、サービス停止中に
+発生した人的エラーに焦点を当てるものではないが、全員が
+高いエンジニアリング基準を遵守することが重要だ。Googleのエンジニアリング部門の
+全員に対して期待が寄せられており、これらはGoogleのユーザや事業に
+広範な影響を及ぼすシステムに取り組む際には特に重要となる。
+事後検証では、コードおよびシステムの運用において適切なエンジニアリング基準が
+遵守されていたかどうかを評価し、不備が発見された場合には適切な
+是正措置を提示すべきである。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="id1239">
+<h1>従業員が悪意を持って行動した場合はどうなるか？</h1>
+<p>SREの原則の導入を目指す人々、特に金融や規制産業の関係者からよく聞かれる懸念は、<a data-primary="organizational culture" data-secondary="malicious actions" data-type="indexterm" id="id1240"></a>「もし従業員が悪意のある行動（例えば窃盗など）に及んだ場合はどうするのか」というものである。その場合、
+非難したり、厳格に責任を追及したりすることが適切ではないのか？</p>
+<p>「 <a href="https://oreil.ly/qK7RN"><em>ジャスト・カルチャーの原則は</em></a> の原則は、誠実なミス、リスクを伴う振る舞い、無謀な行為、そして明らかな犯罪のインスタンスを区別することができる。後者の2つは、懲戒処分や法的措置が適切となる稀なインスタンスだ。しかし、従業員の日常的な振る舞いに関しては、適切なリスクテイクとイノベーションを促進するために、
+非難を避けるべきだ。 たとえ
+一線を越えてしまったケースであっても、事後検証を行い、次のように問うことが重要だ。誰かが
+その一線を越えることが
+不可能になるよう、システムをどのように
+改善できるか？<a href="https://oreil.ly/9KgSy">最小権限の原則を</a>適用しているか？
+それらのリソースに対して監査機能が有効になっているか？ 機密性の高い業務には適切な審査・承認プロセスが設けられているか？</p>
+</div></aside>
+</div></section>
+<section data-pdf-bookmark="Psychological safety" data-type="sect3"><div class="sect3" id="ch04_psychological_safety">
+<h3>心理的安全性</h3>
+<p><a href="https://oreil.ly/z-Msz">エイミー・エドモンドソン博士によれば</a>、<em>心理的安全性とは</em>、アイデアや質問、懸念、
+あるいはミスを率直に発言しても、罰せられたり<a data-primary="organizational culture" data-secondary="psychological safety" data-type="indexterm" id="id1241"></a><a data-primary="psychological safety" data-type="indexterm" id="id1242"></a>辱められたりしないという
+確信のことだ。</p>
+<p>この状態を確立するには、責任追及をしない文化が不可欠だ。
+心理的安全性があれば、人々はインシデントを
+早期にエスカレーションしたり、問題を報告したり、根本原因を特定するために質問したり、
+情報を共有したりすることをためらわない。それがなければ、インシデント対応のライフサイクル全体が
+機能不全に陥る――緩和措置が
+遅れたり、解決に時間がかかったり、重要な学習
+段階が損なわれたりする（<a data-type="xref" href="ch10.html#ch10">第10章</a>参照）。</p>
+<p>さらに、心理的安全性は、
+継続的改善の文化を育む上で不可欠な要素だ。チームメンバーが安全だと感じれば、
+サービス停止や事後検証のコンテキストをはるかに超えて、現状に疑問を投げかけ、
+より良い働き方を提案する意欲が湧く。これは次のような
+質問として表れる。「なぜこの骨の折れるタスクをこの方法で行わなければならないのか？
+システムアーキテクチャは理にかなっているか？バックアップのテストを
+行っていないのは問題ないのか？ もし……だったら？」</p>
+<p>マネージャーや組織は、人々が安心してアイデアを
+発言できる環境を作成する上で重要な役割を果たす。これには、
+自身の過ちを認めること（例：「理解できていなかった」）によって心理的安全性を促進したり、質問をすることで好奇心を示したり、
+率先垂範したり、他者を励ましたり、他者からの質問を
+（例えば、
+<a href="https://oreil.ly/xWjmg">驚いたふりをする</a>といった悪い習慣を通じて）
+萎縮させないことが含まれる。
+管理職には、仕事を単なる
+実行上の問題ではなく、学習の機会として位置づけることで、
+心理的安全性を育む明確な責任がある。人々は、質問をしたり
+助けをリクエストしたりすることが罰せられるのではなく、評価されるという信頼性を持てなければならない。</p>
+</div></section>
+<section data-pdf-bookmark="Trust" data-type="sect3"><div class="sect3" id="ch04_trust">
+<h3>信頼</h3>
+<blockquote>信頼とは脆いものであり、得るのは難しく、失うのは容易だ。
+<p data-type="attribution">M. J. アーリッジ</p>
+</blockquote>
+<p><a data-primary="organizational culture" data-secondary="trust" data-type="indexterm" id="orgclt_relfoc_trst"></a><a data-primary="trust" data-type="indexterm" id="trst"></a> 過ちについて率直に発言するためには、チームや
+マネージャー、組織に対する<em>信頼</em>が必要だ。つまり、自分の意見が
+非難や処罰のためではなく、システムの改善に活かされるという信頼である。</p>
+<p>以下の段落では、リーダーが組織内のメンバー間の信頼を築くのに役立つ
+いくつかの戦略について述べる。</p>
+<p>その一つは、「可能な限り善意を前提とする」という考え方で
+行動することを人々が自ら選ぶような組織を築くことだ。これにより、
+人々は同僚が有能で信頼できる存在であると安心して想定できるようになる。
+ただし、従業員を有能で信頼できると前提とする文化を育むことは、
+業績上の問題に決して対処しないことを意味するわけではない。
+しかし、それは、先入観を持たずに、
+客観的に業績を評価することを意味する。</p>
+<p>複数の研究によると、たった一度の緊張した
+インシデントが引き起こす信頼の損耗を修復するには、人々は少なくとも5回から7回の
+前向きなやり取りを経験する必要があるという。<sup><a data-type="noteref" href="ch04.html#id1243" id="id1243-marker" translate="no">1</a></sup> Googleでは、「善意を前提とする」という考え方を築くために、
+前向きなやり取りを最大限に増やすよう努めている。そうすることで、
+後に意見の相違や対立が生じた際にも、人々は同僚の良い面を思い出し、
+安易に否定的な先入観を抱くことなく、健全かつ建設的な方法で
+問題を解決できるようになるのだ。 世界中に分散しているSREチームにとって、（バーチャルなやり取りに加えて）
+目的を定めた対面ミーティングは、
+この「信頼の蓄え」に対する極めて重要な投資となり得る（<a data-type="xref" href="ch06.html#ch06">第6章</a>参照）。</p>
+<p>各レベルのリーダーは、部下に対して信頼を寄せ、
+自身の過ちを認め、責任を持ってフォローアップを行うことで、信頼を醸成する。
+前述の通り、リーダーは「非難しない姿勢」を体現し、
+問題を認め解決した人を評価すべきだ。チームレベルでは、マネージャーは
+コラボレーション活動や
+演習を通じて、信頼とコミュニティを築くことができる。 効果的で業務に焦点を当てたアプローチとしては、
+チーム特有の通信スタイルや規範を定義するワークショップや、
+インシデント対応シナリオを一緒に練習するようなコラボレーション演習が挙げられる。こうした
+活動は、チームメンバーが同僚がどのように問題に取り組み、
+プレッシャー下でコミュニケーションを取るかを理解するのに役立ち、共有された
+職業的経験を通じて親睦と相互
+尊重を築く。このような<a data-primary="organizational culture" data-secondary="trust" data-startref="orgclt_relfoc_trst" data-type="indexterm" id="id1244"></a><a data-primary="trust" data-startref="trst" data-type="indexterm" id="id1245"></a>なアプローチは、<a href="https://oreil.ly/ZVIdg">
+心理的安全性、パフォーマンス、および定着率の向上にも
+つながる</a>。</p>
+</div></section>
+<section data-pdf-bookmark="Empowerment" data-type="sect3"><div class="sect3" id="ch04_empowerment">
+<h3>エンパワーメント</h3>
+<p><a data-primary="organizational culture" data-secondary="empowerment" data-type="indexterm" id="orgclt_relfoc_empwr"></a><a data-primary="empowerment" data-type="indexterm" id="empwr"></a>設計やリリース計画の不備によって信頼性が脅かされた際、
+エラーバジェットなどのメトリックに影響が出る前であっても、SREが率直に意見を述べられるよう権限を与えることが重要だ。また、SREは自身の運用上の
+ワークロードを管理する必要がある。システムのパフォーマンスが期待通りに達していない場合、たとえ機能リリースのペースが
+遅くなることを意味するとしても、信頼性向上のためにより多くの時間を割くよう主張しなければならない。</p>
+<p>SREチームが運用タスクに埋もれてバーンアウト<a data-primary="burnout, preventing" data-type="indexterm" id="id1246"></a>を防ぐためには、
+開発サイクルの中で信頼性向上のための時間を確保し、
+後回しにしないことが不可欠だ。この取り組みは
+SREのキャリアアップにつながり、ビジネスに価値をもたらす。</p>
+<p>しかし、エンパワーメントはこれにとどまらない。SREは、
+システム内の信頼性に関する問題を理解し、修正できる立場にならなければならない。SREには、
+自発性を重んじる文化もある。SREは、継続的な改善を推進することが
+単に許されているだけでなく、期待されているのだ。</p>
+<p>Googleでは、このエンパワーメントが具現化される一つの方法として、
+コードへのアクセス権や、コードベースを修正する能力が挙げられる。チームの
+メンバーなら誰でも（役割に関係なく）、コードの変更や修正を提案できる。その
+変更がコードの所有者によってレビューされ、承認されれば、
+コミットされる。</p>
+<p>ある古参のGoogle社員は、新入りのSREだった頃の経験を振り返っている。彼は
+入社して間もないある日、組織全体のオンボーディングチェックリストに
+問題があることに気づいた。その問題をテクニカルリードに報告すると、
+「チェックリストのコードがどこにあるか教えてあげる。自分で修正していいよ。
+これが君の初めてのコード提出になるだろう」と言われた。</p>
+<p>エンパワーメントは、失敗から学ぶという文化にも
+表れている。SREチームは、ニアミスを含め、あらゆる
+技術的（あるいは組織的な）問題について事後検証をリクエストでき、
+関係するすべての当事者が調査に参加して
+体系的な原因を突き止める。また、学んだ教訓が
+具体的な改善につながり、再発を防止できるよう、
+他のチームやリーダーにフォローアップの
+アクションアイテムを割り当てることもできる。</p>
+<p>Googleでは、SREチームは自らの運用
+ワークロードを管理する権限も与えられている。チームが手作業で反復的な
+タスクに過度の時間を費やしている場合、SREマネージャーは対応する開発チームマネージャーと
+連携し、新機能のリリースを延期して、自動化や
+その他の信頼性向上に時間を割くことができる。サービスの
+不安定さが極端なケースでは、ページャーを
+開発チームに返還する決定を下すこともできる。</p>
+<p>目標は、従業員が信頼性に対して
+当事者意識を持ち、リーダーシップによって後押しされ、
+質問し、敬意を持って他者に異議を唱え、システムや
+関連プロセスを継続的に改善できる組織を構築することだ。これには、
+サイロを打破し、コラボレーションし、罰を恐れることなくミスについて率直に発言し、
+そしてこの取り組みが、目新しい新機能と同じ「<a data-primary="organizational culture" data-secondary="empowerment" data-startref="orgclt_relfoc_empwr" data-type="indexterm" id="id1247"></a><a data-primary="empowerment" data-startref="empwr" data-type="indexterm" id="id1248"></a>」の価値として
+認められると確信して信頼性の向上に取り組めるような文化が必要となる。</p>
+</div></section>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="DORA’s Findings on Culture and Performance" data-type="sect1"><div class="sect1" id="ch04_dora_s_findings_on_culture_and_performance">
+<h1>文化とパフォーマンスに関するDORAの発見</h1>
+<p><a href="https://dora.dev">DevOps Research and Assessment（DORA）</a>は、<a data-primary="organizational culture" data-secondary="DORA" data-type="indexterm" id="orgcltr_dora"></a><a data-primary="DORA" data-type="indexterm" id="dora"></a>が実施する包括的な研究プログラムであり、
+テクノロジー主導の
+チームや組織における成功を牽引する能力の解明に
+注力している。DORAは、<span class="keep-together">技術
+</span>専門家を対象とした年次グローバルアンケートを通じて、
+技術的プラクティス、リーン
+マネジメント、文化的規範、リーダーシップが、ITパフォーマンス、
+ソフトウェアデリバリー、および組織全体の成果に
+どのように影響するかを調査している。 DORAの発見の重要な側面は、
+しばしばロン・ウェストラムの組織文化類型論の
+観点から捉えられ、文化がパフォーマンスに及ぼす
+深遠な影響を浮き彫りにしている。 ウェストラムのモデルは、文化を「権力志向型
+（病理的）」、「規則志向型（官僚的）」、「パフォーマンス志向型
+（生成的）」に分類し、組織内での
+情報の流れと処理が、安全性と成功の重要な予測因子であることを示している。この
+体系的でエビデンスに基づいたアプローチは、
+望ましい結果を達成するための最も効果的なプラクティス、
+特にSREプラクティスや<a data-primary="organizational culture" data-secondary="DORA" data-startref="orgcltr_dora" data-type="indexterm" id="id1249"></a><a data-primary="DORA" data-startref="dora" data-type="indexterm" id="id1250"></a>のハイパフォーマンスチームに関連するものを特定するための基盤を提供する。</p>
+<section data-pdf-bookmark="The Empirical Link: Culture and Performance" data-type="sect2"><div class="sect2" id="ch04_the_empirical_link_culture_and_performance">
+<h2>実証的な関連性：文化とパフォーマンス</h2>
+<p>DORAの研究を通じて一貫して明らかになった<a data-primary="organizational culture" data-secondary="DORA" data-tertiary="culture and performance" data-type="indexterm" id="id1251"></a><a data-primary="DORA" data-secondary="culture and performance" data-type="indexterm" id="id1252"></a><a data-primary="performance, link with culture" data-type="indexterm" id="id1253"></a>の重要な発見は、
+組織文化と<sup><a data-type="noteref" href="ch04.html#id1254" id="id1254-marker" translate="no">2</a></sup> と様々なパフォーマンスメトリックとの間に
+強い関連性があるということだ。
+具体的には、信頼性を重視する文化はパフォーマンスの
+向上に寄与する。DORAは、組織文化が
+ソフトウェアのデリバリーおよび運用パフォーマンス
+（総称して<em>SDOパフォーマンス</em>と呼ばれる）と、<a data-primary="SDO performance" data-type="indexterm" id="id1255"></a>の組織全体の
+パフォーマンスの両方を予測することを実証した。 学習とコラボレーションの風土を促進する、信頼度の高い文化は、
+パフォーマンスの最も明確な予測因子の一つとして特定されている。
+さらに、DORAの研究では、高いパフォーマンスが
+柔軟性、知識の共有、
+ユーザ中心主義といった特定の文化的側面と相関していることが示されている。</p>
+<p>パフォーマンスメトリックにとどまらず、健全な<a data-primary="organizational culture" data-secondary="benefits of healthy" data-type="indexterm" id="orgcult"></a><a data-primary="DORA" data-secondary="benefits of healthy culture" data-type="indexterm" id="dora_benhlth"></a>文化は、
+仕事の満足度の向上、バーンアウトの軽減、
+生産性の向上など、より良いウェルビーイングの成果に寄与する。健全な組織文化はまた、
+成果の向上につながる技術的能力を
+チームがより成功裏に実装するのを助ける。</p>
+<p>要するに、研究によれば、文化は技術的能力の構築、
+技術的パフォーマンスの向上、組織のパフォーマンス目標の達成、
+そして従業員の成功を支援するための基盤であることが示されている。</p>
+</div></section>
+<section data-pdf-bookmark="SRE Practices, Reliability, and Practitioner Well-Being" data-type="sect2"><div class="sect2" id="ch04_sre_practices_reliability_and_practitioner_well_being">
+<h2>SREの実践、信頼性、および実務者のウェルビーイング</h2>
+<p>DORAの調査によると、SREを含む現代的な
+運用プラクティスに優れたチームは、SDOパフォーマンスが
+高いと報告する確率が1.4倍高く、ビジネス成果が
+良好であると報告する確率が1.8倍高いことが示されている。<sup><a data-type="noteref" href="ch04.html#id1256" id="id1256-marker" translate="no">3</a></sup> 開発者と運用担当者が
+共同で権限を与えられている、
+共有責任型の運用モデルも、
+信頼性の向上につながることが予測される。<sup><a data-type="noteref" href="ch04.html#id1257" id="id1257-marker" translate="no">4</a></sup>  この調査は、SREの実践と実務者のウェルビーイングとの間にも相関関係があることを示している：</p>
+<blockquote>SREは、パフォーマンスの客観的な指標を改善するだけでなく、
+技術従事者の仕事体験も向上させる。通常、運用タスクの負担が
+重い個人はバーンアウトを起こしやすいが、SREには
+プラスの効果がある。 我々の調査では、チームがSREの実践を多く取り入れるほど、
+メンバーがバーンアウトを経験する可能性が低くなることが発見された。SREはまた、
+リソースの最適化にも役立つ可能性がある。SREの実践を通じて信頼性目標を達成している
+チームは、SREを実践していないチームに比べて、
+コードを書くことにより多くの時間を費やしていると報告している。<sup><a data-type="noteref" href="ch04.html#id1258" id="id1258-marker" translate="no">5</a></sup></blockquote>
+<p><a data-primary="organizational culture" data-secondary="benefits of healthy" data-startref="orgcult" data-type="indexterm" id="id1259"></a><a data-primary="DORA" data-secondary="benefits of healthy culture" data-startref="dora_benhlth" data-type="indexterm" id="id1260"></a> の調査で発見されたもう一つの興味深い点は、品質の高い文書化を行っているチームほど、
+SREプラクティスを実装する確率が3.5倍高いということだ。<sup><a data-type="noteref" href="ch04.html#id1261" id="id1261-marker" translate="no">6</a></sup></p>
+</div></section>
+<section data-pdf-bookmark="Westrum’s Typology of Organizational Culture" data-type="sect2"><div class="sect2" id="ch04_westrum_typology_of_organizational_culture">
+<h2>ウェストラムの組織文化類型論</h2>
+<p><a data-type="xref" href="#ch04_the_case_for_culture">『The Case for Culture』</a>で指摘されているように、組織
+文化はSREプラクティスの基盤である。DORAの調査では、社会学者<a data-primary="Westrum, Ron" data-type="indexterm" id="id1262"></a><a data-primary="Westrum’s typology of organizational culture" data-type="indexterm" id="typorgcult"></a> のロン・ウェストラムが
+開発した類型論が利用されている<sup><a data-type="noteref" href="ch04.html#id1263" id="id1263-marker" translate="no">7</a></sup> が開発した類型論を、
+組織文化を理解するためのフレームワークとして採用している。ウェストラムの研究は、
+特にヘルスケアや航空といった高リスク分野において、
+組織文化を安全性の予測因子として検証し、組織が情報を処理する
+方法の極めて重要な役割を浮き彫りにした。DORAはこのモデルを
+適応させ、テクノロジー主導の組織における文化を研究した。</p>
+<p>ウェストラムのモデルは、情報の流れやプロセスに基づき、3つの主要な
+組織文化タイプを特定している（<a data-type="xref" href="#ch04_table_01">表4-1を</a>参照）。</p>
+<table id="ch04_table_01">
+<caption><span class="label">表4-1. </span>権力志向、規則志向、パフォーマンス志向の文化<span class="label">の特徴 </span></caption>
+<thead>
+<tr>
+<th>権力志向型（病理的）</th>
+<th>規則重視型（官僚的）</th>
+<th>成果志向型（生成型の）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>協力の欠如</p></td>
+<td><p>協力度が中程度</p></td>
+<td><p>協力度が高い</p></td>
+</tr>
+<tr>
+<td><p>メッセンジャーへの処罰</p></td>
+<td><p>伝達者が無視される</p></td>
+<td><p>使者のトレーニング</p></td>
+</tr>
+<tr>
+<td><p>責任の回避</p></td>
+<td><p>責任範囲が狭い</p></td>
+<td><p>リスクは共有される</p></td>
+</tr>
+<tr>
+<td><p>橋渡しは推奨されない</p></td>
+<td><p>橋渡しは容認される</p></td>
+<td><p>橋渡しを奨励する</p></td>
+</tr>
+<tr>
+<td><p>失敗はスケープゴート化につながる</p></td>
+<td><p>失敗は正義につながる</p></td>
+<td><p>失敗は調査につながる</p></td>
+</tr>
+<tr>
+<td><p>斬新さは潰される</p></td>
+<td><p>斬新さは問題を生む</p></td>
+<td><p>斬新さが実装される</p></td>
+</tr>
+<tr>
+<td><p>リーダーの焦点：個人的なニーズ</p></td>
+<td><p>リーダーの焦点：部署への転換</p></td>
+<td><p>リーダーの焦点：ミッション</p></td>
+</tr>
+</tbody>
+</table>
+<p>それぞれの組織タイプにおけるインシデントへの
+レスポンスを見てみよう。<a data-type="xref" href="#ch04_table_01">表4-1に</a>示すように、ウェストラムの分類法では、情報のプロセス方法や協力の
+あり方に基づき、3つの<a data-primary="organizational culture" data-secondary="types" data-type="indexterm" id="id1264"></a>組織文化――権力志向型
+（病理的）、規則志向型（官僚的）、成果志向型
+（生成的）――を定義している<a data-primary="power-oriented culture" data-type="indexterm" id="id1265"></a><a data-primary="rule-oriented culture" data-type="indexterm" id="id1266"></a><a data-primary="performance-oriented culture" data-type="indexterm" id="id1267"></a>。 架空の組織が最近、顧客がトランザクションを完了できず、
+事業が大幅な収益機会を逃すというインシデントを
+経験したと仮定する。アプリケーションの動作に関する
+最近の変更が、このインシデントの
+一因であると特定された。各タイプの組織がどのように
+対応するかの例を以下に示す：</p>
+<dl>
+<dt>権力志向型（病理的）</dt>
+<dd>
+<p>新機能の設計を主導したエンジニアは、
+その責任を機能自体からアプリケーションの別の
+領域へと転嫁しようとする。「私の設計に欠陥があるわけではない。このインシデントを引き起こしたのは
+データベースのパフォーマンスだ！」</p>
+</dd>
+<dt>規則志向（官僚的）</dt>
+<dd>
+<p>エンジニアリングマネージャーは、
+インシデントに至るまでの全工程において、エンジニアリング
+チームが規定されたプロセスや手順をすべて遵守していたことを証明するため、
+すべての引き継ぎと文書の監査を指示する。その後、マネージャーはデータベース
+チームの誰かを懲戒処分にするべきだと提案する。</p>
+</dd>
+<dt>成果志向型（生成型の）</dt>
+<dd>
+<p>機能横断的なチームが結成され、
+障害の性質をより深く理解しようとする。チームは、新機能のパフォーマンスを改善する方法に加え、潜在的なパフォーマンスの
+ボトルネックについてより迅速なフィードバックを可能にする
+プロセス改善策を模索する。</p>
+</dd>
+</dl>
+<p>DORAの調査では、この類型に沿った属性を評価することで、
+組織文化を測定している。発見結果は一貫して、生成的な文化が、ソフトウェア
+提供および組織のパフォーマンスにおける<a data-primary="Westrum’s typology of organizational culture" data-startref="typorgcult" data-type="indexterm" id="id1268"></a>良好な成果を
+予測する要因であることを示している。</p>
+</div></section>
+<section data-pdf-bookmark="Characteristics of a Generative Culture" data-type="sect2"><div class="sect2" id="ch04_characteristics_of_a_generative_culture">
+<h2>ジェネレーティブ・カルチャーの特徴</h2>
+<p>DORAの調査<a data-primary="organizational culture" data-secondary="generative, characteristics" data-type="indexterm" id="orgcult_gen_chrst"></a><a data-primary="generative organizational culture, characteristics" data-type="indexterm" id="genorgcult_charst"></a> およびウェストラム・モデルは、高いパフォーマンスと
+良好な成果に寄与する「ジェネレーティブ組織」の特徴を
+詳細に説明している。これらの特徴は、<a data-type="xref" href="#ch04_table_02">表4-2に</a>概説されているように、
+成功するSREプラクティスの基盤となる原則と密接に関連している。</p>
+<table class="less_space pagebreak-before" id="ch04_table_02">
+<caption><span class="label">表4-2. </span>ウェストラムの「生成的文化」と「信頼性重視の文化」<span class="label">の比較 </span></caption>
+<thead>
+<tr>
+<th>ウェストラムの生成的な文化</th>
+<th>信頼性重視の文化の主要要素</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>良好な情報流通（伝達担当者はトレーニングを受けている）</p></td>
+<td><p>エンパワーメントと信頼、データ駆動型の考え方</p></td>
+</tr>
+<tr>
+<td><p>高い協力関係と信頼</p></td>
+<td><p>コラボレーションと責任の共有</p></td>
+</tr>
+<tr>
+<td><p>チーム間の架け橋</p></td>
+<td><p>コラボレーションと責任の共有</p></td>
+</tr>
+<tr>
+<td><p>意識的な探究（失敗は探究につながる）</p></td>
+<td><p>責任追及をせず、学びと継続的な改善</p></td>
+</tr>
+<tr>
+<td><p>斬新な取り組みの実装が行われる</p></td>
+<td><p>学習と継続的改善</p></td>
+</tr>
+<tr>
+<td><p>リスクは共有される</p></td>
+<td><p>コラボレーションと責任の共有</p></td>
+</tr>
+<tr>
+<td><p>リーダーの焦点：ミッション</p></td>
+<td><p>中核の価値としての信頼性とユーザ重視</p></td>
+</tr>
+</tbody>
+</table>
+<p><a data-type="xref" href="#ch04_table_02">表4-2</a>の各項目について、もう少し詳しく見ていこう。</p>
+<dl>
+<dt>情報の流れが良好（伝達担当者はトレーニングを受けている）</dt>
+<dd>
+<p>生成的な文化では、情報は自由に流れ、積極的に
+求められている。悪いニュースは隠蔽されたり罰せられたりせず、むしろ、問題を
+明るみに出し、対処できるようにした報告者は
+貴重な存在と見なされる。DORAはこれを、個人を責めるのではなく、システムや
+プロセスの失敗を理解することに焦点を当てた「非難のない事後検証」といった
+実践と直接結びつけている<span class="keep-together">。</span>非難を除去することで恐怖心が軽減され、チームは問題をより
+<span class="keep-together">効果的に</span>表面化させ、解決できるようになる<span class="keep-together">。</span></p>
+</dd>
+<dt>高い協力と信頼</dt>
+<dd>
+<p>生成的な組織は、チームや職能を横断した高いレベルの協力
+と信頼を特徴としている。これは、開発、品質保証、
+運用、および
+<span class="keep-together">情報セキュリティ</span>間のコラボレーションを重視するSREの
+考え方と強く一致している。信頼度の高い文化は、人々が
+自由に実験することを可能にする。DORAの研究は、Googleの
+<a href="https://oreil.ly/BkbpX">プロジェクト
+アリストテレス</a>」を含む他の研究結果と一致しており、心理的安全性――リスクを取っても安全だと感じられること――こそが、高パフォーマンスなチームにとって最も重要な要素である。
+心理的安全性、信頼、そして敬意を重んじる文化は、
+従業員が組織内の政治的な駆け引きに気を取られることなく、
+問題解決に集中できるようにすることで、生産性の向上に寄与する。</p>
+</dd>
+<dt>チーム間の架け橋</dt>
+<dd>
+<p>ジェネレーティブ・カルチャーは、組織内の異なる部門間の
+サイロを打破し、架け橋を築くことを積極的に奨励する。これは、
+機能横断的なチームの結成、異なる役割を持つメンバーの同一拠点での配置、
+あるいはソフトウェア開発ライフサイクル全体を通じてより多くのチームを巻き込むことなどを通じて
+促進できる。
+チーム間の非公式な議論やコラボレーションもまた、
+より良いコミュニケーションと創造的な
+<span class="keep-together">問題解決を</span>育むことができる<span class="keep-together">。</span></p>
+</dd>
+</dl>
+<dl class="pagebreak-before less_space">
+<dt>意識的な探究（失敗が探究につながる）</dt>
+<dd>
+<p>失敗が発生した際、ジェネレーティブ組織は責任を追及するのではなく、
+それを意識的な探究の機会と捉える。組織が失敗にどう対応するかは極めて重要であり、そのレスポンスが
+体系的な問題や再発防止に関する質問へとつながる場合、技術的なシステム、
+プロセス、そして文化が強化される。ここで重要な実践となるのが「非難のない事後検証」であり、
+これにより、インシデントの結果として罰ではなく、
+学びと改善がもたらされることが保証される。 詳細については<a data-type="xref" data-xrefstyle="select:labelnumber" href="ch10.html#ch10">第10</a>章および<a data-type="xref" data-xrefstyle="select:labelnumber" href="ch11.html#ch11">第11</a>章を参照のこと。</p>
+</dd>
+<dt>斬新なアイデアの実装</dt>
+<dd>
+<p>生成的な文化は斬新なアイデアを受け入れ、実装し、
+実験を奨励するとともに、継続的な改善に重点を置く。従業員に
+探求の自由を与えることは、イノベーションや
+組織にとっての大きな価値につながる。これは新しい
+製品や機能だけでなく、プロセスや
+コラボレーションの改善にも当てはまる。</p>
+</dd>
+<dt>リスクの共有</dt>
+<dd>
+<p>生成的な文化では、責任とリスクが組織全体で
+共有される。品質、スループット、信頼性、セキュリティは
+全員の仕事と見なされる。開発者が本番環境のコードの
+メンテナンス責任を分担するような実践は、コラボレーションを
+改善し、リスクを低減できる。自動化もリスク低減に一役買う。SREが他のチームと
+どのようにリスクを分担するかについては、<a data-type="xref" href="ch08.html#ch08">第8章を</a>
+参照のこと。</p>
+</dd>
+<dt>リーダーの焦点：ミッション</dt>
+<dd>
+<p>生成的な文化において、リーダーの主な焦点は明確に定義されたミッションにある。SREはSLOを恣意的な目標としてではなく、ユーザを幸せにするという根底にあるミッションの反映として捉えている。</p>
+</dd>
+</dl>
+<p>これらの特徴は、SREの精神と強く一致している。SREは、
+信頼性に対する共有責任、非難を伴わない事後分析を通じたインシデントからの学習、
+機能横断的なコラボレーション、そして
+継続的な改善を重視している。 DORAの調査は、これらの特性を示す文化が
+単なる「あれば良い」ものではなく、SREが改善を目指す分野、すなわちソフトウェアのデリバリースピード、
+安定性、組織の<a data-primary="organizational culture" data-secondary="generative, characteristics" data-startref="orgcult_gen_chrst" data-type="indexterm" id="id1269"></a><a data-primary="generative organizational culture, characteristics" data-startref="genorgcult_charst" data-type="indexterm" id="id1270"></a> パフォーマンス、さらには
+技術チームのウェルビーイングにおいてさえ、
+成功を予測する要因であることを妥当性確認している。この継続的学習と適応性への取り組みこそが、
+DORAの哲学「Get better at getting better（より良くなることをより良くする）」の核心である。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="How Learning Drives Culture" data-type="sect1"><div class="sect1" id="ch04_how_learning_drives_culture">
+<h1>学習がいかに文化を牽引するか</h1>
+<p>前のセクション<a data-primary="organizational culture" data-secondary="relationship to learning" data-type="indexterm" id="orgcltr_rellrn"></a><a data-primary="learning" data-secondary="relationship to culture" data-type="indexterm" id="leng_relcult"></a>で見たように、SDOのパフォーマンスと
+組織のパフォーマンスは、文化と本質的に結びついている。DORAは、
+健全な文化がなければ、技術、プロセス、能力の改善だけでは
+成功には不十分であることを強調している。</p>
+<p>学習は連鎖反応を引き起こすことで文化を牽引する。<em>学習が
+信頼性を生み、信頼性が振る舞いを促し、そして時間をかけて繰り返される
+振る舞いが文化を形作るのだ。</em></p>
+<p><a data-primary="Shook, John" data-type="indexterm" id="id1271"></a> 組織文化を変えることは不可能に思えることがある。特に、
+文化を「心の状態」や「在り方」といった抽象的な意味で
+捉えた場合にはなおさらだ。<a href="https://oreil.ly/B6J2m">
+著名な
+MITの研究者であり産業人類学者のジョン・シュックが述べたように</a>、「文化を変える方法は、まず人々の考え方を変えることではなく、
+むしろ人々の行動――つまり彼らが何をするか――を変えることから始めることだ」。 別の言い方をすれば、新しい行動様式へと「考える」ことで至るよりも、
+新しい考え方へと「行動する」ことで至るほうが容易だ。</p>
+<p>人々の<em>働き方や</em> <em>行動こそが</em>、文化を変える鍵であり、
+これはおそらく、取り組む上でより扱いやすい問題だ。また、信頼性、
+<a href="https://oreil.ly/Ap7fi">すなわち
+自己効力感や自覚された能力は</a>、振る舞い変容を促すための
+鍵として、多くの研究で裏付けられている。</p>
+<p>成人学習の文脈における<a data-primary="training" data-type="indexterm" id="id1272"></a>のトレーニングとは、人々に
+情報の洪水を浴びせ、それを飲み干すよう求めることではない。
+トレーニングとは、<em>信頼性を築き</em>、特にチームプラクティスやSREの実践に
+新しく加わった個人にとって、インポスター・シンドロームと
+戦う手助けをすることだ。効果的な学習は「信頼性のエンジン」として機能し、<a data-primary="organizational culture" data-secondary="relationship to learning" data-startref="orgcltr_rellrn" data-type="indexterm" id="id1273"></a><a data-primary="learning" data-secondary="relationship to culture" data-startref="leng_relcult" data-type="indexterm" id="id1274"></a>信頼性重視の文化を
+最高速度へとシフトさせることができる。</p>
+<section data-pdf-bookmark="Benchmarking Culture Through Confidence" data-type="sect2"><div class="sect2" id="ch04_benchmarking_culture_through_confidence">
+<h2>信頼性を通じた文化のベンチマーク</h2>
+<p>文化を測定し<a data-primary="organizational culture" data-secondary="benchmarking through confidence assessment" data-type="indexterm" id="orgcltr_bnchmconf"></a><a data-primary="confidence, assessing" data-type="indexterm" id="conf_asing"></a>評価することは、本質的に難しい。しかし、
+「労力を最小限に抑える」アプローチの一つとして、望ましい文化的特性や技術的実践に関連する
+タスクを遂行する能力に対する個人の自己申告による信頼性を評価することで、
+文化のベンチマークを行う方法がある。これは、
+体系化された<a data-primary="surveys, assessing confidence" data-type="indexterm" id="surv_assconf"></a> 4段階のプロセスを通じて行うことができる：</p>
+<ol>
+<li>
+<p>アンケートの質問の定義</p>
+</li>
+<li>
+<p>評価尺度の根拠</p>
+</li>
+<li>
+<p>経時的な信頼性の測定</p>
+</li>
+<li>
+<p>結果の分析・比較</p>
+</li>
+</ol>
+<p>例えばGoogleでは、SRE EDUオリエンテーション<a data-primary="SRE EDU Orientation program" data-type="indexterm" id="id1275"></a><a data-primary="Google" data-secondary="SRE EDU Orientation program" data-type="indexterm" id="id1276"></a>プログラムがこのメソッドを用いて、<a href="https://oreil.ly/z3_Wz">
+信頼性の向上にどの程度効果をもたらしているかを
+測定している。</a>信頼性
+文化に関する質問は、SRE EDUオリエンテーションと一般的な
+開発者向けオンボーディングアンケートの両方に含まれている。これらの質問では、参加者に、
+SREの主要な文化的
+属性に関連する特定のタスクを実行する自身の能力を評価するよう求めている。例えば：</p>
+<ul class="pagebreak-before less_space">
+<li>
+<p>非難しない事後検証文化の利点を説明する
+（非難しない姿勢）。</p>
+</li>
+<li>
+<p>SLOや
+<span class="keep-together">エラーバジェット</span>
+を用いて、自サービスのビジネスゴールとの整合性を測定する（データ駆動型思考）。</p>
+</li>
+<li>
+<p>監視とアラートを活用して、自分の
+サービスについて合理的な意思決定を行う（データ駆動型の考え方）。</p>
+</li>
+</ul>
+<p>これらの質問はすべて行動指向であり、学習
+目標（「受講生は～ができるようになるべきだ」）と結びついている。このトピックについては
+<a data-type="xref" href="ch05.html#ch05">第5章</a>でさらに詳しく取り上げる。</p>
+<p>全員がこれらの質問について同じように考え、
+レスポンスのばらつきを減らすためには、単純な数値評価ではなく、
+根拠に基づいた評価尺度を使用することが重要だ。根拠に基づいた尺度
+は、各ポイントに対して具体的な説明を提供する。当社の5段階評価
+尺度は、信頼性の測定値に基づいており、以下の
+説明が付けられている：</p>
+<ul>
+<li>
+<p>どこから手をつければいいかわからない</p>
+</li>
+<li>
+<p>誰かの助けがあればできる</p>
+</li>
+<li>
+<p>ドキュメントを読み取り、自分で理解できる</p>
+</li>
+<li>
+<p>ほぼ記憶を頼りにできる</p>
+</li>
+<li>
+<p>ほぼ記憶を頼りに他人に教えることができる</p>
+</li>
+</ul>
+<p><a data-primary="training" data-secondary="impact on confidence" data-type="indexterm" id="id1277"></a>トレーニングが時間の経過とともに信頼性にどのような影響を与えるかを把握するため、これらの質問は
+複数の点でアンケートされる：</p>
+<ol>
+<li>
+<p>オリエンテーション前</p>
+</li>
+<li>
+<p>オリエンテーション後</p>
+</li>
+<li>
+<p>オリエンテーション終了後1ヶ月</p>
+</li>
+<li>
+<p>オリエンテーション終了後6ヶ月</p>
+</li>
+</ol>
+<p>さらに、信頼性の原則に焦点を当てたトレーニング
+（SRE EDU オリエンテーション）を受けた参加者と、一般的な
+開発者向けオンボーディング（Google が engEDU Google Tech Immersion
+（GTI）と呼ぶもの）を受けた参加者との間で、自己申告による信頼性に関する
+調査結果を比較する。engEDU GTI は、Google の
+開発者ワークフローを優先する基礎的なカリキュラムであり、信頼性に焦点を当てた
+概念については明示的に深く扱っていない。 engEDUチームとのコラボレーションを通じて、同じ間隔で同じ
+3つの信頼性に焦点を当てた自信に関する質問を行うことで、
+SRE EDUオリエンテーションプログラムが、Googleの
+信頼性を重視する文化を定着させる上でどれほど効果的かを
+測定できる。</p>
+<p class="pagebreak-before less_space"><a data-type="xref" href="#ch04_table_03">表4-3は、</a>SRE EDUと
+engEDU GTIのオンボーディングプログラムにおいて、最高レベルの
+信頼性（「ほぼ記憶だけで実行できる」および「ほぼ記憶だけで他者に
+教えられる」）を自己申告したアンケート回答者の割合を比較した結果を要約したものである。 調査結果によると、SRE EDUの参加者は、一般的な開発者
+オンボーディングを受けた同僚と比較して、
+業務に慣れる過程の
+<span class="keep-together">さまざまな</span>段階で、
+信頼性関連の分野において一貫して高い
+信頼性を示していることが明らかになった。</p>
+<table id="ch04_table_03">
+<caption><span class="label">表4-3. </span>SRE EDUと開発者オンボーディングの<span class="label">相対的な </span>パフォーマンス：信頼性を通じた信頼性文化のベンチマーク</caption>
+<thead>
+<tr>
+<th>信頼性文化の側面</th>
+<th>投稿</th>
+<th>1ヶ月</th>
+<th>6ヶ月</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>非難しない事後検証の文化の利点を説明せよ。</p></td>
+<td><p>+23ページ</p></td>
+<td><p>+19 pp</p></td>
+<td><p>+28 pp<sup><a data-type="noteref" href="ch04.html#id1278" id="id1278-marker" translate="no">a</a></sup></p></td>
+</tr>
+<tr>
+<td><p>自サービスのビジネスゴールとの整合性を測定する。</p></td>
+<td><p>+27 pp</p></td>
+<td><p>+15 pp</p></td>
+<td><p>+34 pp</p></td>
+</tr>
+<tr>
+<td><p>監視とアラート機能を活用して、サービスに関する合理的な意思決定を行う。</p></td>
+<td><p>+49 pp</p></td>
+<td><p>+26 pp</p></td>
+<td><p>+43 pp</p></td>
+</tr>
+</tbody>
+<tbody><tr class="footnotes"><td colspan="4"><p data-type="footnote" id="id1278"><sup><a href="ch04.html#id1278-marker">a</a></sup><em>ppは</em>パーセンテージ点を意味する。</p></td></tr></tbody></table>
+<p>このデータは、SRE EDUオリエンテーションで我々が
+行っているように、信頼性の概念を強調することが、
+信頼性を重視した振る舞いに対する自信を築く上で有効であり、それが<a data-primary="surveys, assessing confidence" data-startref="surv_assconf" data-type="indexterm" id="id1279"></a><a data-primary="organizational culture" data-secondary="benchmarking through confidence assessment" data-startref="orgcltr_bnchmconf" data-type="indexterm" id="id1280"></a><a data-primary="confidence, assessing" data-startref="conf_asing" data-type="indexterm" id="id1281"></a>、ひいては我々の
+信頼性を重視する文化を強化することを示唆している。</p>
+</div></section>
+<section data-pdf-bookmark="Tailoring Training to Different Audiences" data-type="sect2"><div class="sect2" id="ch04_tailoring_training_to_different_audiences">
+<h2>対象者に応じたトレーニングの調整</h2>
+<p>前の「<a data-primary="organizational culture" data-secondary="effect of training" data-type="indexterm" id="orgclt_efttrn"></a><a data-primary="training" data-secondary="effect on organizational culture" data-type="indexterm" id="trn_eftorgclt"></a>」のセクションでは、文化に取り組むための
+研究に裏打ちされた社会科学的なアプローチを紹介し、トレーニングプログラムが、
+望ましい一連の振る舞いに対する信頼性の構築に焦点を当てることで、
+ポジティブな文化を定着させることができることを示した。</p>
+<p>トレーニングプログラムは、
+「<em>学習 → 信頼性 → 振る舞い → 文化</em>」という同じ段階的プロセスを通じて、
+大きな文化変革を推進するのにも役立つ。
+トレーニングプログラムを設計する際には、
+組織の文化の現状を理解することが鍵となる。<sup><a data-type="noteref" href="ch04.html#id1282" id="id1282-marker" translate="no">8</a></sup>
+この組織的コンテキストや、トレーニングを受ける個人の特性に基づいて、
+コンテンツやアプローチを調整することが重要だ。
+考慮すべき主な要素には以下が含まれる：</p>
+<ol>
+<li>
+<p>SREの原則を取り入れる上での組織の成熟度</p>
+</li>
+<li>
+<p>個人がSREの実践に関して持つ過去の経験</p>
+</li>
+<li>
+<p>チームメンバーの変化への受容性</p>
+</li>
+</ol>
+<p class="pagebreak-before less_space">SREの導入初期段階にある組織（組織の
+成熟度が低い場合）では、基本的なスキルのギャップを解消することが極めて重要だ。これには、
+不具合トラッキングシステムの使い方、Agileのようなプロジェクト計画
+モデル、バージョン管理システム、共有ツール
+リポジトリの活用方法に関するトレーニングに加え、設計文書の作成方法に関するトレーニングも含まれる。</p>
+<p class="fix_tracking">既存のチームの構成を理解することも不可欠だ。個人は、
+SREの経験や新しい働き方への受容性に基づいて
+分類できる。例えば：</p>
+<ul>
+<li>
+<p><em>変化への好奇心を持つ</em>チームメンバーは、多くの場合、入社したばかりで、
+SREの実践経験がほとんどないか、まったくない人々だ。彼らは頻繁に「なぜ
+このやり方でやるのか？」や「なぜこのプロセスはオリエンテーションで
+学んだ内容と違うのか？」といった質問をする。この好奇心は、
+組織全体での振る舞い変容を促し、ひいては
+文化変革を推進する上で役立つ。 トレーニングプログラムが、たとえまだ組織全体で
+定着していなくても、目指すべき
+振る舞いと一致していることを確認する。</p>
+</li>
+<li>
+<p><em>変化に抵抗する者は</em>、組織がSREの働き方を導入しようとする姿勢に
+懐疑的な従業員だ。彼らの懐疑心を克服させるために、こうした人々は
+通常、「自分にとってのメリットは何か？」を知りたがる。</p>
+</li>
+<li>
+<p><em>変革の推進者は</em>、多くの場合、入社したばかりだが、
+他社でのSRE経験が豊富な人物である。 SREの
+推進者には、成功事例を共有するプラットフォームを提供する（例：SREによって
+真夜中にページングされるインスタンスが劇的に減少したこと、価値のない
+雑務を排除したことで、より興味深い問題に取り組むための
+自由な時間が得られたこと、あるいはビジネスの関係者から
+称賛される形でサービスの信頼性を向上させることができたことなど）。
+ストーリーテリングは、変革を推進し、
+変革に抵抗する人々に対して、この新しいSREの働き方が
+採用する価値があることを納得させるための、非常に効果的な手段となり得る。</p>
+</li>
+</ul>
+<p>こうした異なるニーズに合わせて形式やコンテンツを調整することで、
+トレーニングが各グループに響くようになり、<a data-primary="organizational culture" data-secondary="effect of training" data-startref="orgclt_efttrn" data-type="indexterm" id="id1283"></a><a data-primary="training" data-secondary="effect on organizational culture" data-startref="trn_eftorgclt" data-type="indexterm" id="id1284"></a>効果的な信頼性重視の
+文化を定着させ、育成することに成功する可能性を
+最大限に高めることができる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Practical Considerations" data-type="sect1"><div class="sect1" id="ch04_practical_considerations">
+<h1>実践上の考慮事項</h1>
+<p>もしあなたがすでに<a data-primary="adopting SRE" data-type="indexterm" id="sre_adoptcons"></a>健全で、
+信頼性重視の文化が根付いており、前述した特徴の多く、あるいはすべてを
+備えた環境で働いているのであれば、おそらくここで読み取りを止めて、次の
+章へ進んで構わないだろう。しかし、もしあなたが組織にSREを導入し、
+前向きな振る舞いをターゲットにすることで信頼性重視の文化を
+自力で築き上げようとしているのであれば、以下のセクションでは、
+その取り組み方に関する実践的な
+アドバイスを提供する。</p>
+<p class="pagebreak-before less_space fix_tracking">堅牢なSREの実践と信頼性を重視する
+文化への道のりは、必ずしも白紙の状態や、組織全体を
+対象としたトップダウンの指示から始まるわけではない。多くの場合、特定のコンテキストでの
+実用的かつ焦点を絞った取り組みから始まる。多くの組織、特に
+SREが生まれたハイパースケール業界以外の組織にとっては、SRE理論の
+全容は圧倒的だと感じられるかもしれない。 重要なのは、その中核となる
+原則を、具体的な価値を迅速にもたらす実行可能な独立した戦略に
+凝縮し、それによって勢いを築き、文化の変化を
+有機的に促進することだ。前のセクションで論じたように、
+振る舞いの小さな変化を時間をかけて繰り返すことで、
+組織文化に大きな変化をもたらすきっかけとなる。</p>
+<p>この段階的な
+導入において、2つの主要なアプローチが有効であることが実証されている。既存の「ブラウンフィールド」システム内で
+信頼性を進化させること、および「グリーンフィールド」プロジェクトの立ち上げ当初から
+信頼性を浸透させることだ。どちらのアプローチも、
+慎重に実行されれば、正式なSRE機能が確立される前から、
+SLO、エラーバジェット、学習志向の文化といったSREの概念を
+導入するための強力な手段となり得る。</p>
+<section data-pdf-bookmark="The Brownfield Evolution: Cultivating Reliability in Existing Systems" data-type="sect2"><div class="sect2" id="ch04_the_brownfield_evolution_cultivating_reliability_in_existing_systems">
+<h2>ブラウンフィールドの進化：既存システムにおける信頼性の醸成</h2>
+<p>多くの<a data-primary="adopting SRE" data-secondary="existing brownfield systems" data-type="indexterm" id="sre_adoptcons_exbwnsys"></a><a data-primary="brownfield systems" data-secondary="building reliability-focused culture" data-type="indexterm" id="brwnfld_relfoccul"></a>組織は既存のサービスポートフォリオを保有しており、その多くは
+ビジネスにとって不可欠であり、長年にわたり社内で開発されてきたものだ。
+こうした「ブラウンフィールド」システムは、確立された運用
+パターンに加え、多くの場合、蓄積された技術的負債を抱えており、
+信頼性を重視する文化を構築する上で、
+困難な対象のように思えるかもしれない。しかし、信頼性の向上が
+もたらす影響が極めて明確に実感できるからこそ、
+SREプラクティスの利点を実証するための豊かな環境を提供してくれる。これが
+勢いを築く助けとなる。 中核となる考え方は、適切な既存サービスを選択し、
+それをSREの原則を適用するパイロットとして活用することだ。具体的には、現在の
+パフォーマンスに対するビジネス目標を踏まえて「十分に信頼性が高い」とされる
+理想的な状態から逆算し、そのギャップを埋めるための行動計画を策定する。ここで概説した手順を完了することで、重要な文化的要素も根付くことになり、それによりさらなる変革をより容易に達成できるようになるはずだ。</p>
+<section data-pdf-bookmark="Educate your stakeholders" data-type="sect3"><div class="sect3" id="ch04_educate_your_stakeholders">
+<h3>ステークホルダーへの啓発</h3>
+<p><a data-primary="stakeholders" data-secondary="educating when implementing SRE" data-type="indexterm" id="id1285"></a>の実装を検討し始める前に、
+開発者、運用担当者、事業部門の代表者ら全体で、
+重要な概念に関する基礎的な理解を確立する必要がある。組織のあらゆる部門から、
+サービスのライフサイクルに関与するすべての関係者に対して、
+信頼性工学の基礎を教える合同トレーニングは、
+効果的な第一歩であることが実証されている。この
+種のトレーニングは、学習と継続的な
+改善を実証するものでもある。</p>
+</div></section>
+<section data-pdf-bookmark="Select your starting point" data-type="sect3"><div class="sect3" id="ch04_select_your_starting_point">
+<h3>出発点を選択する</h3>
+<p>SREへの段階的な取り組み<a data-primary="services" data-secondary="selecting for initial SRE implementation" data-type="indexterm" id="id1286"></a>を開始するために、適切なサービスを選ぶことは極めて重要なステップだ。すべてのサービスがこの
+目的のために適しているわけではない。理想的な候補となるサービスは、通常、以下の
+特徴のうち1つ以上を備えている：</p>
+<dl>
+<dt>業務上の重要度または顕在化した問題</dt>
+<dd>
+<p>信頼性
+（あるいはその欠如）が重要なサービスを選ぼう。</p>
+</dd>
+<dt>適度に意欲的なチーム</dt>
+<dd>
+<p>SREを完全に導入する必要はないが、
+実験や新しい振る舞いの試行に前向きな
+開発チームや運用チーム（あるいはDevOpsチーム）がいることは有益だ。</p>
+</dd>
+<dt>社内で開発され、コードへのアクセス権がある</dt>
+<dd>
+<p>サービスへの計測機能の導入や
+コード変更を行う能力は有用であり、
+「エンパワーメント」という文化的信条をモデルとする一つの方法となる。</p>
+</dd>
+</dl>
+<p>組織にコードへの計測機能（例えば、
+監視やロギングライブラリの追加）を実装する能力が
+欠けている状況では、このスキルを
+習得することは、初期の信頼性重視の
+文化を構築する上で役立つ。なぜなら、情報に基づいた意思決定に
+必要なサービスパフォーマンスデータの基盤を築くことになるからだ。これは、
+監視ワークショップの実施や、アプリケーションメトリックを収集するための
+適切なツールの導入によって達成できる（<a data-type="xref" href="ch09.html#ch09">第9章を</a>参照）。</p>
+</div></section>
+<section data-pdf-bookmark="Assess maturity and discover baseline reliability" data-type="sect3"><div class="sect3" id="ch04_assess_maturity_and_discover_baseline_reliability">
+<h3>成熟度を評価し、信頼性のベースラインを把握する</h3>
+<p><a data-primary="services" data-secondary="assessing with maturity matrix" data-type="indexterm" id="id1287"></a>特定のメトリックに深く入り込む前に、成熟度マトリックスを用いて
+サービスのより広範な運用コンテキストを評価することは有益だ。
+<a data-type="xref" href="ch07.html#ch07">第7章</a>で詳述したように、SREの取り組みは
+必ずしもSLOから始まるわけではない。時には、過度な労力や管理されていない危険性といった、
+より顕著な運用上の課題に
+まず対処しなければならない場合もある。成熟度マトリックスを用いれば、運用プロセス、危険性管理、
+ベロシティといった側面において、組織が
+どの位置にあるかを評価できる。</p>
+<p>チームがリアクティブ段階（障害の修復に
+重点を置いている）にあるのか、それともプロアクティブ段階（依存関係やリスクの管理）にあるのかを特定することは、
+明確なチーム憲章やロードマップを作成するための必要な基盤となる。これらの
+文書により、SREの取り組みが、画一的な解決策を適用するのではなく、
+チームのライフサイクルのその特定の段階に関連する固有の課題を
+解決できるようになる。</p>
+<p>成熟度が把握され、有望な実験的
+サービスが選定されたら、次に不可欠なのは、そのサービスの
+具体的なパフォーマンスと信頼性の状態を把握することだ。 仮定や逸話的証拠だけでは不十分であり、データが必要だ。ここで重要となるのが、
+重要なユーザージャーニー（CUJ）に直接結びついたSLIを定義し、
+測定することであり、これはひいては、
+組織のユーザ重視の姿勢を強化し、構築しようとしている文化の
+基盤となる。</p>
+<p>これには、まだ実施されていない場合、これらのメトリクスを生成するためにコードを追加したり、ツールを設定したりすることが
+含まれる。最新のアプリケーションパフォーマンスモニタリング
+（APM）ツール、ロギングプラットフォーム、時系列データベースは、
+ここで極めて有用だ。社内で開発されたサービスの場合、開発者はCUJやビジネストランザクションに
+特化したカスタムメトリクスを追加できる。
+例えば、ECサイトのチェックアウトサービスの場合、SLIとして「注文確定」の
+成功率が挙げられる。</p>
+<div data-type="warning" epub:type="warning"><h6>警告</h6>
+<p>真に重要なユーザージャーニーを定義するのは困難であり、
+CUJを直接測定する計測機能を追加するのは難しかったり、
+現実的でない場合がある。測定可能なものと、測定したいものとの
+ギャップを最小限に抑えるための代用手段に頼らざるを得ない
+場合もある。</p>
+</div>
+</div></section>
+<section data-pdf-bookmark="Have the crucial conversation" data-type="sect3"><div class="sect3" id="ch04_have_the_crucial_conversation">
+<h3>重要な対話を交わす</h3>
+<p>この対話<a data-primary="stakeholders" data-secondary="assessing reliability during adoption" data-type="indexterm" id="id1288"></a>は、根本的な質問に答えるべきだ。すなわち、「現在の信頼性は十分か？」という質問である。</p>
+<p>ベースラインとなるSLIデータが蓄積されたら（典型的な変動を捉えるためには、理想的には数回のビジネスサイクルにわたって
+収集すべきだ）、次のステップは
+技術ドメインとビジネスドメインを結びつけることだ。これには、SREの観点から見た現在の
+信頼性の状況を、ビジネスのステークホルダー、
+プロダクトオーナー、およびサービスの主要ユーザに提示することが含まれる。 このアプローチは、
+組織がユーザに焦点を当てる能力を継続的に高め、チームに
+関係者間のコラボレーションと
+責任の共有を強化する振る舞いをさらに実践させるものだ。</p>
+<p>これは、ダッシュボードの壁を提示することではない。
+「サービスの速度がXを下回った場合、Y分間利用不能になった場合、あるいはトランザクションのZ％が
+失敗した場合、実際のビジネスへの影響は何か？」という、
+焦点を絞った対話のことだ。</p>
+<p>なぜこれが重要なのか。この対話は基礎となるものであり、
+技術的なパフォーマンスをビジネス価値やユーザ満足度に直接結びつけるからだ。
+また、こここそが、SLOの必要性と目標が自然に浮かび上がるポイントでもある。多くの場合、
+エンジニアリング部門が許容可能かつ実行可能だと<em>考える</em>水準（過小評価する
+傾向）、ビジネスステークホルダーが必要だと<em>考える</em>水準
+（過大評価する傾向）、そして顧客が<em>実際に</em>
+必要としていることや期待していることとの間に乖離が生じている。</p>
+<p>経営陣の賛同を得ることは不可欠だが、個々の
+エンジニアリングチームやプロダクトチームのメンバーをこうした重要な信頼性に関する
+対話に巻き込むことで、彼らは信頼性を真に重視し、実践において
+どのように優先順位をつけるべきかを理解できるようになる。そして、信頼性を、
+達成するために具体的な行動と時間・
+エネルギーの投資を必要とする、極めて重要なシステム
+機能として認識するようになるのだ。 こうした対話を重ねることで、
+組織は「いかなる犠牲を払ってもデプロイする」という考え方から脱却し、
+スピードと安定性のバランスを重視する方向へと移行し、信頼性を中核的価値として組織文化に浸透させることができる。</p>
+</div></section>
+<section data-pdf-bookmark="Define initial SLOs" data-type="sect3"><div class="sect3" id="ch04_define_initial_slos">
+<h3>初期のSLOを定義する</h3>
+<p>ビジネスに関する対話から得られた洞察（<a data-primary="SLOs (service level objectives)" data-secondary="defining for brownfield SRE implementations" data-type="indexterm" id="id1289"></a>）は、
+ブラウンフィールド
+サービス向けの最初のSLO（<a data-type="xref" href="ch08.html#ch08">第8章</a>参照）の定義に直接反映される。</p>
+<p>これらのSLOは、サービスの信頼性に対する
+共通のコミットメントを表しており、ユーザの
+期待と暗黙的または明示的に整合しているべきだ。また、他のビジネス
+メトリック（例：ユーザチャーン率、収益への影響）との相関関係にも結びついており、組織の
+ユーザ重視の姿勢を強化する。</p>
+<p>ブラウンフィールドサービスにおける優れた初期SLOの特徴は以下の通りだ：</p>
+<dl>
+<dt>シンプル</dt>
+<dd>
+<p>ビジネスディスカッションを通じて重要性が判明した
+2～3つの重要なSLIに焦点を当てる。すべてを一度に解決しようとしないこと。シンプルなSLOがその価値を証明したら、そこから改善を重ねていく。</p>
+</dd>
+<dt>現実的</dt>
+<dd>
+<p>SLOは、現在のパフォーマンスと、ビジネス側が
+「十分」とみなす水準、あるいは妥当な挑戦目標に基づいて設定する。現在の
+可用性が99.5%である場合、初期のSLOを99.999%に設定するのは、
+失敗を招く可能性が高い。学習と継続的な改善が
+鍵であり、組織全体が新しい目標
+SLOに向けて取り組む必要がある。</p>
+</dd>
+<dt>理解され、合意されている</dt>
+<dd>
+<p>エンジニアリング部門とビジネスの
+ステークホルダー双方が、SLOが何を意味するのかを理解し、それが
+達成すべき価値ある目標であることに合意すべきだ。この合意に至る過程は、
+健全な信頼性重視の文化を支える
+コラボレーションと責任の共有をさらに強固なものにする。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Introduce blameless postmortems" data-type="sect3"><div class="sect3" id="ch04_introduce_blameless_postmortems">
+<h3>責任追及のない事後分析を導入する</h3>
+<p>SLOが導入されていれば、<a data-primary="postmortems" data-secondary="blameless" data-type="indexterm" id="id1290"></a><a data-primary="blamelessness" data-secondary="postmortems" data-type="indexterm" id="id1291"></a><a data-primary="blameless postmortems" data-type="indexterm" id="id1292"></a>著しい偏差（SLO違反や
+サービスに影響を与える顕著なインシデント）は、
+信頼性を重視する文化のもう一つの核心的な要素である
+「非難しない姿勢」を導入する絶好の機会となる。これは、
+「非難しない事後分析」を作成するという行動を通じて、
+明示的に実践することができる。</p>
+<p>インシデントが解決し、チームが学習段階（<a data-type="xref" href="ch10.html#ch10">第10章参照</a>）に入った後、
+評価プロセスは心理的安全性を体現し、強化するものでなければならない。
+運用上の目標は、システムを学び改善すること（<a data-type="xref" href="ch11.html#ch11">第11章参照</a>）であり、責任を追及すべき個人を特定することではない。全員が
+その時点で入手していた情報に基づき、善意で行動したと
+仮定する。</p>
+</div></section>
+<section data-pdf-bookmark="Spread the word and iterate" data-type="sect3"><div class="sect3" id="ch04_spread_the_word_and_iterate">
+<h3>周知し、反復する</h3>
+<p>ブラウンフィールドサービスに対して、SLIの測定、
+ビジネス部門の意見を反映したSLOの定義、そして非難を伴わない形で
+インシデントから学ぶといった一連の手順を実装することで、
+単にその1つのサービスを改善するだけにとどまらない。
+信頼性を重視する文化を築くための勢いを生み出しているのだ：</p>
+<dl>
+<dt>成功事例の提示</dt>
+<dd>
+<p>進捗状況を共有する。「サービスXの新しい遅延SLOを
+優先課題とした結果、ボトルネックを特定・解消し、
+ユーザ体験をY％改善し、苦情をZ％削減した。」</p>
+</dd>
+<dt>反復</dt>
+<dd>
+<p>SLOを定期的に見直す。それらは依然として適切か？
+目標値は妥当か？サービスが進化するにつれて、そのメトリック
+（SLI）や信頼性の目標も進化させるべきだ。</p>
+</dd>
+<dt>文化の拡大</dt>
+<dd>
+<p>このパイロットサービスで示した成功と、体系的でデータ駆動型の運用アプローチ<a data-primary="adopting SRE" data-secondary="existing brownfield systems" data-startref="sre_adoptcons_exbwnsys" data-type="indexterm" id="id1293"></a><a data-primary="brownfield systems" data-secondary="building reliability-focused culture" data-startref="brwnfld_relfoccul" data-type="indexterm" id="id1294"></a> は、他の
+チームに「自分たちのサービスでもどうすれば実現できるか？」と問いかけるきっかけとなる。</p>
+</dd>
+</dl>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="The Greenfield Design: Engineering Reliability from Day Zero" data-type="sect2"><div class="sect2" id="ch04_the_greenfield_design_engineering_reliability_from_day_zero">
+<h2>グリーンフィールド設計：ゼロ日目からの信頼性構築</h2>
+<p><a data-primary="adopting SRE" data-secondary="new greenfield systems" data-type="indexterm" id="sre_adoptcons_nwgrnfldsys"></a><a data-primary="greenfield systems" data-secondary="building reliability-focused culture" data-type="indexterm" id="grnfld_relfoccul"></a>が提唱する、SREを段階的に導入するための2つ目の強力なアプローチは、
+「グリーンフィールド」プロジェクト、つまり、信頼性を
+中核的な非機能要件として最初から組み込んで新しいシステムを設計することだ。 これには、
+既存のアーキテクチャ上の制約や
+根強い運用習慣と格闘することなく、予算を計上し、
+ベストプラクティスを組み込むことができるなど、
+別の利点がある。ゼロ日目から主要な振る舞いに関する
+「筋肉の記憶」を築くことで、
+信頼性を重視する文化が、
+グリーンフィールドのサービスとともに成長し、
+スケールしていくことを保証できる。このセクションでは、このアプローチで従うべき手順を概説する。</p>
+<section data-pdf-bookmark="Use SLOs as a design input" data-type="sect3"><div class="sect3" id="ch04_use_slos_as_a_design_input">
+<h3>SLOを設計のインプットとして活用する</h3>
+<p class="fix_tracking">グリーンフィールドの<a data-primary="SLOs (service level objectives)" data-secondary="defining for greenfield SRE implementations" data-type="indexterm" id="id1295"></a>シナリオでは、SLOに関する議論は、
+重要なコードが記述されたりインフラがプロビジョニングされた<em>りする前に</em>
+行われる。つまり、最初から「信頼性」を中核的価値として組み込み、
+ユーザに強く焦点を当てる土台を築くことができるのだ。</p>
+<p>ブラウンフィールドのアプローチと同様に、
+プロダクトオーナー、ビジネスのステークホルダー、そして潜在的なユーザが
+早い段階から関与し、コラボレーションと責任の共有を実践する。しかし、
+これらのステークホルダーとの議論は将来を見据えたものであり、次のような質問が投げかけられる：</p>
+<ul>
+<li>
+<p>「この新しいサービスを成功させ、顧客を満足させるためには、
+どの程度の可用性が必要か？」</p>
+</li>
+<li>
+<p>「重要なユーザージャーニーは何か、そしてそれらはどの程度の
+速度で処理される必要があるのか？」</p>
+</li>
+<li>
+<p>「ユーザが信頼を失ったり、
+サービスを放棄したりする前に、どの程度のエラーまで許容できるか？」</p>
+</li>
+</ul>
+<p>さらに、SLOはアーキテクチャを牽引する。このように共同で定義されたSLOは、
+システム設計における基本的な入力要素となる。あるサービスに
+99.99%の可用性が求められる場合、特定のシングルホーム型
+アーキテクチャを避け、冗長性、自動化
+フェイルオーバー、高度なインシデント対応を組み込んだ設計へと導かれる可能性がある。特定の
+APIエンドポイントにおける低遅延が不可欠な場合、これはキャッシュ
+戦略、データベース技術、データの局所性に関する選択の指針となる。SLOを設計のインプットとして活用することは、信頼性に焦点を当てた視点を通じて
+システム設計にデータ駆動型の考え方を持ち込むことになる。</p>
+</div></section>
+<section data-pdf-bookmark="Engineer the system to meet the SLOs" data-type="sect3"><div class="sect3" id="ch04_engineer_the_system_to_meet_the_slos">
+<h3>SLOを満たすようにシステムを設計する</h3>
+<p>SLOが定義されることで、<a data-primary="SLOs (service level objectives)" data-secondary="meeting for greenfield SRE implementations" data-type="indexterm" id="id1296"></a>のエンジニアリングチームは、
+設計・構築の指針となる明確な信頼性目標を手にし、それに基づいて行動できるようになる。これは
+いくつかの側面に影響を与え、最終的にはチームが
+信頼性を製品および組織の中核的価値として組み込む振る舞いを実践できるようにする：</p>
+<dl>
+<dt>技術選択</dt>
+<dd>
+<p>データベース、メッセージキュー、ロードバランサ、さらにはプログラミング言語やフレームワークの選択は、それらの既知の信頼性特性や可観測性への対応によって左右される可能性がある。</p>
+</dd>
+<dt>アーキテクチャパターン</dt>
+<dd>
+<p>チームは、障害の隔離（1つの
+構成要素の失敗が連鎖しないように）、重要な点での冗長性、
+およびグレースフル・デグラデーション（負荷がかかった際に非重要な機能を無効化し、
+中核機能を保護できるようにする）を考慮して設計できる。 このように構成要素間の
+再試行が信頼性確保のために一般的になる疎結合システムでは、
+イデポテンツな操作――つまり、リクエストが複数回処理されても
+単一の実行と同じ効果をもたらすようにすること――が、
+意識的な設計上の選択となる。</p>
+</dd>
+<dt>機能としての計測</dt>
+<dd>
+<p>SLIは後付けのものではない。監視
+および可観測性のフックは、開発の過程でサービスに組み込まれる。
+SLOの遵守状況をトラッキングするためのダッシュボードは、
+機能そのものと並行して作成できる。</p>
+</dd>
+<dt>信頼性のためのテスト</dt>
+<dd>
+<p>これには、機能テストだけでなく、
+システムが期待どおりに動作することを検証するための
+パフォーマンステストや負荷テスト、さらには（当初は小規模で）カオスエンジニアリングの実験も含まれ、ストレスや
+障害条件下での予期せぬ挙動を明らかにする。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Establish operational readiness from the start" data-type="sect3"><div class="sect3" id="ch04_establish_operational_readiness_from_the_start">
+<h3>初期段階から運用準備を整える</h3>
+<p><a data-primary="operational readiness, establishing" data-type="indexterm" id="id1297"></a>のグリーンフィールドプロジェクトは、初日から健全な
+運用慣行を確立し、構築中の
+信頼性重視の文化を強化する機会も提供する。これには以下が含まれる：</p>
+<dl>
+<dt>自動デプロイ</dt>
+<dd>
+<p><a data-primary="automated deployments" data-type="indexterm" id="id1298"></a><a data-primary="deployments" data-secondary="automated" data-type="indexterm" id="id1299"></a>を組み込み、
+自動化されたテストと安全なロールバックメカニズムを備えた堅牢なCI/CDパイプラインを実装する。</p>
+</dd>
+<dt>明確なランブックとプレイブック</dt>
+<dd>
+<p><a data-primary="services" data-secondary="runbooks" data-type="indexterm" id="id1300"></a><a data-primary="runbooks" data-type="indexterm" id="id1301"></a><a data-primary="playbooks" data-type="indexterm" id="id1302"></a>サービスの運用方法、
+一般的な問題の診断方法、およびアラートへの対応方法を文書化する。このドキュメントは、最初は簡素なものでよい。</p>
+</dd>
+<dt>先を見越したキャパシティ計画</dt>
+<dd>
+<p><a data-primary="capacity planning" data-secondary="greenfield SRE implementations" data-type="indexterm" id="id1303"></a>予想される負荷と SLO に基づいて、
+リソース要件の初期推定を作成する。</p>
+</dd>
+</dl>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="id1304">
+<h1>ブラウンフィールドとグリーンフィールドのアプローチ</h1>
+<p>グリーンフィールド・アプローチでは、ブラウンフィールド・プロジェクトでしばしば
+必要となる「技術的考古学」を回避できる。古い習慣を
+捨て去る必要が少なく、SREに沿った適切な慣行を
+一から確立する機会が増える。しかし、まったく新しいサービスの利用
+パターンや障害モードを正確に予測するのは困難な場合がある。</p>
+</div></aside>
+<p>適切な計測機能を備え、ビジネス部門と共同で定義した明確な
+信頼性目標を持ち、かつその達成に向けて設計された新しい<a data-primary="adopting SRE" data-secondary="new greenfield systems" data-startref="sre_adoptcons_nwgrnfldsys" data-type="indexterm" id="id1305"></a><a data-primary="greenfield systems" data-secondary="building reliability-focused culture" data-startref="grnfld_relfoccul" data-type="indexterm" id="id1306"></a>サービスを立ち上げることで、
+「SREの考え方」が実践されていることを示す強力な内部の事例を作成でき、
+ひいては堅牢な信頼性重視の文化を強化することにつながる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Error Budgets: SLO-Driven Operations" data-type="sect2"><div class="sect2" id="ch04_error_budgets_slo_driven_operations">
+<h2>エラーバジェット：SLO主導の運用</h2>
+<p>ブラウンフィールドサービス向けに<a data-primary="SLOs (service level objectives)" data-secondary="error budgets" data-type="indexterm" id="id1307"></a><a data-primary="error budgets" data-type="indexterm" id="id1308"></a> のSLOを確立したり、
+グリーンフィールドサービスにSLOを設計に組み込んだりすることは、
+優れた第一歩ではあるが、エラー
+バジェットという概念こそが、SLOを日常の
+意思決定において実行可能かつ変革的なものにする。エラーバジェットは、
+迅速なイノベーションへの欲求と、安定的で
+信頼性の高いサービスへのニーズとのバランスを取ることで、
+信頼性を重視する文化の中核にある
+コラボレーションと責任の分担を調整することを目的としている。</p>
+<p>エラーバジェットを意思決定ツールとして活用することで、リリースの
+ペースや優先順位付けを適切に導くことができる。健全なバジェットがあれば自信を持って
+デプロイを行える一方、バジェットが枯渇した場合は、信頼性向上作業に注力するため、
+新機能の開発を遅らせるか停止する必要があることを示している。合意された
+エラーバジェット方針を確立することで、このアプローチを正式なものにできる。</p>
+<p>エラーバジェットを導入するには、チームが
+時間と労力をどのように配分するかという点で文化的な転換が必要であり、その結果、時間と労力を要する。エラーバジェットの消費状況を定期的に見直すことで、
+予算が健全な場合でも、方向性の整合性を確保し、
+先を見越した改善活動を促進できる。これにより、信頼性に関する取り組みをチームの優先事項や日々の
+業務に直接組み込むことで、信頼性を中核的価値として
+確立・強化するのに役立つ。</p>
+<div data-type="warning" epub:type="warning"><h6>警告</h6>
+<p>エラーバジェットは、信頼性を重視する
+文化の勢いを高めることはできるが、信頼性に関するあらゆる問題の万能薬ではない。
+SLOやエラーバジェットの仕組み、および潜在的な
+落とし穴についてのより詳細な議論については、<a data-type="xref" href="ch08.html#ch08">第8章を</a>参照のこと。</p>
+</div>
+</div></section>
+<section data-pdf-bookmark="Revised Processes: Moving Beyond Cadence and Promises" data-type="sect2"><div class="sect2" id="ch04_revised_processes_moving_beyond_cadence_and_promises">
+<h2>プロセスの見直し：ケイデンスと約束を超えて</h2>
+<p>SLOやエラーバジェットの導入は、ブラウンフィールドでの
+進化であれグリーンフィールドでの設計であれ、必然的に、
+そして実際には不可欠な形で、既存の運用および開発
+プロセスの見直しにつながる。 従来の働き方は、SREのデータ駆動型の
+考え方や、中核的価値としての信頼性を重視する姿勢と
+しばしば衝突する。ここで説明した<em>ような方法で人々の働き方を
+変えることで</em>、組織文化の好ましい変化に向けた
+フライホイールを効果的に構築できる。</p>
+<section data-pdf-bookmark="From cadenced deployments to SLO-gated deployments" data-type="sect3"><div class="sect3" id="ch04_from_cadenced_deployments_to_slo_gated_deployments">
+<h3>定周期のデプロイからSLOに基づくデプロイへ</h3>
+<p>多くの組織では、<a data-primary="fixed-cadence deployments compared to SLO-gated deployments" data-type="indexterm" id="id1309"></a><a data-primary="SLO-gated deployments, compared to fixed-cadence deployments" data-type="indexterm" id="id1310"></a><a data-primary="deployments" data-secondary="fixed-cadence compared to SLO-gated" data-type="indexterm" id="id1311"></a>の固定サイクルによるデプロイ（例：「
+2週間ごとの火曜日にデプロイする」）が行われている。このモデルは予測可能ではあるが、
+システムの現在の安定性やエラーバジェットによって定義されたリスク許容度を
+無視して変更が押し出されてしまうことがよくある。また、コードが本番環境に投入できる状態にあるかどうかも考慮されていない。 機能の提供約束やマーケティング上の公約に
+駆り立てられたビジネス主導のデプロイは、
+安定性への懸念を覆し、「何としてもデプロイする」という
+考え方を招きかねない。その一方で、
+より高いリリース頻度を実現できる開発チームの
+スピードを鈍らせる可能性もある。このアプローチは、
+コラボレーションや責任の共有、権限委譲、
+データ駆動型の考え方、学習と
+継続的な改善など、信頼性を重視する文化の
+多くの側面を阻害する。</p>
+<p>SLOやエラーバジェットを導入することで、デプロイの判断はより精緻になり、
+信頼性を重視する文化が強化される。デプロイを進める前に検討すべき核心的な質問は次の通りだ：</p>
+<ul>
+<li>
+<p>エラーバジェットは健全か？ もしそうなら、他のすべての品質ゲートを
+通過していることを前提に、デプロイを進める（データ駆動型の考え方）。</p>
+</li>
+<li>
+<p>エラーバジェットは低いか、あるいは枯渇しているか？ そうであれば、デフォルトのレスポンスとして
+デプロイを延期し、予算の回復に注力すべきだ（データ駆動型の
+考え方、コラボレーション、および責任の共有）。</p>
+</li>
+</ul>
+<p>これは、信頼性が不安定な場合に機能が一切デプロイされないという意味ではないが、
+リスクとリターンのバランスについて、データに基づいた明確な議論を
+促すことになる。時には重大なバグ修正を<em>優先して</em>デプロイ<em>しなければならない場合もあり</em>、
+それは（残りの）予算の許容範囲内での利用として認められる。あるいは、
+その結果を理解した上で、予算をわずかに超過するという意識的な判断を下すこともある。</p>
+</div></section>
+<section data-pdf-bookmark="Feature promises versus reliability guarantees" data-type="sect3"><div class="sect3" id="ch04_feature_promises_vs_reliability_guarantees">
+<h3>機能の約束と信頼性の保証</h3>
+<p>プロダクトロードマップ<a data-primary="SLOs (service level objectives)" data-secondary="as reliability guarantees" data-secondary-sortas="reliability guarantees" data-type="indexterm" id="id1312"></a><a data-primary="features, role of SLOs" data-type="indexterm" id="id1313"></a><a data-primary="product features, role of SLOs" data-type="indexterm" id="id1314"></a>は、多くの場合、
+期限付きの機能提供の約束に基づいて構築されている。エンジニアリングチームはこれらの期限を守るようプレッシャーを受け、
+時にはテストや非機能要件、あるいは
+可観測性を犠牲にしてでも期限に間に合わせようとする。</p>
+<p>SLOは、実質的にユーザや
+ビジネスに対する信頼性の保証である。エラーバジェットは、これらの
+保証を維持するための仕組みを提供する。プロダクト部門とエンジニアリング部門は、以下の点を実現するためにコラボレーションしなければならない：</p>
+<ul>
+<li>
+<p>プロダクトチームは、あまりにも多くの機能をあまりにも急いで投入すると、
+エラーバジェットを使い果たし、合意された信頼性を維持するために（必要な）
+ペースダウンを余儀なくされることを理解している。</p>
+</li>
+<li>
+<p>エンジニアリング部門は SLO を遵守し、エラーバジェットを活用して、
+安定性に注力するためにシステムに「息抜き」が必要なタイミングを伝える。</p>
+</li>
+</ul>
+<p>このモデルは、信頼性とのよりダイナミックな関係も育む。
+健全なエラーバジェットがあれば、SREは実験や
+リスクの高いリリースに積極的に取り組むことができるからだ。これにより、運用チームの認識を、
+単なるゲートキーパーから、イノベーションとスピードを積極的に推進する存在へと転換させる助けとなる。</p>
+<p>ここでもまた、SLOとエラーバジェットが、堅牢で信頼性に焦点を当てた文化を
+生み出す振る舞いをどのように促進しているかがわかる。</p>
+</div></section>
+<section data-pdf-bookmark="Shifting team focus and effort" data-type="sect3"><div class="sect3" id="ch04_shifting_team_focus_and_effort">
+<h3>チームの焦点と取り組みの転換</h3>
+<p>この新しいモデル<a data-primary="organizational culture" data-secondary="shifting focus and effort" data-type="indexterm" id="id1315"></a> は、エンジニアリングチームがリソースを配分する
+方法の転換を必要とし、それが結果として、信頼性重視の文化における
+コラボレーションと責任分担という原則を強化する。主な考慮事項は以下の通りだ：</p>
+<dl>
+<dt>信頼性確保のための確保された時間</dt>
+<dd>
+<p>エラーバジェットが低い場合、チームには
+問題の診断、修正の実装、監視の改善、
+あるいは不安定さの一因となっている技術的負債の解消に専念する時間が必要だ。この時間は
+、新機能開発という絶え間ないプレッシャーから守られなければならない。
+一部の組織では、エンジニアリングリソースの相当な割合（例えば50％）を
+確保するためのガイドラインを採用している。しかし、重要なのは、この確保された
+リソースが柔軟であるということだ。 エラーバジェットが健全な場合、この時間は
+SREチームが積極的にプロジェクトを推進し、
+自動化を強化し、信頼性を重視した姿勢で新機能のリリースに貢献する上で
+かけがえのないものとなる。エラーバジェットが逼迫している場合、この確保された時間は安定性の回復に優先的に充てられる。当初は、こうした集中的なSRE業務に
+リソースの明示的な割合を小さく（例えば20％）割り当てるだけでも、この重要なバランスを確立するのに役立つ。</p>
+</dd>
+</dl>
+<dl class="pagebreak-before less_space">
+<dt>先制的なアプローチと事後対応的なアプローチ</dt>
+<dd>
+<p>目標は、純粋に事後対応的な
+モード（壊滅的な障害が発生して初めて修正する）から、潜在的な問題を
+特定し、重大なSLO違反<em>を引き起こす前に</em>
+対処する、より積極的な姿勢へと移行することだ。エラーバジェットの傾向は、
+こうした先行指標を浮き彫りにすることができる。</p>
+</dd>
+</dl>
+<p>ブラウンフィールドでの進化か、グリーンフィールドでの設計の
+いずれかのパスに乗り出し、SLOを綿密に実装し、エラーバジェットを尊重することで、
+組織はサービスの
+信頼性向上において大きな進歩を遂げることができる。</p>
+<p>これらの戦術的アプローチは、単に特定のSREツールや
+テクニックを採用することにとどまらない。より重要なのは、データ駆動型の運用、
+信頼性に対する責任の共有、そして継続的学習の姿勢に向けた
+根本的な文化変革を推進することにある。その道のりは
+段階的なものだが、サービスの品質、運用
+効率性、そして最終的には顧客満足度に対する累積的な影響は、
+変革をもたらすものとなり得る。</p>
+</div></section>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Common SRE Implementation Challenges" data-type="sect1"><div class="sect1" id="ch04_common_sre_implementation_challenges">
+<h1>SRE実装における一般的な課題</h1>
+<p>このセクションでは、SRE実装における
+一般的な課題と、文化的な
+基盤を築く過程でそれらにどう対処すべきかについて述べる。</p>
+<section data-pdf-bookmark="Getting Executive Support" data-type="sect2"><div class="sect2" id="ch04_getting_executive_support">
+<h2>経営陣の支持を得る</h2>
+<p><a data-primary="executive support for SRE" data-type="indexterm" id="sre_execsupt"></a><a data-primary="stakeholders" data-secondary="executive support" data-type="indexterm" id="stkhld_sre_exsup"></a>の種を蒔き、信頼性を重視する文化を育むことは、
+<a data-type="xref" href="ch02.html#ch02">第2章で</a>論じたSREの具体的な利点を享受するための不可欠な手段というよりは、
+「曖昧なもの」（つまり、重要でない、あるいは時間の無駄）と
+見なされる可能性がある。SRE実装を成功させるためには、
+リーダーたちが言行一致を示すよう説得する必要がある。 SREの実践や原則に沿った振る舞いを奨励することなく、単に既存のチームを
+「SRE」と改名するだけでは、将来的に組織全体がSREという概念そのものに
+反感を抱く原因となりかねない。したがって、リーダーからの
+賛同を得ることが極めて重要だ。</p>
+<p>Google Cloudを利用している様々な顧客から報告された事例に基づけば、
+経営陣がトップダウンで文化を推進しなければ、
+SREの実践を確立するのははるかに困難だ。リーダーシップと、
+SREの実践を確立しようとしているチームとの間の文化の
+不一致は、緊張を招き、場合によってはSREからの離反につながる可能性がある。また、SREには
+意思決定を行う権限が与えられなければならない。 エラーや障害は避けられないが、
+インシデントが発生した際に経営陣が依然として責任のなすり合いを
+続けているようでは、進展を著しく阻害する恐れがある。権限の剥奪、不信感、
+そして責任のなすり合いは、いずれも信頼性文化におけるアンチパターンだからだ。</p>
+<p>では、経営陣に組織文化の改善への投資と支援を
+納得させるにはどうすればよいのか。<a data-type="xref" href="#ch04_dora_s_findings_on_culture_and_performance">「DORAの文化とパフォーマンスに関する発見」</a>で述べられているように、
+DORAは
+研究に裏打ちされた<a data-primary="DORA" data-secondary="getting stakeholder buy-in" data-type="indexterm" id="id1316"></a>と業界で認められたツールキットを提供しており、
+ステークホルダーにSREの価値を納得させるのに役立つ。具体的には、DORAは
+健全な文化がどのように</p>
+<ul>
+<li>
+<p>パフォーマンス成果の向上</p>
+</li>
+<li>
+<p>SDOのパフォーマンスを予測できる</p>
+</li>
+<li>
+<p>仕事の満足度向上、バーンアウトの軽減、そして
+生産性の向上につながる</p>
+</li>
+</ul>
+<p>また、DORAの調査では、健全な組織文化が、<a data-primary="executive support for SRE" data-startref="sre_execsupt" data-type="indexterm" id="id1317"></a><a data-primary="stakeholders" data-secondary="executive support" data-startref="stkhld_sre_exsup" data-type="indexterm" id="id1318"></a> のビジネス成果の向上に関連する技術的能力を
+チームがより成功裏に実装するのに役立つことが実証されている。</p>
+</div></section>
+<section data-pdf-bookmark="Managing Tooling" data-type="sect2"><div class="sect2" id="ch04_managing_tooling">
+<h2>ツールの管理</h2>
+<p>本章の<a data-primary="tool management" data-type="indexterm" id="tolman"></a> の冒頭で見たように、行動や振る舞いが文化を形作る。
+ツールは、サイト信頼性
+エンジニアリングの実践に多大な影響を与えるだけでなく、さらに重要なことに、信頼性を重視する文化の形成にも大きな影響を及ぼす。
+ツールは様々な形でSREの実装を妨げる可能性がある。潜在的な落とし穴には次のようなものがある：</p>
+<ul>
+<li>
+<p>ツールの誤った使用（例：不適切な構成要素の監視）</p>
+</li>
+<li>
+<p>不適切なツールの使用（その結果、適切な
+シグナルを収集できない）</p>
+</li>
+<li>
+<p>資金調達ができない（そのため、業務に適した
+ツールを導入できない）</p>
+</li>
+<li>
+<p>変化への抵抗によってブロックされる</p>
+</li>
+</ul>
+<p>組織ごとに状況は異なるが、SREの原則は変わらない。
+必ずしも特定のツールセットを導入することではなく、そのシナリオに最適なツールを活用することが重要だ。</p>
+<p>ツールの変更は単純なプロセスではないが、自組織の運用モデルや目標に基づいて
+適切なツールを使用することには利点がある。SRE導入計画の一環として、なぜツールの切り替えを検討すべきなのかを
+探ってみよう。</p>
+<p>新しいツールは効率性と生産性を劇的に向上させ、
+大幅な時間の節約につながる。これにより、権限を与えられたチームが主導する、
+より重要なエンジニア中心の業務に充てる貴重な時間が確保される。</p>
+<p>エンジニア主導で信頼性を重視する文化を醸成する上で重要な点は、人的負担を最小限に抑えつつ、問題を可能な限り早期に
+自動的に検出して未然に防ぐ能力だ。適切なツールを選択することは、その文化を支える振る舞いを定着させる上で極めて重要である。例えば、CI/CDパイプラインに静的解析ツールを導入することで、一般的なエラーやセキュリティ上の脆弱性を特定し、開発者がシステムに欠陥を持ち込むのを防ぐことができる。</p>
+<p class="pagebreak-before less_space">同様に、データ駆動型の考え方を確立するには、
+いつでもSLOの遵守状況に関する情報を
+即座に把握できることが不可欠だ。これもまた、優れたツールが
+信頼性を重視する文化を強化できる点の一つである。データと構造を提供するツールは、
+チームがSLOやエラーバジェットについて、データに基づいたより適切な意思決定を行うのに役立つ。</p>
+<p>信頼性を重視する文化はユーザを最優先するため、
+迅速な復旧と顧客満足度を重視する。インシデント発生時の
+緩和支援ツールは、復旧を迅速化するように設計されており
+（結果として顧客満足度の向上につながる）、不可欠だ。システムの
+復旧を容易にするツールは、エンジニアの意識において
+信頼性を常に最優先事項として保つのに役立つ。</p>
+<p>適切なツールを発見したら、組織全体でその使用を
+標準化することで、チーム間のコミュニケーションと共通の
+理解が促進され、通常は
+コラボレーションと知識共有の強化につながる。これにより、組織文化の一環として
+学習と継続的な改善が強化される。 SREチームと製品開発チームで一貫したツールを使用することは、
+手法のばらつきを防ぎ、ツールの改善による利点を最大化するために重要だ。また、これによりプロセスの再現性が高まり、効率性が著しく向上するほか、急速な成長とスケールアップを支える共通の慣行や方針が確立されることもしばしばある。</p>
+<p>ツールの標準化は、コストや労力の削減にも役立つ。クラウド環境では、スケーリング機能により、需要が低い時にはリソースの
+消費を抑制し、必要に応じてスケールアップすることが容易になる。たとえ
+完全に標準化していない組織であっても、機能が重複するツールを除去することでコストを削減できる。
+ツールとプロセスが標準化されるか、少なくとも整合性が取れれば、
+一般的な問題はより迅速に解決できるか、あるいは自動化によって解消されるため、
+デプロイの頻度を高め、より重要な
+エンジニアリング業務に注力できるようになる。</p>
+<p>ツールの変更は膨大な作業に感じられるかもしれないが、
+SRE導入への道のりの一環として切り替えを行うことは、より成功し、機能的なチームの構築に寄与する。システムからの適切な
+シグナルをトラッキングしたり、迅速なロールアウトやロールバックを実行したり、適切なセキュリティ対策を実装したりする能力がなければ、
+信頼性を重視する文化の基盤を確立し、
+信頼性の目標を達成することは困難になりかねない。 移行は困難を伴うかもしれないが、通常、その利点はコストを上回る。標準化されたツールを導入すれば、
+コスト削減と開発速度の向上が期待できる。チームは
+より自立し、権限を与えられていると感じ、おそらくは
+より自律的になるだろう。その結果、<a data-primary="tool management" data-startref="tolman" data-type="indexterm" id="id1319"></a>達成可能な信頼性
+目標と、より満足度の高いユーザにつながるはずだ。</p>
+</div></section>
+<section class="pagebreak-before less_space" data-pdf-bookmark="Managing Expectations" data-type="sect2"><div class="sect2" id="ch04_managing_expectations">
+<h2>期待値の管理</h2>
+<p>SRE実装における最後の課題は、SREが組織に
+どのような成果をもたらすか、またどれほどの労力を
+要するかの期待値を管理することだ。</p>
+<section data-pdf-bookmark="Expecting perfection" data-type="sect3"><div class="sect3" id="ch04_expecting_perfection">
+<h3>完璧さを期待すること</h3>
+<blockquote>
+<p>基本的にあらゆるものにおいて、100％という信頼性目標は誤りだ。</p>
+<p data-type="attribution">ベン・トレイナー・スロス</p>
+</blockquote>
+<p>確立された<a data-primary="expectations management" data-type="indexterm" id="expctman"></a>の実践と文化に身を置くSREたちは、
+相当な期間にわたって完璧を達成することは不可能であるか、
+少なくともコスト的に現実的ではないことを理解している。 SREを
+始めたばかりの組織では、リーダーシップが「チームは完璧を目指しており、
+それ以下は失敗だ」と誤解している場合がある。その結果、チームは
+過大な約束をして、期待通りの成果を出せないという状況を
+避けられなくなる。むしろ重要なのは、
+SREとはユーザの信頼性ニーズを満たしつつ、
+機能開発のスピードを最大化することにあるという事実を、
+組織に対して早い段階で周知徹底することだ。</p>
+</div></section>
+<section data-pdf-bookmark="Setting arbitrary reliability targets" data-type="sect3"><div class="sect3" id="ch04_setting_arbitrary_reliability_targets">
+<h3>恣意的な信頼性目標の設定</h3>
+<p>SRE文化の基盤となる「ユーザ重視」を実現するには、
+顧客フィードバックループが不可欠だ。プロダクトマネージャーが
+「アプリの稼働率は99.99％であるべきだ」と考えていても、
+ユーザがそれを期待しているとは限らない。 ユーザのフィードバックは、
+現実的なSLOへの注力にもつながる。すべてのシステムを
+99.99％の信頼性（30日間で5分未満の停止時間）で
+運用するのは、非常に困難でコストもかかる。信頼性の要件を決定するのはユーザであり、
+他の誰でもない。</p>
+</div></section>
+<section data-pdf-bookmark="Thinking there is an “easy button”" data-type="sect3"><div class="sect3" id="ch04_thinking_there_is_an_easy_button">
+<h3>「簡単な解決策」があると思い込むこと</h3>
+<p>SREは簡単だと考える組織もある。しかし実際には、これは非常に複雑な
+取り組みだ。SREを導入した後、運用は多少改善されることが多いが、その後インシデントが発生する。人々は慌てふためき、
+組織がこの新しいパラダイムでどう運用すべきかを模索している間に、
+サービス停止が本来よりも長く続くことがある。しかし、チームは実践を通じて学び、
+インシデントが繰り返されるたびに着実な改善を重ね、
+その改善のペースは時間とともに加速していく。 こうした初期段階での組織の対応が、
+SREの実践を成功させるか失敗させるかを左右する。エンジニアがSREの重要な
+振る舞いを実践するにつれ（一種のOJT）、信頼性が深まり、
+それが信頼性を重視する文化の定着につながり、
+組織はこの新しい運用方法の利点を十分に享受できるようになるのだ。</p>
+</div></section>
+<section class="pagebreak-before less_space" data-pdf-bookmark="Believing it’s one and done" data-type="sect3"><div class="sect3" id="ch04_believing_it_s_one_and_done">
+<h3>「一度やれば終わり」という考え方</h3>
+<p>一度確立された高パフォーマンスなSREの実践と文化は、
+継続的に育んでいかなければならない。信頼性を重視する文化の中核をなす、
+学習と継続的改善の「筋肉」を鍛え続ける必要がある。少なくとも年に一度は
+SLOを見直し、整備済みのフィードバックループを活用するようにしよう。SLOは、システムの
+利用状況に応じて、時間の経過とともに変化する可能性がある。 良いアイデアは
+どこからでも生まれる――新入社員から、数十年の
+経験を持つベテランエンジニアまで――だから、意見を聞き、アイデアを集め、実験するための場を設けるのだ。
+要件ではないが、エンジニアを異なる部署間で
+ローテーションさせ、多様な視点を得させるとともに、
+新しいスキルを習得する機会を与えるのは素晴らしいアイデアだ。 ツールの限界を把握し、システム内の
+死角を認識した上で、その知識を活用して
+変化をもたらすようにする。可能であれば、公開カンファレンスに参加し、
+業界の行方をより広く把握する。何も不変ではない――機能的で成功を収めたいのであれば、
+そうあってはならないのだ。サイト・信頼性・<a data-primary="expectations management" data-startref="expctman" data-type="indexterm" id="id1320"></a>・エンジニアリングは
+適応性を持たなければならない。</p>
+</div></section>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Conclusion" data-type="sect1"><div class="sect1" id="ch04_conclusion">
+<h1>結論</h1>
+<p>組織文化は、SREの実践を成功させるための基盤である。
+SREは進化し続ける分野であり、その実装方法は組織によって
+当然異なるが、信頼性を重視する文化の基本原理は
+不変である。組織に
+すでに専任のSREチームが存在する場合でも、チーム構築を始めたばかりの場合でも、あるいは単に
+SREの実践に興味があるだけの場合でも、これらの文化的原則の
+確立と育成に注力することを推奨する。 継続的な改善と
+変革を推進するためのエンパワーメントは、信頼性を重視する文化の中核をなす。したがって、
+文化が成長し続け、進化し続けるよう、フィードバックループやチームが実験を行うための仕組みを
+整えるべきだ。もし何かが
+現在の実践に役立っていないなら、より役立つ方向へと
+転換すべきだ。覚えておいてほしい。学びが自信を生み、自信が
+振る舞いを促し、その振る舞いが時間をかけて繰り返されることで、文化が
+繁栄し続けることが保証されるのだ。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id1243"><sup><a href="ch04.html#id1243-marker">1</a></sup> John M. Gottman and Robert Levenson, “Marital Processes Predictive of Later Dissolution: 振る舞い、生理学、および健康,”<em>Journal of Personality and Social Psychology</em>63, no. 2 (1992): 221–33；マルシャル・ロサダおよびエミリー・ヒープヒ、「ビジネスチームのパフォーマンスにおけるポジティブさとつながりの役割：非線形ダイナミクスモデル」、『<em>American Behavioral Scientist</em>』47巻6号（2004年）： 740–65；クリスチャン・V・サベイ、ケイド・チャールトン、ショーン・R・チャールトン、「<em>魔法の</em>『ポジティブ対ネガティブ』やり取り比率：利点、アプリケーション、注意点、および提言」、<em>『Journal of Emotional and Behavioral Disorders</em>』27巻3号（2018年）：154–64。</p><p data-type="footnote" id="id1254"><sup><a href="ch04.html#id1254-marker">2</a></sup> 組織文化に関する詳細は、ニコール・フォルスグレン、ジェズ・ハンブル、ジーン・キム著『<em>Accelerate: The Science of Lean Software and DevOps</em>』（IT Revolution、2018年）、29–40頁を参照のこと</p><p data-type="footnote" id="id1256"><sup><a href="ch04.html#id1256-marker">3</a></sup> ダスティン・スミスら、 <a href="https://oreil.ly/kJau4"><em>『Accelerate DevOps State of the Union 2021』</em></a> （DORA、2021年）、19頁。</p><p data-type="footnote" id="id1257"><sup><a href="ch04.html#id1257-marker">4</a></sup> 同上、20頁。</p><p data-type="footnote" id="id1258"><sup><a href="ch04.html#id1258-marker">5</a></sup> 同上。</p><p data-type="footnote" id="id1261"><sup><a href="ch04.html#id1261-marker">6</a></sup> 同上、21頁。</p><p data-type="footnote" id="id1263"><sup><a href="ch04.html#id1263-marker">7</a></sup> ロン・ウェストラム、<a href="https://oreil.ly/uvy14">「組織文化の類型論」</a>、<em>BMJ Quality and Safety</em>13、第2号（2004年）：ii22–ii27。</p><p data-type="footnote" id="id1282"><sup><a href="ch04.html#id1282-marker">8</a></sup> ジェニファー・ペトフほか、 <a href="https://sre.google/resources/practices-and-processes/training-site-reliability-engineers"><em>『サイト信頼性エンジニアのトレーニング：学習プログラムを作成するために組織に必要なこと』</em></a> （O’Reilly、2020年）。</p></div></div></section></body></html>

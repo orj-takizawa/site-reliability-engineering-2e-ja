@@ -1,0 +1,148 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>制作会議議事録の例</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Appendix D. Example Production Meeting Minutes" data-type="appendix" epub:type="appendix"><div class="appendix" id="appc">
+<h1><span class="label">付録D. </span>制作会議議事録<span class="label">の例 </span></h1>
+<p><strong>日付：</strong>2015年10月21日<br/>
+<strong>出席者：</strong>agoogler、clarac、docbrown、jennifer、martym<br/>
+<strong>お知らせ：</strong></p>
+<ul>
+<li>
+<p>大規模なサービス停止（#465）、エラーバジェットを大幅に超過した</p>
+</li>
+</ul>
+<p><strong>前回のアクション項目の確認</strong></p>
+<ul>
+<li>
+<p>Goat Teleporter<a data-primary="production meetings" data-secondary="meeting minutes example" data-type="indexterm" id="prodmtg_mins"></a> を牛との併用向けに認定する（バグ 1011101）</p>
+<ul>
+<li>
+<p>質量加速度における非線形性が予測可能になった。数日中に
+正確にターゲット設定できるようになるはずだ。</p>
+</li>
+</ul>
+</li>
+</ul>
+<p><strong>サービス停止の検討</strong></p>
+<ul>
+<li>
+<p>新しい Sonnet（障害 465）</p>
+<ul>
+<li>
+<p>潜在的なバグ（結果のない検索におけるファイルディスクリプタのリーク）と、
+コーパスに新しいソネットが含まれていないこと、さらに前例のない予期せぬトラフィック量の増加が
+やり取りによって発生したため、カスケード失敗が発生したため、12.1億件のクエリが失われた</p>
+</li>
+<li>
+<p>ファイルディスクリプタのリークバグを修正（バグ 5554825）し、本番環境にデプロイした</p>
+</li>
+<li>
+<p>再発防止のため、負荷分散にフラックス・キャパシタの使用（バグ 5554823）
+および負荷制限（バグ 5554826）の導入を検討中</p>
+</li>
+<li>
+<p>可用性エラーバジェットをゼロにした。docbrownが「この事象は
+異常かつ予見不可能であった」という理由で例外措置を取得できない限り、本番環境へのデプロイは1
+ヶ月間凍結される（ただし、例外措置が認められる可能性は低いというコンセンサスがある）</p>
+</li>
+</ul>
+</li>
+</ul>
+<p class="pagebreak-before less_space"><strong>ページング事象</strong></p>
+<ul>
+<li>
+<p>AnnotationConsistencyTooEventual：今週5回ページングされた。原因は
+Bigtables間のリージョン横断レプリケーションの遅延である可能性が高い</p>
+<ul>
+<li>
+<p>調査は現在も継続中。バグ4821600を参照</p>
+</li>
+<li>
+<p>近いうちに修正される期待はないため、対応不能なアラートを減らすために
+許容可能な一貫性の閾値を引き上げる</p>
+</li>
+</ul>
+</li>
+</ul>
+<p><strong>ページング対象外のイベント</strong></p>
+<ul>
+<li>
+<p>なし</p>
+</li>
+</ul>
+<p><strong>稼働状況確認</strong></p>
+<ul>
+<li>
+<p>OK：今週5ページ</p>
+</li>
+<li>
+<p>不良：今週99件のチケット</p>
+<ul>
+<li>
+<p>原因と対処法を分析する必要がある</p>
+</li>
+</ul>
+</li>
+<li>
+<p>OK すべてのページおよびチケットが、レスポンスおよび解決
+時間の目標値内に処理された</p>
+</li>
+</ul>
+<p><strong>監視の変更および／または監視停止</strong></p>
+<ul>
+<li>
+<p>AnnotationConsistencyTooEventual、許容遅延閾値が
+60秒から180秒に引き上げられた。バグ4821600を参照。TODO (martym)</p>
+</li>
+</ul>
+<p><strong>計画された本番環境の変更</strong></p>
+<ul>
+<li>
+<p>USA-1クラスタは、2015-10-29から
+2015-11-02にかけてメンテナンスのためオフラインになる</p>
+<ul>
+<li>
+<p>レスポンスは不要。トラフィックは自動的に同リージョン内の他の
+クラスタにルーティングされる</p>
+</li>
+</ul>
+</li>
+</ul>
+<p><strong>主要なサービスメトリック</strong></p>
+<ul>
+<li>
+<p>OK 99パーセンタイルの遅延：88 ms &lt; 100 msのSLO目標値 [直近30
+日間]</p>
+</li>
+<li>
+<p>BAD 可用性：86.95% &lt; 99.99% SLO目標値 [直近30日間]</p>
+</li>
+</ul>
+<p><strong>リソース</strong></p>
+<ul>
+<li>
+<p>sonnet++のインシデント対応のためにリソースを借用した。来週、
+追加のサーバインスタンスを停止し、リソースを返却する</p>
+</li>
+<li>
+<p>利用率はCPU 60%、RAM 75%、ディスク 44%（先週の40%、70%、40%から
+上昇）</p>
+</li>
+</ul>
+<p><strong>ディスカッションプロジェクトの最新情報</strong></p>
+<ul>
+<li>
+<p>プロジェクト・モリエールは2週間後に開始される</p>
+</li>
+</ul>
+<p><strong>新たなアクション項目</strong></p>
+<ul>
+<li>
+<p>TODO (martym)：AnnotationConsistencyTooEventualの閾値を引き上げる</p>
+</li>
+<li>
+<p>TODO (jennifer)：チケットのワークロード増加を分析する</p>
+</li>
+<li>
+<p>TODO (docbrown)：<a data-primary="production meetings" data-secondary="meeting minutes example" data-startref="prodmtg_mins" data-type="indexterm" id="id2965"></a>のインスタンス数を通常に戻し、リソースを解放する</p>
+</li>
+</ul>
+</div></section></body></html>

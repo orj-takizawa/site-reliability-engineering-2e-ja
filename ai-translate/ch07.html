@@ -1,0 +1,1659 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>SREの関与モデル</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Chapter 7. SRE Engagement Models" data-type="chapter" epub:type="chapter"><div class="chapter" id="ch07">
+<h1><span class="label">第7章 SRE </span>の関与モデル</h1><div data-type="note"><p>この作品はAIを使って翻訳されている。ご意見、ご感想をお待ちしている：<a href="mailto:translation-feedback@oreilly.com">translation-feedback@oreilly.com</a></p></div>
+<p class="byline">著者：ブライアン・クジア、クリストフ・レン、デレク・レムンド、
+<span class="keep-together">ミシェル・ブラッシュ、ネヴィン・ラザラス、</span>ローマン・サイベル<br/>
+<span class="keep-together">カーメラ・キニートとの</span>共著</p>
+<p>SREの導入を検討したり、着手したりする際には、
+SREと製品開発チームとのやり取りについて話し合うことが極めて重要だ。
+製品開発チームとの明確な連携モデルを確立することは、サービスの信頼性を向上させるだけでなく、健全なコラボレーションの構築にも寄与する。</p>
+<p>この章では、以下の点を解説する：</p>
+<ul>
+<li>
+<p>SREのエンゲージメントモデルとは何か、それを成功させる方法、そして期待される成果</p>
+</li>
+<li>
+<p>エンゲージメントの範囲設定における様々なアプローチ、それらの違い、
+および適用可能な場面</p>
+</li>
+<li>
+<p>コンシューマ向け製品とエンタープライズ向け製品における
+SREの違い</p>
+</li>
+<li>
+<p>GoogleにおけるSREエンゲージメントの進化、および従来の
+エンゲージメントモデルから、成果重視の新しい
+アプローチへとどのように成熟してきたか</p>
+</li>
+<li>
+<p>SREとその<span class="keep-together">パートナー</span>間の
+コミュニケーションとコラボレーションの重要性</p>
+</li>
+</ul>
+<section data-pdf-bookmark="What Is an SRE Engagement Model?" data-type="sect1"><div class="sect1" id="ch07_what_is_an_sre_engagement_model">
+<h1>SREエンゲージメントモデルとは何か？</h1>
+<p class="fix_tracking">SREエンゲージメントモデル<a data-primary="SRE engagement models" data-type="indexterm" id="sregagmod"></a><a data-primary="engagement models" data-type="indexterm" id="engagmods"></a><a data-primary="SRE teams" data-secondary="engagement with development teams" data-type="indexterm" id="sitms_engwdevtms"></a><a data-primary="teams" data-secondary="SRE engagement models" data-type="indexterm" id="id1446"></a> とは、2つのことを参照する。1つは、SRE
+チームが製品開発においてパートナーと連携するプロセスであり、もう1つは、SREチームが製品チームが構築するサービスの信頼性を分析・改善するために提供するサービスである。
+実際には、SREエンゲージメントモデルは：</p>
+<ul>
+<li>
+<p>SREと製品開発のパートナーシップにおける
+責任、プロセス、原則を定義する。SREが成功し、
+その使命を果たすためには、双方の期待値を管理し、
+業務を最適にサポートするインタフェースを提供することが不可欠だ。</p>
+</li>
+<li>
+<p>SREチームが取り組むべき業務をどのように決定するかを定義する。この業務選定を
+最適に支援するエンゲージメントモデルは、
+SRE機能の成功に不可欠である。</p>
+</li>
+<li>
+<p>誤解を最小限に抑え、
+対立の解決に役立てるため、これらの方針を文書として参照すること。</p>
+</li>
+</ul>
+<p>GoogleにおけるSREエンゲージメントモデルは、長年にわたり
+幾度もの改良を経ており、変化するビジネスニーズやその過程で得られた教訓に対応するため、現在も進化し続けている。この
+適応性は、SREがビジネスに与える影響を最大化し、
+SREの活動を可能な限り関連のあるものにし続けるために不可欠だ。</p>
+<p>関与モデル<a data-primary="SRE engagement models" data-startref="sregagmod" data-type="indexterm" id="id1447"></a><a data-primary="engagement models" data-startref="engagmods" data-type="indexterm" id="id1448"></a><a data-primary="SRE teams" data-secondary="engagement with development teams" data-startref="sitms_engwdevtms" data-type="indexterm" id="id1449"></a> がどうであれ、成功するSREの実践を支えるいくつかの原則がある。</p>
+<section data-pdf-bookmark="Shared Understanding of Objectives" data-type="sect2"><div class="sect2" id="ch07_shared_understanding_of_objectives">
+<h2>目標に関する共通認識</h2>
+<p>SREと開発<a data-primary="SRE engagement models" data-secondary="shared understanding of goals" data-type="indexterm" id="id1450"></a><a data-primary="engagement models" data-secondary="shared understanding of goals" data-type="indexterm" id="id1451"></a><a data-primary="SRE teams" data-secondary="engagement with development teams" data-tertiary="shared understanding of goals" data-type="indexterm" id="id1452"></a>チームとのパートナーシップを成功させるには、優先順位、リスク、トレードオフについて
+共通の理解を持つことから始まる。SREも
+開発チームも、信頼性、パフォーマンス、機能
+開発のスピードを重視しているが、共通の目標達成に向けては異なる役割を担っている。
+共通の理解は、インセンティブを整合させ、
+短期的および長期的な目標の実現可能性のバランスを取り、
+チームが最初からアプローチを同期させるための基盤となる。</p>
+<p>SREと製品開発チームは緊密に連携し、製品に関するビジネスゴールを
+深く理解するよう努める。このパートナーシップは、
+SREがこれらのビジネス成果の達成にどのように貢献できるかを
+効果的に説明し、関与する助けとなる。SREは、ビジネスに対するリスクを
+特定するのに適した立場にある。彼らは、それらのリスクの発生確率や潜在的な影響を定量化する手助けをし、その後、
+開発パートナーと協力してリスクを管理・緩和することができる。</p>
+</div></section>
+<section data-pdf-bookmark="Effective Communication and Collaboration" data-type="sect2"><div class="sect2" id="ch07_improved_communication_and_collaboration">
+<h2>効果的なコミュニケーションとコラボレーション</h2>
+<p>この<a data-primary="SRE engagement models" data-secondary="communication and collaboration" data-type="indexterm" id="sregagmod_cac"></a><a data-primary="engagement models" data-secondary="communication and collaboration" data-type="indexterm" id="engagmods_cac"></a><a data-primary="SRE teams" data-secondary="engagement with development teams" data-tertiary="communication and collaboration" data-type="indexterm" id="sitms_engwdevtms_cac"></a><a data-primary="collaboration" data-secondary="SRE engagement with development teams" data-type="indexterm" id="id1453"></a> 緊密なパートナーシップには、効果的なコミュニケーションと
+コラボレーションが不可欠だ。SRE、
+開発チーム、および経営陣間の定期的かつオープンなコミュニケーションチャネルが不可欠である。その一例として、
+正式な情報交換に焦点を当てたチャネルがあり、そこではSREが
+本番環境の状態について、開発者が
+アプリケーション状態について、経営陣が
+ビジネスの状態についてそれぞれ報告できる。 こうした会議は、
+サービスの状態に対する認識を高め、運用を改善して組織を
+前進させ、信頼性の目標を達成するために不可欠だ。情報交換は、
+週次の運用同期から
+長期計画に至るまで、さまざまな時間軸で行われる。このパートナーシップモデルにより、関与は
+ダイナミックになり、変化するビジネスニーズに適応できる。</p>
+<p>パートナーシップは無期限ではなく、自然に変化していくものであり、
+サービスがメンテナンスの少ない状態に最適化されたとき、
+そのビジネス上の優先度が低下したとき、あるいは廃止されたときに終了することに留意することが重要だ。エンゲージメント
+モデルは、SREのサポートがサービスのライフサイクル<a data-primary="SRE engagement models" data-secondary="communication and collaboration" data-startref="sregagmod_cac" data-type="indexterm" id="id1454"></a><a data-primary="engagement models" data-secondary="communication and collaboration" data-startref="engagmods_cac" data-type="indexterm" id="id1455"></a><a data-primary="SRE teams" data-secondary="engagement with development teams" data-startref="sitms_engwdevtms_cac" data-tertiary="communication and collaboration" data-type="indexterm" id="id1456"></a> （設計、実装、リリース、運用、廃止）を通じて
+どのように変化していくかについて、明確な指針を提供する。</p>
+</div></section>
+<section data-pdf-bookmark="Improved Understanding of Roles" data-type="sect2"><div class="sect2" id="ch07_improved_understanding_of_roles">
+<h2>役割の理解の向上</h2>
+<p>SREのエンゲージメントモデル<a data-primary="SRE engagement models" data-secondary="roles" data-type="indexterm" id="id1457"></a><a data-primary="engagement models" data-secondary="roles" data-type="indexterm" id="id1458"></a><a data-primary="SRE teams" data-secondary="engagement with development teams" data-tertiary="roles" data-type="indexterm" id="id1459"></a>は、SREが自身の役割を理解し、
+開発者がSREとの連携方法を理解し、リーダーシップがSREの目的と価値を理解するために重要だ。明確に定義された
+エンゲージメントモデルは、SREが効果的に活動し、その使命を貫きつつ、
+組織内の摩擦、曖昧さ、対立を軽減するのに役立つ。文書化されたモデルがもたらす
+明確さは、SRE導入の初期段階にある組織だけでなく、成熟したSRE組織にとっても有益だ。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="The Maturity of SRE Engagements" data-type="sect1"><div class="sect1" id="ch07_the_maturity_of_sre_engagements">
+<h1>SREエンゲージメントの成熟度</h1>
+<p>SREの関与の在り方を進化させることは、
+SRE組織の成熟度を高める上で極めて重要だ。この道のりには多くの側面があり、
+関与の健全性を評価する方法も多岐にわたる。SREの関与の成熟度を評価する上で
+参考となる3つの側面は、意図、
+影響、そして価値である。</p>
+<section data-pdf-bookmark="The “How”: Intent" data-type="sect2"><div class="sect2" id="ch07_the_how_intent">
+<h2>「方法」：意図</h2>
+<p>実際には、SRE（<a data-primary="SRE engagement models" data-secondary="mode" data-type="indexterm" id="sregagmod_mod"></a><a data-primary="engagement models" data-secondary="mode" data-type="indexterm" id="engagmods_mod"></a> ）の活動内容は、絶え間なく発生する
+予期せぬ危機への対応から、開発サイクル全体にわたる長期的な信頼性確保の
+取り組みを先を見据えて確立することまで、多岐にわたる。どの関与モードが最適かは、組織の当面のニーズや戦略的目標によって異なる：</p>
+<dl>
+<dt>事後対応型</dt>
+<dd>
+<p>主たる意図は、組織の存続と当面の安定性である。
+重点は、重要なシステムの稼働を維持することにある。この「火消し」
+モードは、可用性のベースラインを確立することが最も重要かつ差し迫った
+目標である組織にとって、多くの場合、現実的かつ必要な選択となる。</p>
+</dd>
+<dt>特殊化型</dt>
+<dd>
+<p>その意図は、レバレッジの作成と
+再現可能な成功へと移行する。組織が成長するにつれ、目的的に
+特殊化された役割と、より構造化されたプロセスを構築する。これには、
+信頼性向上の取り組みを効率的に拡大するという意識的な決定が必要となる。</p>
+</dd>
+<dt>統合型</dt>
+<dd>
+<p>その意図は、製品が
+デフォルトで信頼性が高く、それが根本的なビジネス上の利点となるようなエコシステムを構築することにある。
+組織は、開発ライフサイクル全体にわたり、
+意図的にSREの原則を統合する。目標は、問題の修正や
+プロセスのスケールアップにとどまらず、コラボレーションによって本質的に信頼性の高い
+製品を<a data-primary="SRE engagement models" data-secondary="mode" data-startref="sregagmod_mod" data-type="indexterm" id="id1460"></a><a data-primary="engagement models" data-secondary="mode" data-startref="engagmods_mod" data-type="indexterm" id="id1461"></a> エンジニアリングすることへと移行する。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="The “What”: Impact" data-type="sect2"><div class="sect2" id="ch07_the_what_impact">
+<h2>「何」：影響</h2>
+<p><a data-primary="SRE engagement models" data-secondary="impact" data-type="indexterm" id="id1462"></a><a data-primary="engagement models" data-secondary="impact" data-type="indexterm" id="id1463"></a> ほとんどの組織は極めて複雑なソフトウェアエコシステムを抱えており、
+全体像を包括的に把握することは困難だ。
+SREは局所的な問題を解決することで大きな価値を提供できるが、
+ソフトウェア環境の全社的な全体像を構築することで、新たな
+機会を切り開くことができる。SREは常に「左右を見渡す」よう努め、
+システム横断的な理解を深めるべきだ。個々のシステムに関する高度に特殊化された
+知識を持つ開発者にとっては、これがしばしば難しい。</p>
+<p>SREが「影響」の側面に取り組むには、互いに補完し合う2つの方法がある：</p>
+<dl>
+<dt>深さ優先</dt>
+<dd>
+<p>SREチームは、単一の「対象」――重要なサービス、特定のワークフロー、あるいはインフラの中核となる
+部分――の信頼性に集中して取り組む。その専門知識は深く、かつ狭く特化している。</p>
+</dd>
+<dt>幅優先</dt>
+<dd>
+<p>SREの視点は広がり、全体的な
+エコシステムを包括するようになる。この幅広さを重視した理解により、チームは
+複数の構成要素にまたがる体系的なリスクや重要なワークフローを特定し、
+製品全体における最優先のリスクへの対処を優先させることができる。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="The “Why”: Value" data-type="sect2"><div class="sect2" id="ch07_the_why_value">
+<h2>「なぜ」：価値</h2>
+<p>SREがもたらすビジネス価値<a data-primary="SRE engagement models" data-secondary="value" data-type="indexterm" id="sregagmod_val"></a><a data-primary="engagement models" data-secondary="value" data-type="indexterm" id="engagmods_val"></a> は、多くの
+独立した小さな成功の積み重ねから、
+製品やビジネス全体に影響を与える広範なストーリー展開に至るまで多岐にわたる。ここでは3つのレベルを検討する：</p>
+<dl>
+<dt>戦術的</dt>
+<dd>
+<p>当初、ビジネスへの影響は明白だが戦術的なものだ：
+「サービスを稼働させ続ける」。SREの導入理由は自明であり、
+特に小規模な組織ではなおさらだ。</p>
+</dd>
+<dt>最適化</dt>
+<dd>
+<p>質問は「SREの取り組みが
+最大のビジネス影響を生み出せるのはどこか？」へと移る。この影響を達成することが、
+特殊化と最も重要な領域への集中を促進する。</p>
+</dd>
+<dt>戦略的</dt>
+<dd>
+<p>成熟度の最高レベルでは、SREは
+ビジネス成果と直接連動する。焦点は技術的な信頼性
+メトリックを超えて、「製品リリースを
+成功させるにはどうすればよいか？」や「顧客体験全体の
+信頼性をどのように測定し、改善できるか？」といった質問へと移る。</p>
+</dd>
+</dl>
+<p>SREは、<a data-primary="SRE engagement models" data-secondary="value" data-startref="sregagmod_val" data-type="indexterm" id="id1464"></a><a data-primary="engagement models" data-secondary="value" data-startref="engagmods_val" data-type="indexterm" id="id1465"></a>ビジネスと戦略的に連携したパートナーとなり、
+最も広範な影響力を発揮する必要がある。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Scoping SRE Engagements" data-type="sect1"><div class="sect1" id="ch07_scoping_sre_engagements">
+<h1>SREの取り組み範囲の定義</h1>
+<p>SREの<a data-primary="SRE engagement models" data-secondary="scope" data-type="indexterm" id="sregagmod_scp"></a><a data-primary="engagement models" data-secondary="scope" data-type="indexterm" id="engagmods_scp"></a>エンゲージメントモデルを定義する際、最初に答えなければならない質問は、
+以下のグループがどのようにコミュニケーションを取り、コラボレーションするかということだ：</p>
+<ul>
+<li>
+<p>SRE</p>
+</li>
+<li>
+<p>従来の運用担当者<sup><a data-type="noteref" href="ch07.html#id1466" id="id1466-marker" translate="no">1</a></sup></p>
+</li>
+<li>
+<p>開発者</p>
+</li>
+<li>
+<p>プロダクトマネージャー／オーナー</p>
+</li>
+</ul>
+<p>これにより、SREチームの範囲や、製品開発および／または運用組織のどの部門と
+連携するかを決定するのに役立つ。</p>
+<p>GoogleのSRE組織は大規模かつ多様であり、多くの
+異なるパートナーと連携している。Googleでは、ほぼあらゆる種類や範囲のSRE
+取り組みを発見することができる。他の組織では、それぞれの独自のニーズに
+応える形でSREの範囲を定めている。SREの実践の基盤となり得る
+<a href="https://oreil.ly/WERCB">共通のアプローチが</a>いくつか存在する。大規模で
+成熟したSRE組織の多くは、ここで取り上げるいくつかのアプローチの要素を組み合わせて運用している。</p>
+<div data-type="note" epub:type="note"><h6>注</h6>
+<p>本章および<a data-type="xref" href="ch06.html#ch06">第6章</a>で取り上げられているテーマの一部――集中化対分散化、SREと開発チームのコラボレーション、成熟度レベル――は必然的に重複している。これら2つのフレームワークを区別するための
+メンタルモデルとして：</p>
+<ul>
+<li>
+<p>組織構造<a data-primary="organizational structures, focus" data-type="indexterm" id="id1467"></a>は、報告の行と資金調達に焦点を当てている。（誰が
+SREの費用を負担するのか？ 誰がマネージャーを務めるのか？）</p>
+</li>
+<li>
+<p>関与モデル<a data-primary="engagement models" data-secondary="focus" data-type="indexterm" id="id1468"></a>は業務契約に焦点を当てる。（SREはコンサルティングを行うか？
+SREはページャーを担当するか？）</p>
+</li>
+</ul>
+</div>
+<section data-pdf-bookmark="Kitchen Sink" data-type="sect2"><div class="sect2" id="ch07_kitchen_sink">
+<h2>「何でも屋」</h2>
+<p>「オールラウンドなSRE」とも呼ばれるこの「<a data-primary="kitchen sink engagement scope" data-type="indexterm" id="id1469"></a><a data-primary="everything SRE engagement scope" data-type="indexterm" id="id1470"></a>」は、組織内で
+最初、あるいは唯一のSREチームが採用するアプローチであり、多くのサービスやワークフローにまたがる
+無制限の範囲をカバーする。そのチームは、ばらばらな製品開発チーム間の
+統合役として機能し、不足している標準を補強するための強力な
+触媒となり得る。 しかし、これほど広範な範囲は
+チームにオーバーロードをかけ、貢献が表面的なものにとどまるリスクがある。
+SREへの需要が人員数を上回ると、キッチン・シンク型のアプローチは
+極めて骨の折れるものとなり、チームは実質的に
+従来の運用モードに戻ってしまうことになる。</p>
+<p>「何でも屋」型のSREチームは、本質的に事後対応的であり、戦略的な影響を欠くことがある。その範囲は、幅優先（breadth-first）または
+深さ優先（depth-first）のいずれかとなる。幅優先のアプローチは、
+全社的な事後分析プロセスの確立など、エコシステム全体にわたる
+高レベルの貢献に焦点を当てるのに対し、深さ優先のアプローチは
+現在最も問題の多いサービスに焦点を当てる。</p>
+</div></section>
+<section data-pdf-bookmark="Embedded" data-type="sect2"><div class="sect2" id="ch07_embedded">
+<h2>組み込み型</h2>
+<p>SREは、<a data-primary="embedded SRE engagement scope" data-type="indexterm" id="id1471"></a> 製品開発チーム内に直接配置することができ、
+コードや設定に非常に実践的に関与する。彼らはSREという肩書きを
+持たない場合もあり、製品の開発および運用における信頼性という
+側面を部分的または
+全面的に担当する開発者である場合もある。このアプローチにより、SREの専門知識を集中的に活用し、SREの実践を
+現場で直接示すことが可能になる。 異なるチーム間で
+標準化が欠如しないよう注意し、SREが同僚を指導する
+機会を確実に提供するようにする。</p>
+<p>このモデルは、
+SRE機能を立ち上げる際や、特定の開発
+チーム内での導入を推進する際に有用だ。組み込み型SREは、戦略的な
+影響を生み出す統合的なアプローチだが、その範囲は本質的に深さ優先であるため、
+孤立してしまい、社全体で共通する信頼性
+向上の取り組みについて学べなくなるリスクがある。</p>
+</div></section>
+<section data-pdf-bookmark="Product/Application" data-type="sect2"><div class="sect2" id="ch07_product_application">
+<h2>製品／アプリケーション</h2>
+<p>Googleで比較的よく見られるモデルの一つであるプロダクトSRE（<a data-primary="product SRE teams, engagement scope" data-type="indexterm" id="id1472"></a>）チームは、
+特定の重要なプロダクト領域の信頼性を向上させることを目的としている。このアプローチは、
+ビジネスの優先事項に直接結びついた明確な焦点を定める。しかし、
+統一された基盤となるプラットフォームや一元化されたSREプラクティスがなければ、
+複雑さが高まるにつれて、この構造は基盤インフラの重複や
+プロダクトチーム間のプラクティスのばらつきを招き、
+知識の共有や人材の流動性を制限する恐れがある。 このアーキタイプは、SREの基盤が確立された後、
+高い信頼性が求められる主要なユーザ向けアプリケーションのための
+特殊化されたチームとして実装されることが多い。多くの場合、
+初期段階のアプリケーションに組み込まれていたSRE担当者が、
+専任のSREチームの創設メンバーとなる。</p>
+<p>製品単位でSREの範囲を定めることで、
+直接的なビジネス価値を示しやすくなる。製品SREチームは
+通常、担当する製品領域内ではシステム横断的な可視性を持つが、
+全社的な視点から見ると、深さ優先のサイロ化している場合がある。</p>
+</div></section>
+<section data-pdf-bookmark="Infrastructure" data-type="sect2"><div class="sect2" id="ch07_infrastructure">
+<h2>インフラ</h2>
+<p>基盤となるインフラストラクチャに焦点を当てた<a data-primary="infrastructure" data-secondary="SRE engagement scope" data-type="indexterm" id="id1473"></a>SREチームは、
+他のチームの作業をより迅速かつ容易にすることを目指している。レガシー環境では、
+インフラストラクチャSREは、特定の
+ハイパーバイザプラットフォーム上で動作するアプリケーション仮想マシンなどを通じて、
+アプリケーションのホスティング環境と密結合している場合がある。 インフラストラクチャは、基盤となるハードウェアに対してごく薄い抽象化しか提供しない。その結果、チームは依然として、仮想マシン上で動作する完全に構成済みのOSなど、多くのインフラストラクチャ構成要素を
+自ら管理することになる。このアーキタイプのもっと現代的なバージョンでは、
+Kubernetesクラスタなどの共有インフラストラクチャサービスに加え、CI/CDや監視といった共通構成要素を、
+共通のプロダクションプラットフォームの一部として維持している。</p>
+<p>プロダクト志向で適切なプラットフォームを
+実装するインフラSREチームは、実質的に
+現代的なプラットフォームエンジニアリングチームであり、開発者と
+SREの両方で構成されることが多い。このアプローチは、共通のインフラ標準を必要とする複数の開発チームを
+抱える企業に適している。インフラSREチームは、
+他の部門におけるSRE要員の必要性を低減し、エンジニアリングチームにベストプラクティスをもたらす明確な方針を持った解決策を提供すべきだ。インフラチームは、SRE機能が特殊化
+しつつ、広範囲にわたる影響力を発揮できるよう支援する。</p>
+</div></section>
+<section data-pdf-bookmark="Tools" data-type="sect2"><div class="sect2" id="ch07_tools">
+<h2>ツール</h2>
+<p>ツールに重点を置いたSREチーム<a data-primary="tools-focused SRE team, engagement scope" data-type="indexterm" id="id1474"></a> は、
+製品開発担当者がシステムの信頼性を測定、維持、改善できるよう支援するソフトウェアの構築を特殊化している。これには、サポートや計画システムも含まれる。もし彼らが
+構築するツールが、現場の信頼性問題と密接に連携していなければ、
+チームは間違った問題解決に労力を費やし、結果として
+全員のワークロードが増加する可能性がある。 このような範囲を担う専任チームは、
+オープンソースやサードパーティ製ソフトウェアでは容易に入手できない、
+高度に特殊化された信頼性ツールを必要とする組織に
+最も適している。多くの場合、ツール開発は
+共有された信頼性バックログの一環として行われ、専任チームを必要としない。 大規模な
+組織では、ツールに特化したSREチームが、個々の製品SREチームによって生み出された
+イノベーションを特定し、それを
+一般化して構築し、組織全体のためにサポートする役割を担う場合がある。
+ツールチームは、事後対応型のモードから脱却し、
+開発ライフサイクル全体を通じて統合された信頼性業務を確立するのに役立つ。</p>
+</div></section>
+<section class="pagebreak-before less_space" data-pdf-bookmark="Consulting" data-type="sect2"><div class="sect2" id="ch07_consulting">
+<h2>コンサルティング</h2>
+<p>SRE<a data-primary="consulting, SRE engagement scope" data-type="indexterm" id="id1475"></a>へのコンサルティングアプローチは、アプリケーションのコードや
+設定を直接変更するのではなく、一時的な
+助言や指導を提供することに重点を置く。これは、製品SREチームに一時的に
+追加のリソースを提供することで、既存のSRE組織のプラスの
+影響を拡大するのに役立つ。例えば、SLOの策定、本番環境導入準備のレビュー、あるいは
+長期にわたる信頼性の課題の解決などが挙げられる。また、長期的には必要とされない
+特定のニッチな知識やスキルを提供することもある。 この業務はプロジェクトベースで行われることもあれば、オフィス
+アワー形式で提供されることもある。コンサルティング型のアプローチは、大規模で複雑な企業
+や、初期段階でのパートタイムの人員配置に適している。 これは、幅広いサービス範囲にわたって
+最適化された影響をもたらす良い方法であり、プロアクティブ
+にもリアクティブにも展開できる。このアプローチにおける主な懸念点は、コンサルタントが有用な
+助言を行うのに十分なコンテキストを把握できていない可能性があり、その結果、たとえ彼らが間接的に大きな技術的
+影響を与える能力を持っていても、
+「手を貸さない」という印象を与えかねないことだ。</p>
+</div></section>
+<section data-pdf-bookmark="Blended" data-type="sect2"><div class="sect2" id="ch07_blended">
+<h2>ハイブリッド</h2>
+<p>実際には、多くの<a data-primary="blended SRE engagement scope" data-type="indexterm" id="id1476"></a>組織が、アプリケーションやチームごとにSREの関与形態を変える
+ブレンド型アプローチを採用することで利点がある。この
+モデルでは、各チームの範囲は特定の製品領域における
+ビジネスニーズに合わせて調整される。このアプローチは、
+SREと様々なパートナー間のコラボレーションを最大化し、
+異なるスコープ設定モデルの強みを組み合わせるものだ。仮定的な
+ブレンド型事例を考えてみよう：</p>
+<ul>
+<li>
+<p>ツールチームを含む中核的なSRE機能は、統一された
+本番環境基準を提供すると同時に、必要に応じてコンサルティングモデルを通じて
+リソースを提供する。</p>
+</li>
+<li>
+<p>開発段階や<span class="keep-together">本番運用</span>初期のアプリケーションでは、
+
+組み込み型のSREが活用される<span class="keep-together">。</span></p>
+</li>
+<li>
+<p>より成熟した、あるいは重要なアプリケーションでは、専任の製品SRE
+チームが担当する。</p>
+</li>
+<li>
+<p>インフラストラクチャ／プラットフォーム SRE チームは、中核となるインフラストラクチャを管理し、
+製品が依存できるインフラストラクチャ SLO を提供する。</p>
+</li>
+<li>
+<p>各プロダクトは共通のインフラストラクチャを利用するため、プロダクト SRE は
+インフラストラクチャの重複を避けることができ、
+プロダクト固有の信頼性に関する課題に集中できる。</p>
+</li>
+<li>
+<p>すべてのSREは、統一されたオンボーディングを経て入社する。</p>
+</li>
+<li>
+<p>最高信頼性責任者（CRO）は、信頼性の推進と<a data-primary="SRE engagement models" data-secondary="scope" data-startref="sregagmod_scp" data-type="indexterm" id="id1477"></a><a data-primary="engagement models" data-secondary="scope" data-startref="engagmods_scp" data-type="indexterm" id="id1478"></a> における最高水準での基準維持を担う。</p>
+</li>
+</ul>
+</div></section>
+<section data-pdf-bookmark="Scoping Considerations" data-type="sect2"><div class="sect2" id="ch07_scoping_considerations">
+<h2>スコープ設定に関する考慮事項</h2>
+<p>実務において圧倒的に<a data-primary="SRE engagement models" data-secondary="scope" data-tertiary="implementation considerations" data-type="indexterm" id="sregagmod_scp_impcons"></a><a data-primary="engagement models" data-secondary="scope" data-tertiary="implementation considerations" data-type="indexterm" id="engagmods_scp_impcons"></a> 一般的なアプローチは<sup><a data-type="noteref" href="ch07.html#id1479" id="id1479-marker" translate="no">2</a></sup> 「キッチンシンク」アプローチであり、これは当初、従来の運用チームを単に「SRE」と改名するだけで実装できるからだ。残念ながら、
+チームの名称変更だけでイノベーションが終わってしまうことがよくある。適切な
+「キッチンシンク／オールインワン」SREモデルは、実際には、
+既存の知識豊富な人材を活用しつつ、
+信頼性を向上させ、過度な作業負荷を抑制するための戦略をテストしようとする組織にとって、論理的な出発点となる。
+しかし、SREは結局、あらゆる事柄のオンコール対応を任され、
+実際のエンジニアリング業務を行う能力を失ってしまう可能性がある。</p>
+<p>2番目に一般的なのは、組み込み型のアプローチだ。多くの場合、
+さまざまな製品ごとに専任のアプリケーションSREチームを
+作成するための資金や規模がまだ整っておらず、
+「トイル」の解消や信頼性測定の実装に向けた
+取り組みが必要となる。 開発者の一部を
+組み込み型SREへと変換し、場合によっては外部から
+経験豊富なSREや、この分野に不慣れだが柔軟な考えを持つ
+エンジニアなどを追加で招き入れることは、専任のSRE体制への
+道を切り拓きつつ、人員を段階的に増やしていくための
+強力な手段となり得る。
+これらの組み込み型SREが、インシデント対応の
+唯一のページャー保持者になることはおそらくないだろう――少なくとも、健全なオンコール
+シフトを維持するためには、そうあってはならない。オンコールローテーションの構成は通常、
+サービスがより専任型のモデルへと移行するにつれて変化し、多くの場合、SREが
+一次インシデント対応の大部分を担い、製品開発チームが複雑なビジネスロジックの問題に対するオンコールのエスカレーション経路を提供するようになる。</p>
+<p>インフラストラクチャモデルにおいても、役割の名称変更に基づく
+同様の導入戦略が存在し、これもSRE実装における一般的な初期
+アプローチの一つとなっている。これを効果的に行うための鍵は、単なるコンピューティングではなく、信頼性の高いサービスを提供するというSREの視点を通じて、
+インフラストラクチャにプロダクトマインドセットを浸透させ、注力することにある。</p>
+<p>既存のサービスアーキテクチャの性質は、
+スコープ設定のアプローチの選択に影響を与える可能性がある。少数の特注の
+モノリシックなサービスを持つ組織は、垂直統合型の
+プロダクトアプローチに傾きやすい一方、高度に均一化されたマイクロサービス環境では、
+インフラチームをより積極的に活用する方が適している場合がある。</p>
+<p>組織は当初、1つか2つのアーキタイプしか
+実装していないかもしれないが、アーキタイプは時間の経過とともに進化すべきだ。SREは
+ビジネスに奉仕するために存在するものであり、その逆ではない。したがって、採用する
+モデルは、ビジネスの優先事項と、健全な
+オンコール体制、過重労働の抑制、責任追及の排除といった価値観の両方を反映すべきである（これらのトピックに関する
+詳細については、<a data-type="xref" href="ch04.html#ch04">第4章を</a>参照のこと）。 SRE機能が
+拡大し成熟するにつれ、インフラやツールチームに支えられた
+プロダクトチームの組み合わせを構築することが理にかなっている。プロダクト志向のSRE
+チームはビジネスとの整合性を最大限に高め、他のチームは
+ツールや知識のサイロ化によるリスクを緩和する。</p>
+<p>静的なアプローチよりも、動的な業務範囲の設定が望ましい。そうしなければ、
+時間の経過とともに製品要件との整合性が失われるリスクがある。
+SRE業務を定期的に再評価することで、アプリケーションの成熟度、信頼性の
+要件、および<a data-primary="SRE engagement models" data-secondary="scope" data-startref="sregagmod_scp_impcons" data-tertiary="implementation considerations" data-type="indexterm" id="id1480"></a><a data-primary="engagement models" data-secondary="scope" data-startref="engagmods_scp_impcons" data-tertiary="implementation considerations" data-type="indexterm" id="id1481"></a>の成功度合いに応じて、業務範囲を変更することが可能になり、
+むしろその変更が奨励される。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="SRE for Consumers Versus Enterprises" data-type="sect1"><div class="sect1" id="ch07_sre_for_consumers_versus_enterprises">
+<h1>コンシューマ向けとエンタープライズ向けのSRE</h1>
+<p>SREのコア原則<a data-primary="SRE engagement models" data-secondary="consumer versus enterprise" data-type="indexterm" id="id1482"></a><a data-primary="engagement models" data-seealso="SRE engagement models" data-type="indexterm" id="id1483"></a>およびプラクティスはあらゆる製品に適用可能だが、
+SREの関わり方は、コンシューマ向けか
+エンタープライズ向けかによって若干異なる。Googleはコンシューマーと
+エンタープライズの両スペースで活動しており、共通のSRE関与モデルを両方に適用している。
+しかし、これらのユーザセグメンテーションのニーズの違いにより、
+考慮すべき微妙な違いが存在する。その方法と理由を説明するために、
+まず「コンシューマ」と「エンタープライズ」の意味を定義しよう：</p>
+<dl>
+<dt>コンシューマ</dt>
+<dd>
+<p>個人に直接販売される<a data-primary="consumer products, engagement model" data-type="indexterm" id="con_engmod"></a>製品。
+購入者こそがユーザである。<sup><a data-type="noteref" href="ch07.html#id1484" id="id1484-marker" translate="no">3</a></sup></p>
+</dd>
+<dt>エンタープライズ</dt>
+<dd>
+<p>企業や
+組織をターゲットとする製品<a data-primary="enterprise products, engagement model" data-type="indexterm" id="entprd_engmod"></a> 。購入者は通常、
+最高技術責任者（CTO）や委員会といった上位の意思決定者であり、
+直接のユーザではない。<sup><a data-type="noteref" href="ch07.html#id1485" id="id1485-marker" translate="no">4</a></sup></p>
+</dd>
+</dl>
+<p>コンシューマ向け製品の場合、ユーザには多くの選択肢があり、
+競合他社に乗り換える自由がある傾向にある。顧客数は数百万、あるいは数十億規模に達することもある。
+この規模の大きさゆえに、ビジネスは利益率と販売数量の最適化を図らなければならない。
+ユーザーの採用が進むにつれ、拡張性は継続的な課題となる。</p>
+<p>エンタープライズ向け製品の場合、購入プロセスは長期に及び、
+契約交渉が伴う。企業は、収益が集中する大規模な
+顧客契約を中心にビジネスを最適化する。そのため、成長は
+より制御されたものとなり、ビジネスは重要な大口
+顧客を維持することに依存関係がある。関係性と信頼が最も重要だ。</p>
+<p>SREが、コンシューマ向け製品でよくあるように、大規模な問題に焦点を当てている場合、
+システムの信頼性を管理するためにメトリックや標準的な手法に頼る傾向がある。なぜなら、こうしたアプローチが最大の投資対効果をもたらすからだ。
+一方、エンタープライズ向け製品でよくあるように、SREが関係性と信頼に焦点を当てている場合、よりきめ細やかで、
+顧客ごとに特化したアプローチを採用しなければならない。この仕組みにより、SREの
+関わり方のいくつかの側面が変化する。</p>
+<section data-pdf-bookmark="Engagement Commonalities" data-type="sect2"><div class="sect2" id="ch07_engagement_commonalities">
+<h2>取り組みの共通点</h2>
+<p>エンタープライズ向けおよびコンシューマー向け製品のSREは、いずれも<a data-primary="SRE engagement models" data-secondary="consumer versus enterprise" data-tertiary="commonalities" data-type="indexterm" id="id1486"></a>において、
+それぞれの開発チームと連携している。彼らは信頼性の成果を推進し、
+SLOやインシデント管理といった基盤となるサービスを提供する。両
+グループとも、<a href="https://oreil.ly/F334I">汎用的な
+緩和策の</a>構築、変更管理の実践の改善、および影響範囲の
+限定といった目標を共有している。しかし、具体的な成果や実装方法は、
+ビジネスの運営方法の違いにより異なる場合がある。</p>
+<p>これは、コンシューマ向けSREがエンタープライズ向けSREのプラクティスを
+取り入れない、あるいはその逆も決してないという意味ではない。実際には取り入れている。しかし、
+共通のプラクティスであっても、実装においてはしばしばわずかな違いが見られる。</p>
+<p>一部の製品は、コンシューマとエンタープライズの
+双方の顧客を対象に販売されている。ビデオ会議、電子メール、ファイル共有、メッセージング
+製品などがその好例だ。こうした場合、SREは
+両方のアプローチを組み合わせて、すべての
+顧客に信頼性の高い体験を提供することがある。</p>
+</div></section>
+<section data-pdf-bookmark="Engagement Differences" data-type="sect2"><div class="sect2" id="ch07_engagement_differences">
+<h2>関与の違い</h2>
+<p class="fix_tracking">コンシューマー向け製品において、SREの関与<a data-primary="SRE engagement models" data-secondary="consumer versus enterprise" data-tertiary="differences" data-type="indexterm" id="sit_consvent_diffs"></a>はビジネスモデルに従い、利益率と販売量を最適化する成果を優先する。SREチームは、
+数値上最も必要とされている製品の領域に注力する。
+しかし、エンタープライズ向け製品では、
+長期的な関係への投資の度合いが深いため、単一の顧客からの信頼は、
+いかなるSLOと同様に重要となる。エンタープライズ企業のSREは、
+信頼性について微妙なニュアンスを理解しなければならない。例えば、
+システムがSLOの範囲内で正常に稼働している場合でも、顧客のワークロードに
+障害が発生した際には対応しなければならないことがある。 また、顧客にとって重要なビジネス
+チャンスとなる時期（小売顧客にとってはブラックフライデー、
+ソーシャルメディア顧客にとっては大晦日など）には、変更が行われないよう
+デプロイ戦略を設計しなければならない場合もある。さらには、
+従来の9時から5時までの業務を行う企業に対しては、週末のロールアウトを
+優先することもあるだろう。これは、SREの提供方法や成果への
+アプローチに影響を与える。</p>
+<section data-pdf-bookmark="SLOs and error budgets" data-type="sect3"><div class="sect3" id="ch07_slos_and_error_budgets">
+<h3>SLOとエラーバジェット</h3>
+<p>SLOとエラーバジェット<a data-primary="SLOs (service level objectives)" data-secondary="SRE engagement considerations" data-type="indexterm" id="slo_consengcons"></a><a data-primary="error budgets" data-secondary="SRE engagement considerations" data-type="indexterm" id="erbud_consengcons"></a><a data-primary="budgets" data-secondary="SRE engagement considerations" data-type="indexterm" id="bud_consengcons"></a>は、コンシューマ環境においてより効果的だ。
+これは、ビジネスが製品とやり取りする大量の顧客に依存しているためである。
+SREは、SLOベースのアプローチを、
+外部のセンチメント分析で補完することもある。例えば、Google検索トレンドや
+ソーシャルメディアの投稿をシグナルとして利用し、顧客の不満を検知するのだ。</p>
+<p class="pagebreak-before less_space">エンタープライズ環境では、SREは個々の顧客からの
+<span class="keep-together">報告</span>に対しても<span class="keep-together">、
+</span>大規模なサービス停止時<span class="keep-together">と同様に迅速</span>に対応しなければならない。というのも、たった1社の大口
+顧客からの信頼を失うことが、ビジネスに甚大な影響を及ぼす可能性があるからだ。
+<a href="https://www.hyrumslaw.com">ハイラムの法則は</a>、エンタープライズ製品における
+信頼性の定義をさらに複雑にしている：</p>
+<blockquote>APIのユーザ数が十分に多ければ、契約で何を
+約束しようが問題ではない。システムのあらゆる可観測な振る舞いが、
+誰かによって依存関係にあることになるからだ。</blockquote>
+<p>エンタープライズサービスの顧客は、しばしば、文書化されていない、あるいは
+暗黙のシステムパフォーマンスや製品の振る舞いの保証に依存している。
+エンタープライズ顧客は、システムが予測可能で信頼できることを重視する。
+残念ながら、顧客に影響を与える振る舞いの変化は、従来のSLOでは
+検出が困難だ。なぜなら、システムメトリックだけでなく、ビジネスロジックの監視も必要となるからだ。さらに、コードを通る可能性のあるフローの数が多いため、
+ビジネスロジックの網羅的な監視は現実的ではない。そのため、SREはシステムを通る
+重要なジャーニーのサブセットに焦点を当てざるを得ない傾向にある。</p>
+<p>最も重要な製品の振る舞いについては、合成トラフィックを生成して顧客の振る舞いを模倣するプローバーが問題の検出を改善できるが、これには限界がある。想定される振る舞いのすべてを網羅するには、
+システムを通るすべての可能なフローをカバーする必要がある。また、エンタープライズ
+製品では顧客基盤が小さいため、合成トラフィックが多すぎると、
+実際の顧客の不満を示すシグナルが埋もれてしまうリスクがある。そのため、エンタープライズSREはしばしば
+サポートケースをインシデント<a data-primary="SLOs (service level objectives)" data-secondary="SRE engagement considerations" data-startref="slo_consengcons" data-type="indexterm" id="id1487"></a><a data-primary="error budgets" data-secondary="SRE engagement considerations" data-startref="erbud_consengcons" data-type="indexterm" id="id1488"></a><a data-primary="budgets" data-secondary="SRE engagement considerations" data-startref="bud_consengcons" data-type="indexterm" id="id1489"></a> の検出シグナルとして組み込んでいる。</p>
+</div></section>
+<section data-pdf-bookmark="Incident management" data-type="sect3"><div class="sect3" id="ch07_incident_management">
+<h3>インシデント管理</h3>
+<p><a data-type="xref" href="ch10.html#ch10">第10章で</a>論じたインシデント管理<a data-primary="incident management" data-secondary="SRE engagement considerations" data-type="indexterm" id="id1490"></a>の実践は、
+エンタープライズサービスとコンシューマーサービスの両方に適用される。しかし、
+エンタープライズ環境では長期的なパートナーシップへの信頼が最も重要であるのに対し、
+コンシューマー環境では、ユーザの満足度や定着率がサービスの可用性に直結しているため、
+問題の迅速な緩和が最も重要な関心事となる。
+コンシューマーサービスをサポートするSREは、影響を受けた顧客の割合、
+トラフィックの減少、あるいは売上や新規登録数といった収益に影響を与える指標の変化といった数値に基づき、
+どの程度の緊急性でレスポンスすべきか、また障害を解決するために
+どの程度のリスクを許容すべきかを判断する。インシデント対応は、「まず緩和し、
+後で質問をする」というプロセスとなる。</p>
+<p>エンタープライズ向け製品の場合、障害の定義はより
+主観的であり、オンコール担当者はビジネス上のコンテキストをより深く把握し、
+特定の顧客ニーズを理解している必要がある。 SREは、システムの振る舞いの変化を
+障害として扱うべきかどうかをトリアージしなければならない。多くの場合、
+システムがSLOの範囲内にあっても同様であり、エンタープライズ契約における
+関係管理の側面から、彼らは通常、「まず顧客に
+コミュニケーションを行い、その後に緩和措置を講じる」というアプローチを取る。 非常に大規模な
+企業では、これは顧客のアカウントマネージャーやサポート
+エンジニア、さらには顧客に直接連絡し、
+障害発生中を通じて顧客をサポートすることを意味する場合がある。顧客との明確なコミュニケーションを
+確実に担う専任の対応担当者を配置することが極めて重要だ。もちろん、
+緩和措置のスピードも依然として重要だが、エンタープライズ顧客は
+そのプロセスで十分な情報を得たいと望んでいる。</p>
+</div></section>
+<section data-pdf-bookmark="Generic mitigations" data-type="sect3"><div class="sect3" id="ch07_generic_mitigations">
+<h3>一般的な緩和策</h3>
+<p>エンタープライズ向けのSREは、<a data-primary="mitigations" data-secondary="SRE engagement considerations" data-type="indexterm" id="id1491"></a>顧客ごとの固有かつ具体的なリスク許容度を考慮しなければならないため、緩和策の策定がより困難だと感じるかもしれない。
+さらに、前述の通り、エンタープライズ顧客は
+破壊的変更を本格的な障害として扱われることを期待する場合があり、
+その結果、多くの一般的な緩和策が効果を発揮しなくなる。つまり、ジョブを再起動したり、
+容量を追加したり、ワークロードを移行したりして問題を
+解決することはできないのだ。</p>
+<p>変更が最近行われたものであれば、たとえ
+変更が設計通りに機能していても、ロールバックが依然として最善の選択肢だ。しかし、
+ごく少数の極めて重要な顧客を相手にする場合、振る舞いを破壊する変更は、
+顧客によって引き起こされるまで数週間あるいは数ヶ月間、
+気づかれないままになる可能性がある。この時点で、他の顧客がすでに新しい振る舞いに
+依存関係を持っていることから、ロールバックを行うのは危険かもしれない。 こうした
+場合、SREは、他の
+顧客に問題を引き起こすことなく、問題を抱えている顧客の
+負担を軽減する迅速な方法を発見しなければならない。これには、顧客の
+ニーズを深く理解し、外科手術のように精密な解決策を実装できることが要件となる。
+先を見越した解決策の一つは、大規模な顧客をアーキテクチャ上で
+隔離するようなアーキテクチャを構築し、安全かつ
+その顧客に合わせた緩和策を講じられるようにすることだ。</p>
+</div></section>
+<section data-pdf-bookmark="System design" data-type="sect3"><div class="sect3" id="ch07_system_design">
+<h3>システム設計</h3>
+<p>コンシューマー向けおよび<a data-primary="system design" data-secondary="SRE engagement considerations" data-type="indexterm" id="id1492"></a>エンタープライズ向けのSREはともに、全体的な
+システム設計を改善するための成果を推進し、開発チームと連携して、
+アーキテクチャに障害ドメインを組み込み、障害の影響範囲と
+深刻度を制限できるようにしている。主な違いは、コンシューマー向け製品のSREの
+設計上の決定が、ユーザグループごとのシャーディングや
+機能のグレースフル・ディグレーディングに重点を置く傾向がある点だ。こうしたアーキテクチャ上の決定は、
+多くの場合、顧客には見えない形でなされる。</p>
+<p>一方、エンタープライズシステムでは、たとえたった1人の顧客であってもシステムが障害を起こすことは、多くの場合許容されない。各顧客のビジネスはシステムの可用性に依存しているため、
+そのリスクは一般的なコンシューマ向けサービスよりも高い。 さらに、
+エンタープライズ顧客は、自社のビジネスがその振る舞いに依存している場合、
+システムの振る舞いが段階的に低下することに対して寛容ではない可能性がある。このため、
+エンタープライズ製品では、
+顧客向けの障害ドメインを公開することが多く、顧客が失敗への
+対処方法をより細かく制御できるようにしている。例えば、顧客は独自のフォールバックシステムを構築することもある。
+そのため、一部のアーキテクチャ上の決定は、
+顧客のレジリエンス<a data-primary="SRE engagement models" data-secondary="consumer versus enterprise" data-startref="sit_consvent_diffs" data-tertiary="differences" data-type="indexterm" id="id1493"></a>能力に関する推論に基づいて行われる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Organizing Teams" data-type="sect2"><div class="sect2" id="ch07_organizing_teams">
+<h2>チームの編成</h2>
+<p>コンシューマー向け製品では、SRE（<a data-primary="SRE engagement models" data-secondary="team organization considerations" data-type="indexterm" id="id1494"></a><a data-primary="teams" data-secondary="organization considerations" data-type="indexterm" id="id1495"></a><a data-primary="SRE teams" data-secondary="organization considerations" data-type="indexterm" id="id1496"></a> ）チームは組織の
+構成に一定の柔軟性を持っている。例えば、顧客体験や
+サービス境界に基づいて編成される場合がある。多くの場合、エンジニアリング業務やインシデント対応は
+システムアーキテクチャに沿って行われる。また、共通の
+本番プラットフォームを共有し、エンジニアリング上の課題が類似している限り、チームは複数の
+類似したサービスにまたがって活動することも可能だ。</p>
+<p>結局のところ、エンタープライズ環境では、SREは顧客固有の
+取り組みにより多くの時間を費やすことになる。そのため、チームには主要顧客の課題を把握し、
+それに対処できるだけの十分な人員配置が必要だ。顧客は組織の境界を
+気にかけないため、エンタープライズSREチームは一般的に、
+サービス境界ではなく、顧客が製品をどのように体験しているかを
+反映した形で連携したときに、最も効果的に機能する。 例えば、認証やアクセスに関連するすべてのサービスを、
+フロントエンドやバックエンドのサービスごとにグループ化するのではなく、
+まとめて扱うことができる。この構成により、チームはエンジニアリング活動や
+インシデント対応を通じて、顧客に影響を与える問題をより迅速に
+解決できるようになり、<a data-primary="consumer products, engagement model" data-startref="con_engmod" data-type="indexterm" id="id1497"></a><a data-primary="enterprise products, engagement model" data-startref="entprd_engmod" data-type="indexterm" id="id1498"></a> パートナー企業の組織体制とも
+整合する。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="The Evolution of Google SRE’s Engagement Model" data-type="sect1"><div class="sect1" id="ch07_the_evolution_of_google_sre_s_engagement_model">
+<h1>Google SREの関与モデルの進化</h1>
+<p>特定の組織において、<a data-primary="SRE engagement models" data-secondary="history" data-type="indexterm" id="id1499"></a>のどのSREアプローチが最も適しているかを理解することは、
+SREチームの関与範囲を定める上で役立つが、それだけでは
+関与モデルの具体的な実装には至らない。このセクションでは、
+共通の関与モデルフレームワークを用いて
+さまざまな範囲を網羅する大規模組織のニーズに対応するために、
+GoogleのSRE関与モデルがどのように進化してきたかを
+見ていく。</p>
+<p>SREは2003年、当時7人のエンジニアで構成されていたGoogleの運用チームで
+始まった。これは本質的に「何でも屋」モデルであった。
+SREの「S」は、チームの明快な使命、「サイト（<em>google.com</em>）を
+稼働させ続けること」を反映していた。前述の通り、このアプローチは
+比較的受動的かつ戦術的なものと見なすことができる。会社が急速に成長し、
+この分野が成熟するにつれ、SREは数十、最終的には数百のチームへと拡大した。その役割は多様化し、関与の範囲も同様に拡張し、製品、
+インフラ、ツールチームにまで及ぶようになった。 一部のチームは、関与モデルの一環として、コンサルティングサービスの提供や、SREを一時的に製品開発チームに派遣する取り組みを
+開始した。一方、中央集権化されたSRE組織は、ますます特殊化が進み、幅広さを重視し、その影響力を最適化していった。Google SREが
+誕生してから20年以上にわたり、関与
+モデルは進化と成熟を続け、より統合された
+アプローチと戦略的なビジネスへの影響力を追求してきた。</p>
+<p>Googleは当初、SREに対して「本番環境準備レビュー（PRR）」という厳格なオンボーディングプロセスを採用していた。このモデルは後に、
+複数の関与レベルを持つよりきめ細かなアプローチへと進化した。Google SREの関与モデルの第3世代であり現在の
+形態では、サービスではなくビジネス
+成果に焦点を移した。 それぞれのアプローチには、
+価値と限界がある。Google SREは厳格なPRRモデルや
+段階的なエンゲージメントから脱却したものの、独自のSREの道のりを歩む中で異なるニーズを持つ
+組織にとっては、依然として最適な選択肢となり得る。ここではこれら3つのアプローチすべてについて、またGoogle SREが
+なぜ時間の経過とともにアプローチを変更したのかについても解説する。</p>
+<section data-pdf-bookmark="The Early Engagement Model (PRRs)" data-type="sect2"><div class="sect2" id="ch07_the_early_engagement_model_prrs">
+<h2>初期エンゲージメントモデル（PRRs）</h2>
+<p>当初、<a data-primary="SRE engagement models" data-secondary="production readiness reviews" data-type="indexterm" id="sit_prr"></a><a data-primary="PRRs (production readiness reviews)" data-type="indexterm" id="prrs"></a><a data-primary="production readiness reviews (PRRs)" data-type="indexterm" id="prodrevws"></a>のGoogleにおけるSREは、二者択一のエンゲージメントモデルを採用していた。つまり、
+サービスは「SREによるサポート対象」か、そうでないかのいずれかだった。この
+移行には、本番環境導入準備審査（PRR）の通過が条件とされていた。<sup><a data-type="noteref" href="ch07.html#id1500" id="id1500-marker" translate="no">5</a></sup> これはグレーゾーンの少ない、深さ優先のアプローチだった。SREのサポートを受けていないサービスは、開発チームによって設計、実装、
+運用されていた――いわゆる「自分で構築したものは自分で運用する」
+モデルである。 ビジネス上最も重要なサービスのみがSREの対象となり、
+SREの関与には多くの責任がパッケージとして含まれていた。具体的には、主要なオンコール対応、事後分析レポートの作成、設計
+支援、アプリケーションとそのインフラの信頼性を高めるための
+エンジニアリングプロジェクト、監視、自動化、リリース
+エンジニアリング、キャパシティプランニングなどが挙げられる。</p>
+<p>すべてのSRE業務は、
+Google SREの「<a data-primary="mission statement" data-type="indexterm" id="id1501"></a><a data-primary="Google" data-secondary="SRE mission statement" data-type="indexterm" id="id1502"></a>」というミッションステートメントに基づいていた：</p>
+<ol>
+<li>
+<p>Googleの製品およびインフラストラクチャが可用性
+目標を満たしていることを確保する。</p>
+</li>
+<li>
+<p>(1) を前提として、長期的な機能開発のスピードを最大化する。</p>
+</li>
+<li>
+<p>(1) および (2) を達成するために、人的労力ではなくソフトウェアを活用する。</p>
+</li>
+<li>
+<p>(1) から (3) を行うことが、製品開発よりも SRE にとって効率性が高い場合にのみ、
+関与する。</p>
+</li>
+</ol>
+<p>SREチームの予算は「<a data-primary="funding model" data-type="indexterm" id="id1503"></a>」であり、サポート対象のサービスに直接紐づいていた。
+新たにサポート対象となるサービスごとに、通常、一定数の
+人員が開発組織からSRE
+チームへ異動する必要があった。サービスの複雑さに応じて、
+必要な人員の要件も増えた。 この資金調達モデルは、
+開発チームに対して、よりシンプルで堅牢な
+サービスを設計し、SREサポートのコストを削減するよう促すインセンティブ
+メカニズムとなる。つまり、開発チームは
+本質的に、優れたシステム設計と運用コストの合計を最小限に抑えるよう動機づけられ、
+その結果、企業の総所有コスト（TCO）が
+削減されるのだ。</p>
+<p>SREによるサポートの対象となるサービスはすべて、
+PRRプロセスを経た。このプロセスの完了には、多くの場合、数四半期を要した。経験豊富なSREは、サービスの運用面すべてを分析し、SREへの引き継ぎ（すなわち、SREが主要な
+運用責任を引き継ぐ前）に改善すべき事項のリストを作成した。PRRから導き出される典型的なアクションアイテムには、次のようなものがある：</p>
+<ul class="pagebreak-before less_space">
+<li>
+<p>SLOの定義</p>
+</li>
+<li>
+<p>ページャー／チケットのワークロードを軽減する</p>
+</li>
+<li>
+<p>運用文書の質向上または内容の充実</p>
+</li>
+<li>
+<p>段階的なロールアウトの実装</p>
+</li>
+<li>
+<p>バックアップおよび復旧計画の作成</p>
+</li>
+<li>
+<p>キャパシティプランニング計画の策定</p>
+</li>
+<li>
+<p>失敗ドメインの定義と保護</p>
+</li>
+</ul>
+<p>これらの変更の多くは些細なものだが、サービスの
+運用性と信頼性に大きな影響を与える。しかし、PRRで
+明らかになったアクションアイテムの中には、サービスの
+アーキテクチャやインフラに大幅な変更を必要とするものもある。 さらに、SREチームは
+そのサービスに関するトレーニングを受ける必要がある。多くの場合、SREチームに
+新たな一連の基準を習得させるよりも、サービスのインフラをSREチームの
+既存の基準に合わせて変更する方が、容易で持続可能性が高いと見なされる。</p>
+<p>この慎重なアプローチには2つの理由がある。第一に、これは
+開発チームと緊密なコラボレーションを行いながらサービスの成熟度を高める
+またとない機会だからだ。サービスがオンボーディングされると、
+両チームはそれぞれ別のプロジェクトに注力するようになり、
+運用上の負担が残っているにもかかわらず、
+根本的なサービスの改善を正当化することが難しくなる可能性がある。</p>
+<p>第二に、新しいサービスのオンボーディングは、SREチームにとって大きなリスクとなる。
+多くの場合、このチームは連携する開発組織に比べてはるかに小規模だ。その結果、運用上の負担を吸収する能力においては開発組織の方が優位に立つことが多く、たった一つの不良
+サービスがSREチームを機能不全に陥らせる可能性がある。 問題のあるサービスは、チームの健全性に影響を与えるだけでなく、
+SREチームがサポートする他のサービスにも
+悪影響を及ぼす可能性がある。
+もちろん、動作が不安定なサービスによる運用上の過負荷は常に
+開発パートナーに波及する可能性がある（<a data-type="xref" href="ch10.html#ch10">第10章参照</a>）が、それでも
+SREは運用上の負担の限界で活動していることになる。</p>
+<p>Googleでは、このモデルが意図せずして、SREの関与が「長期化」する結果を招いた。
+一度サービスがSREの管轄に組み込まれると、SREが資金や引き継ぎに関する
+長時間の議論を経ずに、他のより重要なサービスへの関与に移行することは
+困難だった。 サービスが成熟するにつれて、SREが
+エンジニアリングの改善を通じて提供できる価値は時間とともに低下する可能性があるため、
+こうした「粘着性のある」関与は、SREの運用
+責任の割合増加につながる恐れがある。さらに、これらの
+タスクに必要な知識はSREチームに無期限に留まり、開発
+組織が独自の本番環境に関する理解を深め、
+より自立することを妨げてしまう。これらすべての
+サービスを管理することによる認知的負荷も、SREチームが新たな業務を引き受ける能力を制限する。</p>
+<p>こうした重厚な関与は、ごく少数の
+複雑でビジネスに不可欠なサービスにのみ適している。ほとんどのサービスは、
+ライフサイクルの初期段階ではこのカテゴリーには属さないが、時間の経過とともに
+そこに成長していく。その結果、SREが
+関与するのは通常、サービスライフサイクルのかなり後半、つまり
+費用対効果の高い方法でアーキテクチャやインフラに
+大幅な変更を加えることがますます困難になる時期であることが発見された。早期関与への
+需要は、この関与モデルを凌駕しつつあった。</p>
+<p>GoogleのSREチームは、得られた知見が
+役立つプロジェクトでは依然としてPRRを実践しているが、それらはもはやSREの関与モデルの中心ではない。
+その代わりに、PRRは、動的に進化するプロジェクトに対する軽量な
+早期関与と、複雑で成熟したサービスに対する深い関与の
+両方をサポートする、より大きなツールボックスの一部となっている。このアプローチは、<a data-primary="SRE engagement models" data-secondary="production readiness reviews" data-startref="sit_prr" data-type="indexterm" id="id1504"></a><a data-primary="PRRs (production readiness reviews)" data-startref="prrs" data-type="indexterm" id="id1505"></a><a data-primary="production readiness reviews (PRRs)" data-startref="prodrevws" data-type="indexterm" id="id1506"></a>の当初のPRR中心のモデルよりも、
+より高い拡張性とコラボレーションを実現していることが実証されている。</p>
+</div></section>
+<section data-pdf-bookmark="A Tiered Engagement Model" data-type="sect2"><div class="sect2" id="ch07_a_tiered_engagement_model">
+<h2>階層型エンゲージメントモデル</h2>
+<p><a data-primary="SRE engagement models" data-secondary="tiered" data-type="indexterm" id="sit_tred"></a><a data-primary="tiered SRE engagement model" data-type="indexterm" id="tired"></a>が提唱した早期SRE関与への要望に応える形で、階層型
+関与モデルが開発され、SREは以下の3つの階層を提供することになった：</p>
+<dl>
+<dt>ベースライン</dt>
+<dd>
+<p>コンサルティング、トレーニング、および
+臨時のサポートに基づく、専用の予算を必要としない軽量なアプローチ</p>
+</dd>
+<dt>支援型</dt>
+<dd>
+<p>本格的なSRE導入を行わずにSREプロジェクト業務を網羅する
+中間レベル。特に新規サービスの開発初期段階に
+適している</p>
+</dd>
+<dt>フル</dt>
+<dd>
+<p>プロジェクト業務や
+運用サポートを含むSRE機能のすべて。サービスの安定性と
+成熟度に対する要件が最も高い</p>
+</dd>
+</dl>
+<p>このモデルの背景にある考え方は、カスタマイズされた幅広き優先のサポートによって
+サービスランドスケープのより広い範囲をカバーすると同時に、
+全体的なコストを抑えて関与を提供することだった。これにより、SREチームは
+サポートをスケールさせ、サービスランドスケープに対する
+システム横断的かつエンドツーエンドの視点を深めることが可能になった。 さらに、このモデルにより、SRE<span class="keep-together">がサービスの</span>長期的な
+健全性に
+最も大きな影響を与えられる、サービスライフサイクルの
+初期段階でのSRE参画が可能となった<span class="keep-together">。</span></p>
+<p>ベースライン層の「<a data-primary="baseline tier (SRE engagement)" data-type="indexterm" id="id1507"></a>」は、さまざまな方法で実装できる。典型的な要素としては、
+SREが実施する事後検証、<span class="keep-together">信頼性に関する</span>トピックについて
+その都度アドバイスを行うSREオフィスアワー、
+SREが開発者グループを指導し、
+彼らが実行する本番環境関連のプロジェクト、
+そして特に負荷の高いインシデント発生時に
+当番のデベロッパーに対するエスカレーションサポートなどが挙げられる。 これらの取り組みに共通するのは、
+上限が設定された時間枠内で、柔軟かつ比較的臨機応変なSREの関与を
+提供している点だ。また、初期導入コストの高騰や、SREチーム内で
+サービス固有の知識を維持する必要性も回避できる。これがGoogleによる
+コンサルティングモデルの実装だった。</p>
+<p>「アシスト」レベル（<a data-primary="assisted tier (SRE engagement)" data-type="indexterm" id="id1508"></a>）は、はるかに深く関与するものであった。参加する
+サービスは通常、完全なPRRを経ることはなく、SREチームの全員が
+それらのサービスに関するトレーニングを受ける必要もなかったが、時間的投資は
+はるかに大きかった。作業は通常、信頼性に関連する
+エンジニアリングプロジェクトを中心に展開された。多くの場合、1人または複数のSREが、
+プロジェクト期間中、開発チームに直接「組み込まれて」
+活動した。
+このティアには完全なオンコールサポートは含まれていなかったが、一部のSREチームは、
+一定の基準を満たすサービスに対して、共有オンコールモデルを
+提供していた。特に重要なのは、SREがサービスを容易に理解・管理できるよう、
+サービスが本番環境の標準に準拠している必要があった点だ。</p>
+<p>最後に、「<em>フル</em>サポート」<a data-primary="full tier (SRE engagement)" data-type="indexterm" id="id1509"></a>層では、オンコールサポートや長期的なSREと製品
+開発チームとの連携を含め、SREの
+全機能を提供しており、これは従来のSRE
+エンゲージメントモデルと大差なかった。</p>
+<p>この階層型エンゲージメントモデルの目標の一つは、従来のモデルよりもサービスが各階層間をより柔軟に移動できるようにすることだった。サービスはライフサイクルの非常に早い段階で
+ベースラインサポートを活用できた。また、高額な導入コストや長期的な
+コミットメントなしに、
+アシスト階層へ移行することも可能だった。 実際にフルサポートを必要とするサービスは、
+アシスト層から移行するのがはるかに容易になった。同様に、
+サービスが上位層の要件を満たさなくなった場合でも、
+契約を完全に終了させることなく、より容易に下位層へ移行できた。</p>
+<p>しかし、実際にはこのモデルは期待したほど頻繁に
+こうした成果をもたらさなかった。サービス階層間の移行は、旧モデルの
+オンボーディングやオフボーディングとほぼ同じくらい面倒な
+作業であることが判明した。開発者たちは、自分たちが「獲得した」階層を
+「手放す」ことに非常に躊躇していた。一方、SREたちは、
+その決定が後になって事実上取り返しのつかないものになることを懸念し、
+各階層にどのサービスを受け入れるかについて慎重にならざるを得なかった。
+さらに、大規模で絶えず変化し続けるサービス群に対して、
+SREと製品開発チームとの深い関係を維持することは、
+期待以上に困難であることが判明した。これはエンジニアリング間の
+コラボレーションの有効性に影響を与え、信頼関係や
+専門知識の構築を難しくしている。</p>
+<p>階層型モデルの最大の問題は、依然として
+オンコール<a data-primary="on-call requirement" data-secondary="tiered engagement model" data-type="indexterm" id="id1510"></a>の責任を中心に据えていた点だ。ベースラインには責任がなく、アシストには
+多少の責任があり、フルには合計の責任があった。各階層に
+暗黙のヒエラルキー（フル &gt; アシスト &gt; ベースライン）が存在したため、アシストやベースラインの
+階層が勢いを獲得・維持するのは困難だった。 関与に関する議論全体が
+依然として「誰がポケットベルを所持しているか」という枠組みに囚われており、フルSREによるサポートが
+「最良」と見なされていた。皮肉なことに、SREのエンジニアリング業務を
+強調することを目的としていたモデル<a data-primary="SRE engagement models" data-secondary="tiered" data-startref="sit_tred" data-type="indexterm" id="id1511"></a><a data-primary="tiered SRE engagement model" data-startref="tired" data-type="indexterm" id="id1512"></a> は、SREの主な役割がオンコールサポートであるという認識を強めてしまった。</p>
+</div></section>
+<section data-pdf-bookmark="An Outcome-Focused Approach" data-type="sect2"><div class="sect2" id="ch07_an_outcome_focused_approach">
+<h2>成果重視のアプローチ</h2>
+<p>つい2025年になって、Google SREはエンゲージメントモデルを再び改訂し、
+エンゲージメント・ティアを廃止した。新しいモデルは、持続可能なエンジニアリング業務を通じて、SREの
+戦略的なビジネスへの影響<a data-primary="SRE engagement models" data-secondary="outcome-focused" data-type="indexterm" id="sit_outfoc"></a><a data-primary="outcome-focused SRE engagement model" data-type="indexterm" id="outfoc"></a> を最大化しようとするものだ。Google SREが
+エンゲージメントモデルを絶えず進化させていることは、SREの
+「学習と継続的改善」を重視する文化の良い例である（<a data-type="xref" href="ch04.html#ch04">第4章参照</a>）。</p>
+<p>最初の変更点は、SREの業務を広範な
+<em>パートナーシップのコンテキスト</em>で捉えることだった。各パートナーシップ<a data-primary="partnerships, SRE engagement" data-type="indexterm" id="id1513"></a> は通常、Googleの製品
+領域（Google検索、YouTube、クラウドデータベースなど）と、それを
+サポートするSREチーム群を包含している。 資金については、以前の
+モデルを悩ませていた厄介なトランザクション的な振る舞いを避けるため、
+このレベルでのみ協議される。さらに、一連の製品に対する
+範囲と全体的な信頼性戦略は、パートナーシップレベルで定義される。</p>
+<p>特定のパートナーシップに含まれるすべてのサービスは、<a data-primary="foundational offerings, SRE engagement" data-type="indexterm" id="id1514"></a><em>の基礎的な
+提供対象</em>となる。これらは、SREがどのような成果を
+目指しているかにかかわらず、SREチームが常に提供する<em>ものだ</em>。ベースライン層の提供内容と同様に、これらは
+パートナーシップの対象となるすべてのサービスが恩恵を受けられる、
+高度に拡張性のある機能のセットであり、SREが推進する他の
+信頼性向上活動とは独立している。これらの提供内容は通常、
+長期的なコラボレーションや、サービス固有の深い専門知識を必要としない。 例としては、
+事後検証、SREオフィスアワー、および影響の大きい障害に対するエスカレーション用オンコール
+チーム（インシデント対応チーム：IRT）などが挙げられる。どの
+具体的なSREサービスを提供するかは、各
+パートナーシップのコンテキストにおいて協議される。基盤となるサービスにより、SREチームは、
+拘束力のあるコミットメントを課されるリスクを負うことなく、必要に応じて柔軟に
+関与することができる。</p>
+<p>SRE業務の大部分は、成果を中心に組織化されている。<em>成果とは</em>、
+エンジニアリングの取り組みを通じて達成可能な信頼性の目標を
+定義するものである。<em>取り組みとは</em>本格的なソフトウェアエンジニアリングプロジェクトのことであり、
+SREチームはせいぜい数件を並行して進めるべきだ。例としては、
+「運用負荷をx％削減する」、「ユーザー中心のSLOを定義・維持する」、
+「複数の障害ドメインを持つアーキテクチャを設計・実装する」、
+あるいは「データ整合性および復旧計画を設計・実装する」などが
+挙げられる。 安全なロールアウトのための共通ツールなど、多くのパートナーシップにまたがる
+多数のサービスで同じアウトカムが必要であると判断された場合、それはおそらく、
+SREリーダーが標準化された解決策の提供に特化したインフラSREチームの
+結成を検討すべきであるという強い指標となる。
+こうしたアウトカムはその後、本番プラットフォームの一部となり、Googleの
+プロダクトSREチームによる追加のエンジニアリング作業を必要としない。</p>
+<p>成果とそれを支える取り組みについて合意が得られた後で初めて、
+必要な作業がSREチームと開発チームの間で分担される。
+ほとんどの取り組みには双方からの貢献が必要だ。SREの作業の大部分は、
+アプリケーションやインフラのコードの構築・変更といった
+ソフトウェアエンジニアリングとなるが、オンコール対応など、
+運用的な作業も一部含まれる。 必ずしもそうとは限らないが、オンコール対応や
+その他の運用タスクを担当することは、SREのエンジニアリング業務を支えることが多い。システムの問題や
+失敗を直接目撃せずにその信頼性を向上させることは非常に
+困難であり、この点はSREだけでなく
+開発者にも同様に当てはまる！しかし、SREがオンコール対応を行うのは、
+SREの成果重視のエンジニアリング業務に必要な情報を
+収集するのに役立つからであることを理解することが重要だ。</p>
+<p>他のエンジニアリングプロジェクトと同様に、取り組みには通常、
+長期化を避けるための大まかなタイムラインが設定される。取り組みが
+完了し、望ましい成果が達成されたら、SREは
+別の取り組みに移るか、必要に応じて
+フォローアップの取り組みを定義することができる。製品領域のSREおよび開発リーダーは、
+ビジネスの優先度順にランク付けされた潜在的な成果のリストを管理している。 SREチームのキャパシティが
+完全に活用されるまで、最優先の成果を支える取り組みにのみ
+人員が割り当てられる。現在のSREの人員配置が、
+潜在的な優先度の高い業務に対して少なすぎたり多すぎたりする場合、
+リーダーによってSREチームと製品開発チーム間の人員配置を
+再調整することができる。 資金配分は、個々の
+業務に基づくトランザクション的なものではなく、戦略的かつ長期的な視点に立っている。人員は、
+その有用性を失った固定化された業務に縛られるのではなく、
+新たな高優先度の取り組みに向けて、より意図的に再配分される。</p>
+<p>リーダーシップ層は、望ましい成果のリストを定期的に見直し、更新する。
+時には、ビジネスの優先順位が変わったり、プロジェクトがもはや
+関連性を失ったりすることもある。このプロセスにより、いかなる時点においても、SRE
+チームが開発パートナーやビジネスにとって最も価値のある成果に
+注力できるようになる。</p>
+<p>GoogleのSREエンゲージメントモデルの多くの側面は、
+<span class="keep-together">長年にわたり</span>変化してきた
+<span class="keep-together">――そして今後も</span>進化し続けるだろう<span class="keep-together">――が、</span>最も重要な
+原則は変わっていない。<a data-type="xref" href="#ch07_what_is_an_sre_engagement_model">「SREエンゲージメントモデルとは何か？」</a>で詳述されているように、<a data-primary="SRE engagement models" data-secondary="purpose" data-type="indexterm" id="id1515"></a>エンゲージメントモデルの目的は以下の通りだ：</p>
+<ul>
+<li>
+<p>SREがその使命に集中できるようにする。</p>
+</li>
+<li>
+<p>SREの活動がビジネスにもたらす価値を最大化する。</p>
+</li>
+<li>
+<p>SREチームのオーバーロードを防ぐ仕組みを提供する。</p>
+</li>
+<li>
+<p>SREと製品開発間の円滑なコラボレーションを可能にする。</p>
+</li>
+</ul>
+<p>Googleの内外を問わず、さまざまな組織がどのように信頼性を
+企業文化に組み込んできたかを実証することは重要だと考えている。
+そのために、次に3つのケーススタディを紹介する。これらは、GoogleのPersistent Disk SREチーム、およびMicrosoft AzureとDisney Global SREの<a data-primary="SRE engagement models" data-secondary="outcome-focused" data-startref="sit_outfoc" data-type="indexterm" id="id1516"></a><a data-primary="outcome-focused SRE engagement model" data-startref="outfoc" data-type="indexterm" id="id1517"></a> 組織において、エンゲージメントモデルがどのように進化してきたかを詳述したものである。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Case Study: Outcomes-Focused Engagements in Persistent Disk" data-type="sect1"><div class="sect1" id="ch07_case_study_outcomes_focused_engagements_in_persistent_disk">
+<h1>ケーススタディ：Persistent Diskにおける成果重視のエンゲージメント</h1>
+<p>2024年、Persistent Disk SREチーム（<a data-primary="Persistent Disk SRE team, outcome-focused engagement model example" data-type="indexterm" id="pdsre_outfocex"></a><a data-primary="SRE engagement models" data-secondary="outcome-focused" data-tertiary="Persistent Disk SRE team example" data-type="indexterm" id="sit_outfoc_pdsre"></a><a data-primary="outcome-focused SRE engagement model" data-secondary="Persistent Disk SRE team example" data-type="indexterm" id="outfoc_pdsreex"></a> ）は、
+Google内で新たに発展したエンゲージメントモデルをいち早く導入したチームの一つだった。<sup><a data-type="noteref" href="ch07.html#id1518" id="id1518-marker" translate="no">6</a></sup> この変更は必然的なものであった。チームは
+過重労働や士気の問題に悩まされていたからだ。新しいモデルを採用したことで、チームの健全性と生産性が向上しただけでなく、
+開発パートナーとの関係も改善された。</p>
+<section data-pdf-bookmark="Old Model" data-type="sect2"><div class="sect2" id="ch07_old_model">
+<h2>旧モデル</h2>
+<p>2023年、Persistent Disk SREチームはセミ・埋め込み型のSRE
+エンゲージメントモデルを採用していた。依然として中央のSRE組織に
+報告し、SREマネージャーも配置されていた。SREが製品の運用
+およびオンコール業務の大部分を担っていたため、チームの構造は
+オンコール当番の要員配置ニーズに基づいていた。しかし、各チームメンバーは
+それぞれ別の製品機能チームに配属されていた。</p>
+<p>チームメンバーは、担当する
+マネージャーから直接エンジニアリング業務の割り当てを受け、通常は機能開発や
+アーキテクチャ移行プロジェクトの中で、アラートや
+可観測性といった機能を追加していた。SREチームは開発
+組織に比べてはるかに小規模だったため、SREは最も重要なエンジニアリング
+業務にのみ組み込まれていた。その他の業務については、SREは単に助言を行うか、場合によっては
+PRRを実施していた。</p>
+<p>時間の経過とともに、このモデルはいくつかの課題を生み出した。 まず、
+SREのテックリード（TL）にオーバーロードがかかった。彼らはチーム内で
+コンサルティングやPRR業務に最も経験豊富なメンバーだったからだ。また、
+SREチームが関与する様々な機能開発プロジェクト全体において、
+技術的なリーダーシップを発揮しなければならなかった。チームの上級メンバーが
+手一杯になるにつれ、経験の浅いメンバーは必要な
+指導やフィードバックを得られなくなってしまった。</p>
+<p>もう一つの課題は、開発パートナーがSREの担当範囲を
+正確に把握するのに苦労していたことだ。その主な理由は、
+その時点でSREに割り当てられているタスクによって回答が
+異なっていたためである。尋ねられると、
+SREは「監視」などの機能を担当していると答えるかもしれないが、
+開発チームはそれを「すべての
+監視」と解釈してしまう一方で、SREチームには製品全体の
+監視業務をすべてこなすだけのスケールがなかった。これが混乱を招いた。</p>
+<p>また、チームの士気も低かった。彼らは、独立したチームというよりは開発チームの延長線上にあると感じており、自分たちの
+目的や使命を見出すのに苦労していた。マネージャーたちは、チームが
+あまりにも多くの業務を抱えていたため、エンジニアリングの
+知見を活かしてSREの業務を支援することができなかった。誰もが、何かを変えなければならないと認識していた。</p>
+</div></section>
+<section data-pdf-bookmark="Evolution" data-type="sect2"><div class="sect2" id="ch07_evolution">
+<h2>進化</h2>
+<p>SREマネージャーたちは、核心的な問題を特定するためにチームへのアンケートを実施した。
+このデータをもとに、SREチームと製品開発のリーダーシップに対し、
+チームの関わり方を変えるための支援を求めた。</p>
+<p>まず、SREと製品開発のリーダーシップは、<em>基盤となる
+提供内容を</em>定義した。これは、SREがどのような成果を追求しているかにかかわらず、SREチームが常に実施すべき活動である。双方は、SREが
+サービス停止を管理するための経験豊富なインシデント対応チームを提供し、
+製品のSLOアラートに対応することに合意した。また、SREは
+地理的拡張、すなわちPersistent Disk製品を新しいクラウドリージョンや
+ゾーンにデプロイするために必要な自動化および運用プロセスについても
+責任を負うこととなった。</p>
+<p>次に、リーダーシップ層は、SREが推進すべき主要な<em>成果</em>を特定した：</p>
+<ul>
+<li>
+<p>インシデントの検出、優先順位付け、コミュニケーション、および緩和に必要な時間を短縮することで、サービス停止時の顧客体験を改善する。</p>
+</li>
+<li>
+<p>主要な製品リスクに対して、再現性のある災害復旧
+戦略を実装し、定期的に演習を行う。</p>
+</li>
+<li>
+<p>運用負荷の主なソースを排除することで、製品の運用コストを削減する。</p>
+</li>
+<li>
+<p>ソフトウェアおよび設定のデプロイをリファクタリングすることで、
+機能のリリースおよびロールバックのペースを加速させる。</p>
+</li>
+</ul>
+<p>SREマネージャーたちは、成果を上げるためにSREを4つのチームに編成した。
+TLたちは、各分野で成果を上げるための計画を、エンジニアリング活動という枠組みで
+技術戦略とロードマップとして策定した。この戦略とロードマップをもとに、製品開発
+マネージャーとSREマネージャーは、運用およびオンコールの負担について再交渉を行い、
+SREが成果と基盤となるサービスの提供に必要な業務のみを担当するようにした。 チームはもはや当直や運用業務に基づいて
+編成されていなかったため、マネージャーたちはチーム構造から切り離された
+当直ローテーションを作成した。</p>
+<p>最後に、OKR策定の際、各チームは
+特定の成果に対して達成を目指す進捗という観点からOKRを策定した。<sup><a data-type="noteref" href="ch07.html#id1519" id="id1519-marker" translate="no">7</a></sup></p>
+</div></section>
+<section data-pdf-bookmark="Results" data-type="sect2"><div class="sect2" id="ch07_results">
+<h2>結果</h2>
+<p>当初、新しいモデルに対しては多少の抵抗があった。一部のSREは、
+エンベデッドだった頃に開発を支援した機能に基づいて
+チームとしてのアイデンティティを築いており、経営陣は彼らに
+一歩引いて、製品全体の信頼性というより広範な課題に焦点を当てるよう求めていたのだ。 一部の
+製品開発チームも、これまで
+組み込み型のSREが特定の問題を
+代わりに処理してくれることに慣れてしまっていたため、この変化に戸惑った。最も顕著な問題はアラートの設定だった。これを緩和するため、
+移行の一環として、SREは開発チームが機能向けのアラートを
+自ら作成・デプロイしやすくするための
+エンジニアリング作業を引き受けた。</p>
+<p>しばらくすると、この新しいモデルには多くの利点があることが認識されるようになった。
+SREチームは過負荷が軽減されたと報告した。TLは業務に集中できるようになり、
+経験の浅いSREに対してより多くの指導やフィードバックを提供できるようになった。
+マネージャーは個々のSREの業務をより可視化できるようになり、
+プロジェクトに焦点を当てたコーチングや能力開発の
+機会をより多く提供できるようになった。さらに、各チームが
+SREにどのような<a data-primary="Persistent Disk SRE team, outcome-focused engagement model example" data-startref="pdsre_outfocex" data-type="indexterm" id="id1520"></a><a data-primary="SRE engagement models" data-secondary="outcome-focused" data-startref="sit_outfoc_pdsre" data-tertiary="Persistent Disk SRE team example" data-type="indexterm" id="id1521"></a><a data-primary="outcome-focused SRE engagement model" data-secondary="Persistent Disk SRE team example" data-startref="outfoc_pdsreex" data-type="indexterm" id="id1522"></a>を期待できるかを明確に理解したことで、パートナー関係も改善された。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Case Study: The Microsoft Azure Model" data-type="sect1"><div class="sect1" id="ch07_case_study_the_microsoft_azure_model">
+<h1>ケーススタディ：Microsoft Azureモデル</h1>
+<p class="byline">アンドレア・スパダッチーニ、リチャード・クローソン著</p>
+<p>長年にわたり、Microsoftの複数の部門<a data-primary="Microsoft Azure, outcome-focused engagement model example" data-type="indexterm" id="msaz_outfocex"></a><a data-primary="SRE engagement models" data-secondary="outcome-focused" data-tertiary="Microsoft Azure example" data-type="indexterm" id="sit_outfoc_msaz"></a><a data-primary="outcome-focused SRE engagement model" data-secondary="Microsoft Azure" data-type="indexterm" id="outfoc_msaz"></a>は、顧客に高品質で高信頼性のサービスを提供するため、
+SREの原則、プラクティスを取り入れてきた。Microsoftは規模が大きく
+多様な企業であり、SREはビジネスの多くの分野に、程度や組織構造の違いはあるものの導入されてきた。</p>
+<p>このセクションでは、Microsoftのパブリッククラウド
+サービスであるAzureに実装された集中型SREモデルの
+歴史と構造、およびAzureが顧客から求められる極めて高い
+信頼性要件を満たしつつ、組織の効率性を向上させるために、
+このモデルが時間とともにどのように進化してきたかについて解説する。</p>
+<section data-pdf-bookmark="Brief History" data-type="sect2"><div class="sect2" id="ch07_brief_history">
+<h2>沿革</h2>
+<p>Azure SRE組織の始まりは2015年にさかのぼる。当時、
+それはまだ馴染みの薄い概念であり、主にエンドツーエンドの
+プロダクトオーナーシップに重点を置いていたAzure部門の所有権モデルとは、必ずしも整合していなかった。運用と開発は通常、
+同じ事業部門内でも別々のチームとして存在していた。</p>
+<p>初期の頃、Azure Resource
+ManagerやAzure SQLといった特定のAzure製品に焦点を当てた、いくつかの製品／アプリケーション向けSREプロジェクトが
+開始された。これらは小規模で、主に独立したチームが
+製品チームとコラボレーションしてSREプラクティスを導入するものであった。この
+初期の展開を通じて、SREモデルがAzureにおいてどのように効果を発揮し得るか、
+また成功した実装とはどのようなものかを、成功例と失敗例の両方から
+学ぶことができた。</p>
+</div></section>
+<section data-pdf-bookmark="Azure SRE’s Evolution" data-type="sect2"><div class="sect2" id="ch07_azure_sre_evolution">
+<h2>Azure SREの進化</h2>
+<p>時が経つにつれ、こうした拡大する取り組みは、
+Azureの本番環境スタックの異なるドメインや
+レイヤーにおいて、類似した課題に取り組む一連の
+チームが、その強みと集合的な知識を築き上げられる
+組織へと発展していった。</p>
+<p>Azure SREが開始された当初、メンバーは約40名だった。巨大なチームではないが、
+コラボレーションの振る舞いや
+情報共有が生まれ始めるには十分な規模だった。この時、私たちは「全体は
+部分の総和よりも大きい」と気づいた。これは転換点となり、
+拡大し続けるSREチーム間で知識、ツール、
+解決策を共有するための、より構造化された仕組みの構築を始めた。</p>
+<p>既存のコラボレーション手法は、共有された
+報告系統に依存する傾向があり、チーム間の壁を容易には越えられなかった。
+我々は、SREが本来適しているような
+横断的かつ水平的なモードで、より効果的に機能する方法を模索する必要があった。</p>
+<p class="fix_tracking">真の転換点は2022年後半に訪れた。SREが、
+発足したばかりのAzure Reliabilityチームの創設の柱となったのだ。このチームには、
+SRE組織という強固な基盤の上に立ちつつ、
+Azureを最も信頼性の高いクラウドプロバイダーにするという目標が与えられた。
+具体的には、
+Azure全体にわたる内部のインシデント事後学習システムの推進、
+全社的な品質目標の特定とその達成の推進、そして
+ソフトウェアシステムや社内のプラットフォームチームとのコラボレーションを通じて、
+Azureの品質を横断的に改善する機会を特定することなど、
+部門横断的な品質イニシアチブを通じて、より広範な影響力を発揮することだった。</p>
+<p>この新しいグループが形成され始めた際、我々はSRE
+アプローチを体系化することを決定した。Azure SRE組織、その成功事例、
+そして成長過程で得られた教訓を総括し、苦労の末に得た
+知見を『<em>Azure SREプレイブック</em>』<em>および『運用モデル』</em>に集約した。これは、
+AzureにおけるSRE活動を遂行するための、構造化され、明確な指針を示す方法である。</p>
+</div></section>
+<section data-pdf-bookmark="The Azure SRE Playbook" data-type="sect2"><div class="sect2" id="ch07_the_azure_sre_playbook">
+<h2>Azure SRE プレイブック</h2>
+<p class="fix_tracking">SREプレイブックは、一連の運用原則、
+Azureサービス向けにSREを実装するための構造化された段階的アプローチ、
+実行を推進し成功を測定するための一連のKPI、
+そして進化し続ける再利用可能なパターンとプラクティスのセットで構成されている。原則は次のように要約できる：</p>
+<ol>
+<li>
+<p>我々はまず何よりも、SRE組織と製品チームとの間に、健全で信頼に基づく
+関係を構築することに注力し、
+SRE実装を成功させるために不可欠なコラボレーション活動の
+強固な基盤とする。</p>
+</li>
+<li>
+<p>Azure での SRE 実装には、データ駆動型で、明確な方針を持ち、体系化された
+アプローチを適用する。</p>
+</li>
+<li>
+<p>成功の度合いは、Azureの最上位レベルの品質および信頼性
+目標に沿った、SREおよびプロダクト
+幹部によって承認されたメトリックに基づいて測定する。</p>
+</li>
+</ol>
+<p>私たちが従う運用モデルは規範的であり、<a data-type="xref" href="#ch07_fig01">図7-1</a>に示すように6つのフェーズで構成されている：</p>
+<dl>
+<dt>1. サービスの基礎</dt>
+<dd>
+<p>これは初期のエンゲージメント
+フェーズであり、SREチームがサービスに参画し、
+企業の「<a href="https://oreil.ly/YIxcP">Secure Future Initiative（SFI）」</a>
+および<a href="https://oreil.ly/yFno8">「Quality Excellence Initiative」</a>で定義された
+サービスの基本要素を検証することで、製品の信頼性、品質、
+セキュリティ態勢を改善する機会の特定を開始する。</p>
+</dd>
+<dt>2. サービスの健全性と安全なデプロイの実践（SDPs）</dt>
+<dd>
+<p>すべてのエンゲージメントは
+このフェーズを経ることが期待されており、SREチームは
+重要なユーザージャーニーとそれに対応する
+SLOの特定や精緻化に注力し、必要に応じて欠落しているメトリックの計測設定まで行い、
+過去の障害や特定されたリスクに基づいて、変更（コード、
+設定、データ）の段階的なロールアウトに向けた改善策を設計・
+実装する。</p>
+</dd>
+<dt>3. 運用効率性</dt>
+<dd>
+<p>フェーズ3では、SREチームは運用
+メトリック（緩和までの時間、インシデント件数、アラートのノイズ、
+正しいオンコールキューにルーティングされたアラートの割合など）を検証し、
+必要に応じて、類似のコンテキストで有効だったアプローチを再利用するか、
+あるいは状況に合わせた解決策を設計・実装することで、これらを改善する。チームは
+ソリューションやアプローチの共有と再利用を強く推奨しており、
+代替手段がない場合にのみ、完全に新しいシステムの実装に
+頼る。 Time-to-X（TTx）
+メトリックは75パーセンタイルで分析される。これにより、
+「典型的な」体験（中央値や平均TTx）だけでなく、
+TTx分布の右側（第3四分位数）にある最適とは言えない振る舞いの一部も
+確実に捉えつつ、分析の実用性を保つために外れ値は除外される。</p>
+</dd>
+<dt>4. リリースおよび変更管理</dt>
+<dd>
+<p> このフェーズは、
+内部および外部の開発ループの両方の改善に専念する。
+通常、4つのDORAメトリックのうち3つ（変更のリードタイム、
+変更失敗率、デプロイ頻度）に注目し、この分野の改善が
+顧客体験に明らかに与える影響に基づいて、
+それらの改善に取り組む。</p>
+</dd>
+<dt>5. 信頼性リスクの低減</dt>
+<dd>
+<p> Azureサービスでは定期的にリスク
+脅威モデリングが実施されており、このプロセスでは、サービス停止につながる可能性のあるリスクを
+特定・分類する。分析の範囲は、サービスアーキテクチャ、
+インフラ、依存関係、影響範囲、運用手順に及ぶ。
+フェーズ5では、SREは特定されたリスク（単一障害点、
+影響範囲の封じ込め失敗、冗長性機能の誤用や
+設定ミスなど）を先制的に緩和することに注力する。</p>
+</dd>
+<dt>6. 拡張性とキャパシティ</dt>
+<dd>
+<p> この
+分野で活動するSREチームは、システムの拡張性モデルに貢献する。具体的には、
+予測可能で適応性の高いキャパシティプランを提供し、発生しうる
+ボトルネックを先回りして特定し、それらを除去する。</p>
+</dd>
+</dl>
+<figure><div class="figure" id="ch07_fig01">
+<img alt="Diagram outlining phases of the Azure SRE Playbook, including Service Fundamentals, Service Health &amp; SOP, Operational Efficiency, Release &amp; Change Management, Reliability Risk Reduction, and Scalability &amp; Capacity, each linked with specific KPIs." src="assets/sre2_0701.png"/>
+<h6><span class="label">図 7-1. Azure </span>SRE プレイブックの運用モデルフェーズ</h6>
+</div></figure>
+<p>通常、SREチームはどの時点でも、主にこれらの領域のいずれかで
+活動している。各フェーズには一連のKPIが紐付けられている。これにより、
+SREの貢献が最も必要とされる領域を特定し、特定の領域において作業が「十分」な状態に達し、
+次の領域へ進むべきタイミングを判断することができる。</p>
+<p>KPI（および
+プロダクトグループチームとの協議）によって異なる順序が強く示唆されない限り、
+チームはこれらのフェーズを順次進めていくことが期待される。活動開始間もない段階では
+フェーズ1から3に多くの時間を費やすのが一般的である一方、成熟した活動では通常、
+最も深いプロジェクトが実施されるフェーズ5
+および6に長く留まりつつ、
+初期のフェーズのKPIにも引き続き注意を払う。</p>
+<p>各フェーズでプロジェクトを実行する中で、多くのSREチームに共通する問題を特定し、
+その解決策を<em>SREパターン</em>として体系化する。<em>SREパターン</em>とは、複数のチームによって
+すでに実行され、1つ以上のSREプレイブックのKPIにプラスの影響を与えることが
+実証されている、再利用可能なプロジェクトの青写真である。</p>
+</div></section>
+<section data-pdf-bookmark="Scaling SRE in Azure" data-type="sect2"><div class="sect2" id="ch07_scaling_sre_in_azure">
+<h2>AzureにおけるSREのスケーリング</h2>
+<p>サービスごとに個別に取り組むことには限界があり、
+Microsoft Cloudの規模を考えると、SREへの投資を線形以下に抑えつつ品質を確保する必要がある。Azure SREチームは、
+より広範な取り組みを可能にする3つのパターンを特定した：</p>
+<dl>
+<dt>共通インフラによるSREのスケーリング</dt>
+<dd>
+<p>Azure サービスは主に
+いくつかの標準化されたアーキテクチャ パターンに従っており、通常は
+限られた数の基盤となるコンピューティング プラットフォーム（Azure Kubernetes
+Service や Service Fabric など）に依存している。現在、プラットフォームチームと連携し、これらのプラットフォームの本質的な信頼性に寄与するとともに、
+すべてのユーザーのために改善を図っている。</p>
+</dd>
+<dt>水平的な機能によるSREのスケーリング</dt>
+<dd>
+<p>SREの知見をAzureの内部エンジニアリングシステムにエンコーディングし、導入を簡素化するパターンを作成している。その一例として、ソフトウェアを通じてAzure全体のSLOを改善する取り組みを行う「Service Health SREチーム」や、
+Microsoft Cloudに対するあらゆる変更を根本的に安全にすることを目指す「Change SREチーム」が
+挙げられる。</p>
+</dd>
+<dt>標準化によるSREのスケーリング</dt>
+<dd>
+<p>信頼性と品質に関する
+機能を「左側」へシフトさせ、開発者に近づけることで、コードが記述される段階で
+障害を引き起こすパターンを検出し、開発者の
+インナーループ（統合開発環境、継続的インテグレーション）においてガイダンスを提供する。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="SRE Return on Investment" data-type="sect2"><div class="sect2" id="ch07_sre_return_on_investment_roi">
+<h2>SREの投資対効果</h2>
+<p>結局のところ、Azureサービスは求められる品質目標を達成する必要がある。
+そのためにSREを活用するかどうかは、技術的な問題ではなく、
+ビジネス上の判断である。</p>
+<p>ここ数年で、当組織のSREはおよそ200名に
+まで拡大した。これは、品質目標を達成するためにAzure SREアプローチに
+投資する価値があるという、ビジネス側からの強い示唆である。</p>
+<p>経営判断を支援するため、当初は
+成果を財務的リターンの見積もりと直接結びつける
+構造化された投資対効果（ROI）フレームワークを開発した。しかし、
+SREの価値を金額だけで評価しても、その
+影響を完全に捉えきれていないことが判明した。 より説得力のある証拠は、Azureの
+<span class="keep-together">部門レベルの</span>
+品質KPIから得られた。これらのKPIに基づくサービスパフォーマンスを分析したところ、
+SREチームが重点的に取り組んでいる分野において、
+SREが支援するサービスは一貫してより速いペースで改善していることが確認された。</p>
+<p>組織全体が
+品質と信頼性の成果に注力することには、明確な利点がある。パートナーシップを
+確立するための初期導入コストはかかるものの、このモデルは、
+製品チームに同じ分野を個別に
+対応させるよりも、より迅速かつ持続的な改善につながるというのが我々の観察結果だ。</p>
+</div></section>
+<section data-pdf-bookmark="Takeaways" data-type="sect2"><div class="sect2" id="ch07_takeaways">
+<h2>まとめ</h2>
+<p>このケーススタディでは、Azure SRE
+組織のこれまでの進化について述べる。2015年には約40名のメンバーが数件の
+独立したプロジェクトに取り組んでいたが、現在では200名以上のエンジニアからなる結束の固い組織へと発展し、
+Azureの信頼性戦略に深く組み込まれている。</p>
+<p>振り返ってみると、いくつかの点が際立っている。第一に、学習の
+過程を文書化し、再現可能でデータ駆動型のプレイブックとして体系化したことで、目標やパターンに対する
+共通認識が生まれ、拡大が加速し、
+SRE プロジェクトの基盤が築かれた。</p>
+<p>成長するにつれ、サービスごとの拡大ではAzure全体に
+スケールできないことに気づいた。これにより、共通インフラに特化した
+プラットフォームSREチームへの投資、水平的な能力の構築、
+標準化を通じた「シフト・レフト」など、
+亜線形にスケールさせる方法が特定された。</p>
+<p>最後に、SREへの投資を正当化する最も強力な引数は、
+コスト削減ではなく、SREによるサポートを受けているサービスと受けていないサービスとの間で
+品質と信頼性に生じる具体的な差であるということを学んだ。</p>
+<p>ここで<a data-primary="Microsoft Azure, outcome-focused engagement model example" data-startref="msaz_outfocex" data-type="indexterm" id="id1523"></a><a data-primary="SRE engagement models" data-secondary="outcome-focused" data-startref="sit_outfoc_msaz" data-tertiary="Microsoft Azure example" data-type="indexterm" id="id1524"></a><a data-primary="outcome-focused SRE engagement model" data-secondary="Microsoft Azure" data-startref="outfoc_msaz" data-type="indexterm" id="id1525"></a>で説明したモデルは、まだ最終的な形ではない。我々はインフラ、エンジニアリングシステム、製品
+ポートフォリオ、そして顧客のニーズの変化に適応しながら、プレイブックとエンゲージメントモデルを
+継続的に進化させている。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Disney Global SRE: Embedding Reliability 
+Across the Magic" data-type="sect1"><div class="sect1" id="id121">
+<h1>ディズニー・グローバルSRE：<span class="keep-together">魔法の隅々まで</span>
+信頼性を浸透させる</h1>
+<p class="byline">ジェイソン・コックス著</p>
+<p>ディズニーのグローバル・システム／サイト・リライアビリティ・エンジニアリング（Global SRE）組織は、ウォルト・ディズニー・カンパニー全体の事業部門に組み込まれた、信頼性の専門家からなる集中型チームである。従来のシェアードサービスやチケット駆動型の運用グループとして機能するのではなく（<a data-primary="The Walt Disney Company, outcome-focused engagement model example" data-primary-sortas="Walt Disney" data-type="indexterm" id="wdc_outfocex"></a><a data-primary="outcome-focused SRE engagement model" data-secondary="Walt Disney Company" data-type="indexterm" id="outfoc_wdc"></a> ）、Global SREは長期にわたる信頼性のパートナーとして機能し、エンジニアリングの取り組みを、変化し続けるビジネス成果に直接結びつけている。</p>
+<p>一部の取り組みには期限が設けられているものの、多くのSREパートナーシップは数年にもわたって継続する。事業部門が製品から製品へ、あるいは主要なイテレーションから次のイテレーションへと移行する際、SREの関与は終了するのではなく、方向転換することが多い。この継続性により、SREは事業、そのシステム、そして運用リズムに関する深い組織的知見を構築でき、時間の経過とともにその有効性を飛躍的に高めることができる。</p>
+<p>その結果、集中管理による効果、現場のコンテキストへの配慮、そして長期的な信頼を兼ね備えたモデルが実現する。</p>
+<section data-pdf-bookmark="Embedded SRE: From Transactional to Relational" data-type="sect2"><div class="sect2" id="id866">
+<h2>組み込み型SRE：トランザクション型からリレーショナル型へ</h2>
+<p>従来、集中型の運用チームはしばしばトランザクション型で業務を行っていた。リクエストはチケットキューを経由し、成功はスループットで測定され、ビジネスチームとのやり取りは主にサービス停止時にのみ行われていた。このアプローチは構造と測定可能な成果をもたらしたが、真の改善やイノベーションを実現できないことが多く、距離感やフラストレーションを生み出していた。 ビジネスチームはSREの役割や価値をほとんど理解しておらず、自チームのビジネスニーズとの整合性が取れていないことに頻繁に不満を抱いていた。逆に、SREは中核となるビジネスドライバーから切り離されがちで、プロセスの自動化やより人間味のある運用パターンの作成が進まないことに阻まれていました。</p>
+<p>ディズニーがSREの埋め込み型導入に踏み切ったことで、この力学は根本的に変わった。</p>
+<p>ディズニーがSREチームをビジネスチームやプロダクトチームに組み込み始めたとき、驚くべきことが起きた。SREはビジネスを真に理解し始めたのだ。チケットの向こう側にいる相手は、同僚となり、ランチを共にする仲間となった。SREは、人、文化、テクノロジー、ビジネスの課題、そして成功事例に至るまで、システム全体を把握できるようになった。<sup><a data-type="noteref" href="ch07.html#id1526" id="id1526-marker" translate="no">8</a></sup> 一方、技術チームやプロダクトチームは、ビジネスを理解し、より良く、より速く、より安全に、そしてもちろん、より楽しく解決策を提供できる、共感力のあるパートナーを得た。</p>
+<p>システム思考者としての専門知識を活かし、SREはビジネスのニーズと深く整合した方法で、エンドツーエンドの信頼性を最適化できるようになった。プロダクトチームやエンジニアリングチームと協働することで、SREはシステムがどのように構築され、どのように進化し、失敗が実際の人々や体験にどのような影響を与えるかを直接理解するようになった。システムはもはや抽象的な構成要素の集合体ではなく、文化、人々、制約、目標によって形作られる社会技術的なエコシステムとなった。</p>
+<p>近接性は共感を育む。共感は信頼を築く。信頼はスピードを加速させる。<sup><a data-type="noteref" href="ch07.html#id1527" id="id1527-marker" translate="no">9</a></sup></p>
+</div></section>
+<section data-pdf-bookmark="Aligning SRE with Business Goals" data-type="sect2"><div class="sect2" id="id867">
+<h2>SREとビジネスゴールの整合</h2>
+<p>整合性の確保は、技術的な作業が始まる前から始まり、パートナーシップのライフサイクル全体を通じて継続する。グローバルSREは、業務を単なる運用リクエストの連続として受け入れることはない。その代わりに、取り組みはビジネス目標、信頼性リスク、および望ましい成果を軸に構成される。</p>
+<p>エンベデッドSREは、プロダクト、エンジニアリング、ビジネスの各リーダーと共に、計画策定の議論に直接参加する。彼らは協力して、ゲスト体験の保護、クリエイティブな納期の実現、収益の継続性の確保といった目標を、具体的な信頼性目標へと落とし込む。<sup><a data-type="noteref" href="ch07.html#id1528" id="id1528-marker" translate="no">10</a></sup></p>
+<p>この連携は通常、小規模ながらも極めて重要な一連の質問に答える、簡潔なエンゲージメント契約を通じて明確にされる。</p>
+<ul>
+<li>
+<p><em>現在、</em>私たちはどのようなビジネス成果を保護し、実現しているのか？</p>
+</li>
+<li>
+<p>それらの成果を脅かす信頼性のリスクは何か？</p>
+</li>
+<li>
+<p>このシステムやイベントにおいて、「十分に信頼性がある」とは何を意味するのか？</p>
+</li>
+<li>
+<p>成功はどのように測定されるか（例：SLO、エラーバジェット、準備完了のマイルストーン）？</p>
+</li>
+</ul>
+<p>重要なのは、これらの合意がビジネスの進化に合わせて見直され、更新される点だ。製品が成熟したり、廃止されたり、方向転換したりするにつれて、SREの焦点はそれに応じてシフトするが、長期的なパートナーシップから生まれるコンテキストの連続性や信頼は失われない。</p>
+</div></section>
+<section data-pdf-bookmark="Centralized SRE: Scaling Reliability Without Losing Context" data-type="sect2"><div class="sect2" id="id868">
+<h2>一元化されたSRE：コンテキストを失わずに信頼性を拡大する</h2>
+<p>現場への組み込みは局所的な信頼を築く一方、一元化はスケールを可能にする。グローバルなSREリーダーシップは、メディアやストリーミングプラットフォームからテーマパークのシステム、クリエイティブ制作パイプラインに至るまで、ディズニーの多様な技術環境を横断する企業全体の視点を維持している。</p>
+<p>この視点により、SREは以下のことが可能になる：</p>
+<ul>
+<li>
+<p>チーム横断的なパターンを特定する。</p>
+</li>
+<li>
+<p>ベストプラクティスを体系化する。</p>
+</li>
+<li>
+<p>共有ツールやプラットフォームに投資する。</p>
+</li>
+<li>
+<p>一貫性のあるトレーニングとキャリア開発を提供する。</p>
+</li>
+</ul>
+<p class="pagebreak-before less_space">代表的な例が、ディズニーにおける宣言型インフラストラクチャおよび「コードとしてのインフラ」への移行だ。集中型SREチームがリファレンスアーキテクチャ、ツール、トレーニングを開発し、一方、組み込み型SREはそれらのパターンを各事業部門のニーズに合わせて適応させた。これにより、インフラストラクチャの管理、CI/CDパイプラインの構築、アプリケーションの計測、パブリッククラウドへのワークロードの大規模デプロイといったアプローチを適応・洗練させることが可能になった。</p>
+<p>SREリーダーシップにとって不可欠な目標は、組み込み型SREの機能的な専門知識と、彼らがサポートするビジネスに対する深い理解の両方を開発することだ。ビジネスからの要求が高く、SRE人材が不足していることを考えると、このバランスを取ることは難しい課題である。しかし、ディズニーが実証したように、それは可能だ。 解決策としては、ベストプラクティスを共有するためのチーム横断的なフォーラム、一元化されたトレーニングプログラム、チーム間のSREの積極的なローテーションなどが挙げられる。例えば、事業部門間を移動するSREは、貢献するのと同じくらい多くのことを学ぶことが多く、これにより相互交流が促進され、ディズニー全体でのグローバルSREの実践水準が向上している。</p>
+</div></section>
+<section data-pdf-bookmark="Engagements That Pivot, Not End" data-type="sect2"><div class="sect2" id="id869">
+<h2>終了ではなく、方向転換する関与</h2>
+<p>実際には、ディズニーにおけるSREの関与のほとんどには、明確な「終了日」は設けられていない。</p>
+<p>ある製品の安定性が増すと、別の製品が登場する。プラットフォームが成熟するにつれ、新たな統合、機能、あるいはビジネスの優先事項が生じる。こうした場合、SREのパートナーシップは終了するのではなく方向転換し、継続性を保ちつつ焦点を移していく。</p>
+<p>この方向転換モデルにはいくつかの利点がある：</p>
+<ul>
+<li>
+<p>ビジネスを深く理解することで、立ち上げ期間を短縮できる。</p>
+</li>
+<li>
+<p>過去のコンテキストを踏まえることで、信頼性に関するより適切な判断が可能になる。</p>
+</li>
+<li>
+<p>信頼関係があれば、新しいプラクティスの導入が加速する。</p>
+</li>
+<li>
+<p>SREの取り組みは、昨年重要だったことではなく、今重要なことに焦点を合わせ続ける。</p>
+</li>
+</ul>
+<p>とはいえ、方向転換は自動的なものではなく、意図的なものである。SREのリーダーシップとビジネスパートナーは定期的に再評価を行う：</p>
+<ul>
+<li>
+<p>SREの取り組みは、依然として有意義な成果と整合しているか。</p>
+</li>
+<li>
+<p>パートナーシップは依然として相互に支え合っているか？</p>
+</li>
+<li>
+<p>これは、現時点で限られたSREリソースの最適な活用と言えるか？</p>
+</li>
+</ul>
+<p>答えが「はい」であれば、取り組みは進化する。「いいえ」であれば、SREは再デプロイされる。</p>
+</div></section>
+<section class="pagebreak-before less_space" data-pdf-bookmark="How Disney Organizes On-Call" data-type="sect2"><div class="sect2" id="id870">
+<h2>ディズニーにおけるオンコールの体制</h2>
+<p>ディズニーにおけるオンコールは、負担として受け止めるものではなく、システムの正常性を示す指標として扱われている。</p>
+<p>システムを構築するチームには、その運用を自ら担うことが求められる。SREはそれらのチームと連携し、アラートの品質向上、エスカレーション経路の明確化、そしてルーチン作業の積極的な削減を通じて、人間的で持続可能なオンコールモデルを設計する。<sup><a data-type="noteref" href="ch07.html#id1529" id="id1529-marker" translate="no">11</a></sup></p>
+<p>ディズニーでは多種多様なシステムを運用しているため、オンコールモデルは状況に応じて適応される。オンライン製品の場合、チームはSREと開発者が共同でローテーションを行う、開発者へのエスカレーションを伴うSREへの最初の通知を行う、あるいは混合ローテーションを採用することがある。一部のハイティア環境や市販のパッケージソフトウェア環境では、SREが直接オンコールを担当しつつ、システムがほぼ自律的に稼働するよう自動化に多大な投資を行っている。 テーマパークのアトラクションでは、現地のパークエンジニアリングチームが運用責任を引き継ぐまでのデプロイ期間中、SREがシステムサポートに関与し、問題が慢性化した場合にのみ再び関与することもある。メディアコンテンツ制作においては、SREがコンテンツパイプラインのプラットフォーム信頼性向上を支援し、制作チームが番組のサポートを直接行う一方で、SREが専門知識を提供することもある。</p>
+<p>理想的には、SREは恒久的なオンコールの最終的な支えとして機能しない。しかし、注目度の高いイベントやリスクが高まる期間中は、一時的にオンコールのローテーションに参加したり、専任の対応を行ったりする場合がある。こうした関与は意図的なものであり、より良いシステム設計を通じて将来の運用負荷を軽減するという明確な目標がある。</p>
+<p>オンコール業務の負担が解消されない場合、それは失敗ではなくフィードバックとして扱われる。<sup><a data-type="noteref" href="ch07.html#id1530" id="id1530-marker" translate="no">12</a></sup></p>
+</div></section>
+<section data-pdf-bookmark="What We Got Wrong: Leadership Alignment Must Be Ongoing" data-type="sect2"><div class="sect2" id="id871">
+<h2>私たちが誤った点：リーダーシップの連携は継続的である必要がある</h2>
+<p>ディズニーのグローバルSRE組織が学んだ最も重要な教訓の一つは、ある失敗から得られたものだ。</p>
+<p>あるプロジェクトで、SREは当初、最新の信頼性確保の実践を支持していたチームに組み込まれた。しかし時が経つにつれ、事業部門内のリーダーシップが交代した。新しいリーダーシップは、より伝統的なIT運用モデル、中央集権的な管理、厳格なプロセス、そしてトランザクション型のデリバリーを好んだ。</p>
+<p>SREチームは、この変化を認識して方向転換したり早期に撤退したりする代わりに、さらに力を注ぎ、新しいリーダーたちに新しい働き方を採用するよう説得しようと試みた。これにより緊張が生じ、信頼が損なわれ、関与したSREたちのバーンアウトが始まった。このプロジェクトは最終的に終了したが、その前に士気とパートナーシップに不必要なダメージを与えてしまった。</p>
+<p>そこから得られた教訓は明らかだった。SREのパートナーシップには、継続的なリーダーシップの支援が必要だ。方向性の整合は一度きりの合意では済まない。絶えず更新されなければならない。</p>
+<p>SREのリソースは限られている。SREの専門知識が歓迎され、有意義な影響をもたらせる他の製品、プラットフォーム、チームは常に存在する。</p>
+<p>招かれていない場所には行かないことだ。</p>
+<p>そして、招待がひっそりと失効してしまった場所には留まってはならない。</p>
+<p>円滑な方向転換（あるいは撤退）は、チームを守り、信頼を維持し、SREの取り組みが重要な成果に集中し続けることを保証する。</p>
+</div></section>
+<section data-pdf-bookmark="The Results" data-type="sect2"><div class="sect2" id="id122">
+<h2>成果</h2>
+<p>一元化された調整、組織への深い浸透、そして長期的な継続性の組み合わせが、ディズニー全体で有意義な成果をもたらした。グローバルSREは、クラウドネイティブプラットフォームから、アトラクションやクリエイティブ制作パイプラインを支えるサイバーフィジカルシステムに至るまで、幅広いドメインに自動化、可観測性、およびレジリエンスの実践を導入した。</p>
+<p>信頼性はもはや後回しにされるものではない。それは共有された責任であり、ディズニーが世界規模で魔法のような体験を提供することを可能にする中核的な能力である。</p>
+<p>ビジネスリーダーたちは一貫して<a data-primary="The Walt Disney Company, outcome-focused engagement model example" data-primary-sortas="Walt Disney" data-startref="wdc_outfocex" data-type="indexterm" id="id1531"></a><a data-primary="outcome-focused SRE engagement model" data-secondary="Walt Disney Company" data-startref="outfoc_wdc" data-type="indexterm" id="id1532"></a> グローバルSREを単なるサービスプロバイダーではなく、ビジネスを深く理解し、ビジネスと共に進化する信頼できるパートナーとして位置づけている。<sup><a data-type="noteref" href="ch07.html#id1533" id="id1533-marker" translate="no">13</a></sup></p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="How SRE Collaborates with Its Partners" data-type="sect1"><div class="sect1" id="ch07_how_sre_collaborates_with_its_partners">
+<h1>SREとパートナーとのコラボレーション方法</h1>
+<p>効果的なコラボレーション<a data-primary="collaboration" data-secondary="SRE engagement" data-type="indexterm" id="id1534"></a><a data-primary="SRE engagement models" data-secondary="collaboration" data-type="indexterm" id="id1535"></a>は、あらゆる SRE の取り組みの基盤である。これは、信頼、透明性、そして継続的な改善に基づいた、SRE と製品開発チーム間の強固なパートナーシップを育むために不可欠だ。SRE と開発チームは共に、製品の信頼性を高め、リスクを管理し、開発者の生産性を最大化するために尽力する。</p>
+<p>理想的には、SREはサービスのライフサイクル全体を通じて関与し、
+要件定義および設計フェーズから始まり、
+実装フェーズを通じて継続する。リリースフェーズは考慮すべき重要な段階である。
+これは従来、ボトルネックと見なされてきたが、
+必ずしもそうである必要はないからだ。</p>
+<section class="pagebreak-before less_space" data-pdf-bookmark="SRE and Product Management" data-type="sect2"><div class="sect2" id="ch07_sre_and_product_management">
+<h2>SREとプロダクトマネジメント</h2>
+<p>ほとんどの組織<a data-primary="product management, SRE engagement" data-type="indexterm" id="id1536"></a><a data-primary="collaboration" data-secondary="product management" data-type="indexterm" id="id1537"></a>は、何らかの形でプロダクトマネジメントを適用し、
+ソフトウェア製品ポートフォリオの戦略的方向性を定め、
+製品開発が適切な優先事項に焦点を当てるよう確保している。プロダクトマネジメントとの
+連携は、SREが逃してはならない機会である。</p>
+<p>従来、プロダクトマネージャーは機能要件、
+つまり製品がどのような機能を備え、何ができるかに
+焦点を当てることが多かった。彼らはユーザが最も望む機能を特定し、それらを基に
+説得力のある製品全体を構築しようと試みる。</p>
+<p>非機能要件は、しばしば二次的な役割にとどまったり、
+完全に見過ごされたりしている。SREは、可用性、応答時間、
+スループット、コスト効率性、データ整合性など、信頼性に関連する
+非機能要件の提唱者となることができる。その重要性を理解させることは、信頼性に関する取り組みが
+適切に優先され、機能要件と非機能要件の実現に向けた
+投資のバランスを取るのに役立つ。</p>
+<p>この中で最も重要な点は、非機能要件の
+ビジネス上の関連について共通の理解を築くことだ。 サービス停止やサービスの遅延が
+ビジネスに与える影響を、顧客離反率や損失額といった
+適切なメトリックを用いて定量化することで、
+その理解を深めることができる。次のステップは、
+要件を明確に定義することだ。SLO（<a data-type="xref" href="ch08.html#ch08">第8章参照</a>）は、多くの
+非機能要件を定量化する優れた手段である。理想的には、
+プロダクトマネージャーが、ユーザのニーズに関する
+深い専門知識を活用して、SLOの定義を主導できる。</p>
+<p>信頼性に関する懸念を長期的に
+意識し続けることの重要性は大きい。SREが最近のサービス停止や、全般的な動作の遅延といった
+その他の信頼性問題によるユーザへの影響を詳細に説明する、
+プロダクトマネジメントとの定期的な情報共有を推奨する。事後分析はこうした
+対話の貴重な材料となり得る――また、プロダクトマネジメントを
+対象読者として念頭に置いて事後分析を作成することは、SREがサービス停止の
+ビジネスへの影響に焦点を当てる助けとなる。</p>
+<p>最後に、プロダクトマネジメントとの連携は、SREが優先順位について
+微妙なニュアンスを捉えた視点を維持する上で役立つ。信頼性やインフラの
+信頼性への投資は、常に機能開発への投資とバランスを取らなければならない。プロダクトマネジメント、製品開発、そして
+SREの各部門間で、ビジネスの優先順位、ユーザのニーズ、技術的な制約についてより深い共通理解を持つことで、SREはより大きな戦略的価値を提供できるようになる。</p>
+</div></section>
+<section data-pdf-bookmark="Service Lifecycle Engagement" data-type="sect2"><div class="sect2" id="ch07_service_lifecycle_engagement">
+<h2>サービスライフサイクルにおける連携</h2>
+<p>SREチームは、共同エンジニアリングプロジェクトを通じて、サービスライフサイクル全体にわたり製品開発チームと<a data-primary="service lifecycle, SRE engagement" data-type="indexterm" id="srvlfc_sre"></a><a data-primary="collaboration" data-secondary="service lifecycle engagement" data-type="indexterm" id="cloab_srvlfeng"></a> でコラボレーションし、
+初期段階からサービスのリリース、
+さらにはその先まで、信頼性に関する専門知識を統合することができる。SREの取り組みと関与を、ビジネスの
+優先事項およびSREの使命と整合させることは極めて重要だ。重要な点として、SREは
+自らの専門知識が価値を著しく高める場合にのみ、プロジェクトに着手すべきである。</p>
+<p>SREの関与は、ソフトウェア
+開発ライフサイクルの早い段階、理想的には<a data-primary="SDLC (software development lifecycle)" data-secondary="SRE engagement" data-type="indexterm" id="id1538"></a>設計フェーズから開始された場合に最も効果的だ。コードがコミットされる前の
+早い段階で関与することで、SREは、事後的に実装しようとするとより困難またはコストがかかる可能性のある設計を
+提案できるようになる。SREは、多様な
+システム、インフラ、ツールに関する豊富な経験に加え、
+本番環境でのインシデントへの対応経験も持っているため、
+アーキテクチャや本番環境に関する独自の洞察を提供できる立場にある。 開発フェーズにおける
+関与、例えばアーキテクチャ設計の共同作成やレビュー
+などを行うことで、SREは早い
+段階から実装に影響を与えることができる。実装に参加することで、SREは
+リリース前にシステムへの理解と運用経験を深めることができ、これは
+継続的な関与において特に利点となる。</p>
+<p class="fix_tracking">SLO<a data-primary="SLOs (service level objectives)" data-secondary="SRE engagement" data-type="indexterm" id="id1539"></a>を早期に定義することは特に重要だ。遅延99.99%を10
+ms未満で達成することを目標とするサービスは、
+99%の遅延を250 ms未満に抑えることを目標とするサービスとは、根本的に異なる設計が必要となる。プロダクトマネージャー、開発者、SREは、
+すべての新機能の設計の早い段階でSLOを反復的に見直すべきであり、そうすることで、
+SLOを達成するための実装コストや運用コストを、
+その達成がユーザにもたらす価値と照らし合わせて判断できるようになる。</p>
+<p>取り組み全体を通じて、SREと製品開発チームの間で、
+個人レベルおよびリーダーシップレベルの両方において、定期的かつオープンな
+コミュニケーションチャネルを維持することは、
+コラボレーションを強化するために不可欠だ。これには多くの場合、週次同期会議が含まれ、
+そこでSREと開発者が最近のインシデント、運用業務、および
+今後の本番環境の変更について話し合う（サイドバー<a data-type="xref" href="ch06.html#ch06_production_meetings">「本番環境会議」</a>を参照）。これらの会議は、運用を改善し、
+チーム間の透明性と連携を高めることを目的としている。 チームレベルの
+ミーティングに加え、SREと開発者のリーダーは定期的に集まり、
+全体的な連携戦略を管理すべきだ。この緊密なコラボレーションにより、SREの
+業務が主に予防的なものとなることが保証される。</p>
+<p>GoogleのSREチームは、複数の製品開発
+チームやサービスと頻繁に連携している。連携がチームレベルでのみ行われ、
+個別の責任が割り当てられていない場合、明確な責任の所在が欠如した
+責任の拡散を招く恐れがある。つまり、全員が
+責任を負うということは、誰も責任を負わないということになる。しかし、個々の
+SREを製品開発チームに割り当てると、リクエストの量によって
+すぐにオーバーロード状態に陥ってしまう可能性がある。</p>
+<p>連携には、多くの場合、2種類の業務が含まれる：</p>
+<dl>
+<dt>リアクティブ</dt>
+<dd>
+<p>障害対応、チケット処理、設計レビュー、質問への対応</p>
+</dd>
+<dt>プロアクティブ</dt>
+<dd>
+<p>エンジニアリングプロジェクトへの取り組みと、今後の連携に向けたロードマップの策定</p>
+</dd>
+</dl>
+<p>リアクティブな業務においては、SREチームと製品
+開発チームの間で負荷のバランスを取ることが重要だ。プロアクティブな業務においては、サービスに対して説明責任を負うサービスTLが
+技術的なリーダーシップを発揮することが、
+SREにとって有益である。サービスTLの目標は、製品開発チームとの
+より緊密な関係を構築し、技術ロードマップについて
+コラボレーションを行い、連携の長期的な方向性を
+調整することにある。</p>
+<div data-type="tip"><h6>ヒント</h6>
+<p>SREのオンコール業務のみに焦点を絞ることは、
+アンチパターンである。オンコール<a data-primary="on-call requirement" data-type="indexterm" id="id1540"></a>は目的を達成するための手段であり、開発者や
+SREに、自身のサービスについてより深く学び、信頼性を高め運用
+作業を軽減するエンジニアリングプロジェクトのアイデアを
+生み出す機会を提供するものである。</p>
+</div>
+<p>不均衡を避けるためには、運用およびオンコールの責任を
+SREチームと製品開発チームの間で分担することが重要だ。これには、以下のような様々な形態がある：</p>
+<ul>
+<li>
+<p>SREチームと製品開発チームは、共通のオンコール当番制を採用している。</p>
+</li>
+<li>
+<p>SREが主なオンコール担当だが、追加のサポートが必要な場合は問題を製品開発
+チームにエスカレーションできるし、その逆も可能だ。</p>
+</li>
+<li>
+<p>SREはインフラ失敗のオンコール担当であり、開発者は
+アプリケーション失敗のオンコール担当だ。</p>
+</li>
+</ul>
+<p class="fix_tracking">ビジネスのニーズと合致しなくなったSREの取り組みは、
+SREが最優先事項に注力できるよう再評価すべきだ。
+プロダクト開発チームがプロジェクトから手を引いた際に、
+よくあるアンチパターンが生じる。SREは、そのサービスのオンコール担当となっていたため、
+残念ながら本番環境のメンテナンス責任を押し付けられ、
+しばしば「ページャーを抱え込む」と呼ばれる状況に陥ってしまうのだ。 このシナリオは問題である。
+なぜなら、SREチームは継続的なメンテナンスや運用業務を行うための人員体制が整っていないからだ。
+むしろ、優先度の低いサービスを
+製品開発チームに引き渡し、SREの焦点をより影響力の大きい
+取り組みに向け直した方が良い。SREの関与の移行には、製品開発チームへの
+運用引き継ぎの可能性も含め、明確なタイムラインを伴う、協力的かつ計画的な
+アプローチが必要となる。 これには、SREが
+製品開発チームに本番運用に慣れ親しんでもらうための
+追加トレーニングを提供することが含まれる場合がある。もちろん、<a data-primary="service lifecycle, SRE engagement" data-startref="srvlfc_sre" data-type="indexterm" id="id1541"></a><a data-primary="collaboration" data-secondary="service lifecycle engagement" data-startref="cloab_srvlfeng" data-type="indexterm" id="id1542"></a> の引き渡し後も、SREは
+その基盤となるサービスを維持し続ける。</p>
+</div></section>
+<section data-pdf-bookmark="Beyond Production Readiness Reviews" data-type="sect2"><div class="sect2" id="ch07_beyond_production_readiness_reviews">
+<h2>プロダクション・レディネス・レビューを超えて</h2>
+<p class="fix_tracking"><a data-type="xref" href="#ch07_the_evolution_of_google_sre_s_engagement_model">「Google SREのエンゲージメントモデルの進化」</a>で論じられたように、PRR（本番準備レビュー）やローンチレビューは、かつてGoogleにおけるSREのエンゲージメントの
+定番であった<a data-primary="SRE engagement models" data-secondary="production readiness reviews" data-tertiary="limitations and alternatives" data-type="indexterm" id="sit_prr_limalt"></a><a data-primary="PRRs (production readiness reviews)" data-secondary="limitations and alternatives" data-type="indexterm" id="prrs_limalt"></a><a data-primary="production readiness reviews (PRRs)" data-secondary="limitations and alternatives" data-type="indexterm" id="prodrevws_limalt"></a> 。これらのレビューは、SRE
+チームを主要な本番環境の変更に対する「ゲートキーパー」にしてしまうことで、開発者の開発速度を阻害する恐れがある。また、これらはSREから
+多大な時間的投資を要求し、その負担は機能数に比例して増加するため、
+サービスの拡大に伴い非線形にスケールするというSREの目標と
+矛盾する。 さらに、PRRは通常、リリース直前に
+行われるため、レビュー中に重大な変更点が発見された場合、その実装には多大なコストがかかり、リリースが遅れる可能性もある。</p>
+<p class="fix_tracking">多くのSREチームにとって、リリースごとに
+レビューを行えば、すべての時間をレビューに費やすことになってしまう！近年、SREチームはPRRや正式なリリース
+レビューから、よりコラボレーションと拡張性を備えたメソッドへと移行している。これは、
+デフォルトでベストプラクティスを提供する「オピニオン型」の本番環境プラットフォームへの
+投資を増やすこと（<a data-type="xref" href="ch18.html#ch18_platform_engineering">「プラットフォームエンジニアリング」</a>を参照）、および
+製品開発チームにより多くの責任を委譲することで
+実現された。 例えば、
+SREの取り組みにより、ロールアウトの安全性が大幅に向上した。これらの
+取り組みには、ロールアウトの自動化と標準化、リグレッションを検出するための
+水平モニタリングの実装、そしてリグレッションが検出された際に変更を自動的にロールバックする包括的な
+変更監視システムの実装が含まれる。この
+リリースプロセスとツールの標準化により、ほとんどのリリースにおいて、SREに求められる
+定型作業や労力が削減された。 現在、SREチームは
+最も複雑またはリスクの高いリリースに注力できる一方、それ以外のリリースについては
+軽量なレビューを行うか、理想的には製品開発
+チームがより大きな責任を担い、自ら本番環境への
+リリースレビューを実施できるように支援できる。SREが支援するプラットフォーム
+やフレームワークによってベストプラクティスの体系化を可能にするこの構造的なアプローチにより、サービスが
+設計段階から本番環境対応であることが保証される。</p>
+<p>ほとんどの製品開発チームは、ある程度の
+SREの関与から価値を得ることができるが、SREの対応能力には限りがあるため、すべての製品開発チームに対して密接な
+関与を提供することはしばしば現実的ではない。
+したがって、SREは正式な
+関与の範囲を超えて影響力を拡大し、より広範なチームやサービスに利点をもたらすことが有用である。これを
+達成するためのメソッドには以下が含まれる：</p>
+<dl>
+<dt>SREの実運用における専門知識を活かした指導</dt>
+<dd>
+<p>SREは、すべての製品開発チームに対して
+コンサルティングやオフィスアワーを提供することで、設計や実装に関する臨時の指導を行うことができる。リリース
+時期が近づくと、軽量なリリースレビュープロセスを実施することで、
+SREの労力を過度に費やすことなく、リリースが安全であることを妥当性確認できる。これらの
+アプローチは、正式なSRE契約ほど大きな影響力はないものの、
+SREの負担を大幅に軽減しつつ、開発者に貴重な
+支援を提供できる。</p>
+</dd>
+<dt>生産に関するノウハウを共有する</dt>
+<dd>
+<p>SREが本番環境の「人間による抽象化レイヤー」となるのではなく、SREチームは製品開発チームに対し、
+自チームのサービスの本番環境に関する側面を理解し、
+より大きな責任を持つようトレーニングすることができる。本番環境は
+絶えず進化し、ベストプラクティスは成熟し、新規採用者が
+開発組織に加わるため、この知識の共有は継続的に行わなければならない。SREは教育セッションを主催したり、
+ケーススタディを提供したりして、製品開発チームのスキル向上を図ることができる。 その結果、
+開発者は本番環境に対する理解を深め、SREからの
+直接的なサポートを必要とする頻度が減る。</p>
+</dd>
+<dt>運用に関する専門知識の必要性を低減する</dt>
+<dd>
+<p>最終的な目標は、SREが、本番環境に関する
+質問やリリースレビューといった影響の小さい活動について、
+製品開発チームがSREのサポートを求める必要性を最小限に抑えることだ。SREの知識を
+本番環境ガイドに文書化することは良い出発点だが、
+文書化だけでは、広範な採用に必要な実践的な実施や
+実践的なガイダンスが欠けているため、多くの場合不十分である。 本番環境の
+簡素化を推進し、標準的なフレームワークやツールに統一し、
+自動化を通じてポリシーを徹底し、ベスト
+プラクティスの採用を拡大することは、サービスの
+本番環境における基本的な健全性を向上させるための拡張性の高いアプローチであり、それによってSREの
+関与の必要性を低減できる。</p>
+</dd>
+</dl>
+<p>リスクを先制的に
+特定・是正するためのプラットフォームや信頼性インフラへの投資は、従来のSREの
+業務を自動化し、システムをデフォルトでより安全なものにする（<a data-type="xref" href="ch18.html#ch18">第18章</a>参照）。 標準的なフレームワークやツールを使用する
+製品開発チームは、より
+自立しており、SREによる直接的な関与をあまり必要としない。これらは、
+SREの原則、プラクティスが組織全体の文化やベストプラクティスの一部となる統合的なアプローチに向けた
+重要なステップである。その結果、
+SREは、<a data-primary="SRE engagement models" data-secondary="production readiness reviews" data-startref="sit_prr_limalt" data-tertiary="limitations and alternatives" data-type="indexterm" id="id1543"></a><a data-primary="PRRs (production readiness reviews)" data-secondary="limitations and alternatives" data-startref="prrs_limalt" data-type="indexterm" id="id1544"></a><a data-primary="production readiness reviews (PRRs)" data-secondary="limitations and alternatives" data-startref="prodrevws_limalt" data-type="indexterm" id="id1545"></a> のビジネス優先事項とより密接に連携した、
+影響力があり成果重視の取り組みに、より多くのリソースを割くことができる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Conclusion" data-type="sect1"><div class="sect1" id="ch07_conclusion">
+<h1>結論</h1>
+<p>SREの関与は、SRE業務の礎となる。SREの関与
+モデルは、SREがどのような業務を担い、最も密接なパートナーと
+どのようにコラボレーションを行うかを定義する。成功した関与モデルは、以下の点に役立つ：</p>
+<ul>
+<li>
+<p>優先順位、リスク、トレードオフに関する共通認識を構築する。</p>
+</li>
+<li>
+<p>コミュニケーションとコラボレーションを改善する。</p>
+</li>
+<li>
+<p>SREはビジネスにおける自身の役割を理解する。</p>
+</li>
+<li>
+<p>パートナーは、SREとどのように連携すべきかを理解する。</p>
+</li>
+</ul>
+<p>エンゲージメントモデルの実装のための第一歩は、
+SREチームの範囲を定義することだ。そのアプローチは、あらゆる業務を網羅する
+「キッチンシンク型」チームから、特定の
+アプリケーションやインフラを担当する高度に特殊化されたチームまで多岐にわたる。より成熟したSRE組織では、
+しばしば複数の範囲を組み合わせたアプローチを採用している。</p>
+<p>SREの機能が成熟するにつれ、関与のあり方は事後対応型から
+事前対応型へと移行し、その幅と深さが増し、
+提供するビジネス価値も戦術的なものから戦略的なものへと高まっていく。</p>
+<p class="pagebreak-before less_space">Googleでは、SREのビジネスへの影響を最大化する方法を学ぶにつれ、
+厳格なPRRベースのエンゲージメントモデルから、より柔軟で
+ビジネス成果志向のエンゲージメントを支援するモデルへと移行した。SREは、
+サービスライフサイクルのより早い段階から関与し始め、設計段階で
+本番環境のリスクに先制的に対処するようになった。SREの道のりは組織ごとに
+異なるが、ここで紹介した重要な原則は、成功するSRE機能を構築する上で役立つはずだ。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id1466"><sup><a href="ch07.html#id1466-marker">1</a></sup> ITオペレーターとは、サービスの運用を担当するエンジニアであるが、通常、これらのサービスの設計、実装、変更は行わない。ほとんどの企業において、今後も存在し続けるだろう。</p><p data-type="footnote" id="id1479"><sup><a href="ch07.html#id1479-marker">2</a></sup> Google Cloud のお客様を対象としたアンケートや顧客エンゲージメントから得られた数百件のデータ点に基づく。</p><p data-type="footnote" id="id1484"><sup><a href="ch07.html#id1484-marker">3</a></sup> ここでいう「購入者」とは、どの製品を使用するかを決定する人物を指す。製品自体は無料の場合もある。</p><p data-type="footnote" id="id1485"><sup><a href="ch07.html#id1485-marker">4</a></sup> 社内インフラを提供するSREチームは、さまざまな組織的要因に応じて、コンシューマ向けとエンタープライズ向けの関与の特徴の両方をバランスよく兼ね備えていることが多い。</p><p data-type="footnote" id="id1500"><sup><a href="ch07.html#id1500-marker">5</a></sup> PRRについては、『<a href="https://sre.google/sre-book/evolving-sre-engagement-model"> <em>The Site Reliability Workbook</em></a>』<a href="https://sre.google/sre-book/evolving-sre-engagement-model">の第32章で</a>より詳しく解説されている。</p><p data-type="footnote" id="id1518"><sup><a href="ch07.html#id1518-marker">6</a></sup> 新しいSREエンゲージメントモデルは2025年に正式に導入されたが、Persistent Disk SREはそれより前の2024年に試験運用されていた。</p><p data-type="footnote" id="id1519"><sup><a href="ch07.html#id1519-marker">7</a></sup> 目標と主要成果（OKR）の詳細については、ジョン・ドア著『<em>Measure What Matters: How Google, Bono, and the Gates Foundation Rock the World with OKRs</em>』（Portfolio、2018年）を参照のこと。</p><p data-type="footnote" id="id1526"><sup><a href="ch07.html#id1526-marker">8</a></sup> アッシュ・パテル、<a href="https://oreil.ly/OZbuq">「ディズニーにおけるサイト・信頼性・エンジニアリングの実践」</a>、<em>SREpath</em>、2023年4月5日。</p><p data-type="footnote" id="id1527"><sup><a href="ch07.html#id1527-marker">9</a></sup> シャロン・A・アルバレス、<a href="https://oreil.ly/gt109">「ディズニーのSRE『近接 powered engineering』文化：DOES 2022におけるジェイソン・コックス」</a>、<em>InfoQ</em>、2022年10月24日。</p><p data-type="footnote" id="id1528"><sup><a href="ch07.html#id1528-marker">10</a></sup> ディズニーのジェイソン・コックス、<a href="https://oreil.ly/UwNIN">「Disney DevOps: Digital Magicの作成」</a>、YouTube、2021年。</p><p data-type="footnote" id="id1529"><sup><a href="ch07.html#id1529-marker">11</a></sup> ジェイソン・コックス、ブライアン・スコット、アレクシ・ヴァランコ、<a href="https://oreil.ly/ppf3M">「ディズニー・グローバルSRE—デジタル・マジックの作成」</a>、2022年3月15日。</p><p data-type="footnote" id="id1530"><sup><a href="ch07.html#id1530-marker">12</a></sup> ジェイソン・コックス<a href="https://oreil.ly/1L1BN">「Disney Global SRE—デジタル音楽の作成」</a>、YouTube、2024年；ジェイソン・コックス、アレクシ・ヴァランコ、ブライアン・スコット「<a href="https://oreil.ly/XHEi5">Disney Global SRE: デジタル音楽の作成」</a>、<em>DevOps Enterprise Summit Europe</em>、YouTube、2022年を参照。</p><p data-type="footnote" id="id1533"><sup><a href="ch07.html#id1533-marker">13</a></sup> ジェイソン・コックス、エイミー・マケイン、<a href="https://oreil.ly/ewiqf">「ディズニー・グローバルSRE—シェアードサービスの魔法を実現する」</a>、ラスベガス 2023年。</p></div></div></section></body></html>

@@ -1,0 +1,43 @@
+[appendix]
+[[appb]]
+== SRE Team Charter Template
+
+[[appn_organizational_structures_appendix_x_team_name_charter]]
+=== <Team Name> Charter
+
+Status: <Draft | In Review | Approved | Obsolete> +
+Last updated: <date> +
+Author(s): <author email address(es)> +
+Reviewer(s): <relevant stakeholders> +
+Approver: <senior SRE exec>
+
+[[appn_organizational_structures_appendix_x_mission]]
+==== Mission
+
+A nonconfidential ((("SRE teams", "charter template")))((("charter template", "SRE teams")))one-liner that everyone on the team and stakeholders agree
+describes the team’s role in
+the context of the broader organization.
+
+[[appn_organizational_structures_appendix_x_scope]]
+==== Scope
+
+Describe the technology environment, customers, and team offerings
+(engagement model, 
+special expertise, etc.), as well as elements that are specifically out of scope.
+
+[[appn_organizational_structures_appendix_x_services]]
+==== Services
+
+Describe the (group of) services the team supports to further clarify
+its scope.
+
+[[appn_organizational_structures_appendix_x_success]]
+==== Success
+
+Based on the intended scope, describe what success would look like. This should illustrate how the team achieves and maintains its goals over time.
+
+[[appn_organizational_structures_appendix_x_values]]
+==== Values
+
+Describe the culture of the team and how this helps it and its
+partners be successful, sustainable, and healthy.

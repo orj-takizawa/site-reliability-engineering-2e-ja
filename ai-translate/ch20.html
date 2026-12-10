@@ -1,0 +1,1425 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>SREがAIをどのように支えるか</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Chapter 20. How SRE Supports AI" data-type="chapter" epub:type="chapter"><div class="chapter" id="ch20">
+<h1><span class="label">第20章 </span>SREがAIを<span class="label">どのように </span>支えるか</h1><div data-type="note"><p>この作品はAIを使って翻訳されている。ご意見、ご感想をお待ちしている：<a href="mailto:translation-feedback@oreilly.com">translation-feedback@oreilly.com</a></p></div>
+<p class="byline">著者：ダン・デニソン、アイザック・アルバラン・ムニョス、ジョン・ルニー、リタ・ルー<br/>
+<span class="keep-together">ガレット・ホルタウスとの</span>共著</p>
+<p>本書において、AIとサイト・リライアビリティ・エンジニアリング（SRE）の交点について論じる章は、
+この章を含めて2つある。ここでは、SREという分野の
+さまざまな側面をAIサービスの運用に
+応用することに焦点を当てる。<a data-type="xref" href="ch21.html#ch21">第21章では</a>、
+SREという分野へのAIの応用に焦点を当てる。</p>
+<p>人工知能（<a data-primary="AI (artificial intelligence)" data-type="indexterm" id="id2724"></a>）とは、人間のような推論や問題解決が可能な機械の作成に専念する包括的な分野であり、
+単純なエキスパートシステムから、大規模言語モデル（LLM）を
+推論エンジンとして使用する自律型エージェントに至るまで、あらゆるものを
+網羅している。一方、機械学習（<a data-primary="ML (machine learning)" data-type="indexterm" id="id2725"></a><a data-primary="machine learning" data-see="ML" data-type="indexterm" id="id2726"></a> 、ML）は、
+明示的なプログラミングなしにデータパターンから学習することを
+可能にするAIの特定のサブセットであり、画像認識や
+不正検知などのタスクを支えているが、この2つの分野はしばしば
+重なり合っている。 これは、<a data-primary="LLMs (large language models)" data-type="indexterm" id="id2727"></a><a data-primary="large language models (LLMs)" data-type="indexterm" id="id2728"></a> のようなLLMs技術において最も顕著だ。これらはディープラーニング（MLのテクニックの一つ）を用いて、
+人間のような言語を理解・生成するという高度なAI機能を実現しており、
+データ駆動型の
+学習と、より広義の知的振る舞いとの境界線を事実上曖昧にしている。</p>
+<p class="fix_tracking">人工知能や機械学習（ML）の
+アプリケーションが広く普及したことで、<a data-primary="ML (machine learning)" data-secondary="early support" data-type="indexterm" id="ml_sre_erlsup"></a><a data-primary="AI (artificial intelligence)" data-secondary="early support" data-type="indexterm" id="ai_sre_erlsup"></a>（SRE）の分野もその影響を免れてはいない。実際、
+MLアプリケーションをサポートする最初のGoogle SREチームは、
+2009年に「<a data-primary="Smart Ad Selection System" data-type="indexterm" id="id2729"></a>Smart Ad Selection
+System」をサポートするために設立された。<sup><a data-type="noteref" href="ch20.html#id2730" id="id2730-marker" translate="no">1</a></sup> これは、ログデータを用いてトレーニングを行い、Google検索広告のオークションに
+最新の予測クリック率データを提供するために、その5年前に作成されたものだった。
+その最初のSREチームの結成以来、AIおよび
+MLシステムを支援するために開発されたアプリケーション、
+ユースケース、システム、そして設立されたSREチームの数は急速に拡大してきた。</p>
+<p>現在、GoogleのSREは、AIおよびあらゆる種類の基盤となるMLシステムの両方を、
+異なる関与モデルでサポートしている。一部のインフラチームは
+特定の分野を特殊化しており、LLMの
+サービングやエージェントスタック、実験インフラ、ストレージに重点を置いている。他の
+チームは本質的にコンシューマ向けであり、さらに別のチームは
+エンタープライズ向けである。</p>
+<p>主に研究者のワークフローのサポートに注力するチームは、
+ハイブリッドなSRE関与モデルを採用している。これは、
+エンタープライズ分野が重視する長期的なパートナーシップと整合させつつ、ビジネスが求める高い<a data-primary="ML (machine learning)" data-secondary="early support" data-startref="ml_sre_erlsup" data-type="indexterm" id="id2731"></a><a data-primary="AI (artificial intelligence)" data-secondary="early support" data-startref="ai_sre_erlsup" data-type="indexterm" id="id2732"></a>の速度を維持するために、コンシューマ向けの「まず問題を緩和し、
+その後にコミュニケーションを図る」という視点を採り入れている。</p>
+<section data-pdf-bookmark="Core ML Concepts" data-type="sect1"><div class="sect1" id="ch20_core_ml_concepts">
+<h1>MLの核心概念</h1>
+<p>AIを実現するためのアーキテクチャや動作の仕組みについて掘り下げる前に、<a data-primary="ML (machine learning)" data-secondary="terminology" data-type="indexterm" id="ml_term"></a> いくつかの定義から始めよう。これにより、スタックを探求する際に明確な基準点が得られる。本章では、ML特有の以下の主要な概念について解説する：</p>
+<dl>
+<dt>トレーニング（モデル作成）</dt>
+<dd>
+<p>膨大な量の
+前処理済みデータをアルゴリズムに投入する、計算負荷<a data-primary="training" data-secondary="model creation" data-type="indexterm" id="id2733"></a>の高いプロセス。このフェーズにおいて、システムは
+パターンを学習し、意図されたタスクを正確に実行できるようになるまで
+内部パラメータ（重みとバイアス）を調整する。モデルが
+時間の経過とともに劣化することを防ぐため、このプロセスはしばしば
+自動化された反復的な本番パイプラインへと変換され、これは
+継続的トレーニング（<a data-primary="continuous training" data-type="indexterm" id="id2734"></a> ：CT）と呼ばれることが多い。</p>
+</dd>
+<dt>推論（モデルの運用）</dt>
+<dd>
+<p>学習済みの<a data-primary="inference, model serving" data-type="indexterm" id="id2735"></a>モデルが、
+これまで見たことのない新しい入力データを受け取り、予測、
+分類、または生成レスポンスを行うことができる環境にデプロイされる段階だ。</p>
+</dd>
+<dt>モデルの品質とパフォーマンス</dt>
+<dd>
+<p><a data-primary="models" data-secondary="quality" data-type="indexterm" id="id2736"></a><a data-primary="models" data-secondary="performance" data-type="indexterm" id="id2737"></a>モデルが意図されたタスクを実行する上での
+有効性と信頼性を測る指標である。これには、予測精度、正準度、
+再現率に加え、公平性や安全性の制約への準拠も含まれる。</p>
+</dd>
+<dt>オンライン機械学習</dt>
+<dd>
+<p><a data-primary="online machine learning" data-type="indexterm" id="id2738"></a>システムが、リアルタイムのデータストリームを用いてモデルを継続的に更新し、
+変化するパターンに
+ほぼリアルタイムで適応できるパラダイムである。これは、多くのLLMsのように、静的なデータセット上で
+オフラインで学習させた後に展開されるモデルとは対照的である。</p>
+</dd>
+</dl>
+<dl class="pagebreak-before less_space">
+<dt>トークンとコンテキストウィンドウ</dt>
+<dd>
+<p>生成AIにおいて、トークン<a data-primary="tokens" data-type="indexterm" id="id2739"></a><a data-primary="context windows" data-type="indexterm" id="id2740"></a>は、モデルによって処理される
+データの基本単位である。多くの場合、テキスト（単語やサブワードなど）を表すが、
+マルチモーダルモデルでは、トークンは画像、音声、または動画の
+離散的な要素を表すこともある。 コンテキストウィンドウとは、モデルが単一のリクエストで
+処理できるトークンの最大数である。このウィンドウは複合的なもので、
+通常、システムプロンプト（モデルの振る舞いを規定する序文および設定）、
+ユーザの現在の入力、そして
+進行中のセッションにおける過去の<a data-primary="ML (machine learning)" data-secondary="terminology" data-startref="ml_term" data-type="indexterm" id="id2741"></a> 入力と生成された出力の
+蓄積された履歴が含まれる。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Delivering AI and ML Systems" data-type="sect1"><div class="sect1" id="ch20_delivering_ai_and_ml_systems">
+<h1>AIおよびMLシステムの提供</h1>
+<p>AIシステムは、<a data-primary="AI systems" data-secondary="architecture" data-type="indexterm" id="aisys_arch"></a><a data-primary="ML system architecture" data-type="indexterm" id="mlsysarch"></a><a data-primary="architecture, AI and ML systems" data-type="indexterm" id="archi_aiml"></a>従来のシステムと同様に、階層構造をとっている。
+参照となるアーキテクチャの一例では、まずGPUや、
+TPUやTrainiumなどのアクセラレータといった専用ハードウェアから始まり、
+高性能なネットワークとストレージによって支えられている。 その上に位置するクラスタ
+管理層（Kubernetesや、その他のプロプライエタリなクラスタおよびジョブ
+管理システムなど）が、これらのリソースをオーケストレーションし、トポロジー認識やギャングスケジューリングといった複雑な
+スケジューリング要件を処理する。これらは、大規模なトレーニングや推論において不可欠な
+要素である。<sup><a data-type="noteref" href="ch20.html#id2742" id="id2742-marker" translate="no">2</a></sup> MLフレームワーク
+およびシステム層は、分散数学演算を管理し、
+選択したフレームワーク（例：PyTorchとカスタムカーネル）にかかわらず、コンパイルによって学習タスクに適したアーキテクチャ固有のコードと
+ジョブレイアウトが生成されることを保証する。<sup><a data-type="noteref" href="ch20.html#id2743" id="id2743-marker" translate="no">3</a></sup>
+例として、Google Cloudでは、
+JAX<sup><a data-type="noteref" href="ch20.html#id2744" id="id2744-marker" translate="no">4</a></sup> またはPyTorchのいずれでも、
+<a href="https://oreil.ly/JqivA">Accelerated Linear Algebra（XLA）</a>にコンパイルして
+<a href="https://oreil.ly/lTyP2">Pathways</a>にデプロイできる。</p>
+<p><a data-type="xref" href="#ch20_fig01">図20-1に</a>示すような垂直統合型プラットフォームを採用することで
+—社内で開発されたものであれ、高度な
+クラウドサービスを通じてアクセスするものであれ—組織は、AIワークロード全体において
+より高い水準の信頼性と効率性を実現できる。ハードウェア、ライブラリ、コンパイラを統合したプラットフォームを
+活用することで、チームは
+特注でスケーラビリティに欠ける解決策から脱却し、高価な
+アクセラレータ向けの高度なリソース管理を実装した一元化された
+サービスの利点を受けることができる。 このプラットフォームベースの
+アプローチは、モデルのトレーニングとサービングのための既製の構成要素を提供し、
+インフラの改善がすべてのユーザーに利点をもたらし、
+製品チームが基盤となるシステムではなく
+コアロジックに集中できるようにする「フライホイール効果」を作成する。最終的に、
+最初から信頼性が組み込まれた統合AIスタックを選択することで、
+環境が可観測性、スケーラビリティ、そして高速な
+要件を満たすのに十分なレジリエンスを備えていることが保証される。</p>
+<figure><div class="figure" id="ch20_fig01">
+<img alt="Diagram of an ML system architecture stack showing layers from hardware to applications, illustrating integrated components for scalable AI workloads." src="assets/sre2_2001.png"/>
+<h6><span class="label">図20-1. </span>GoogleにおけるMLシステムアーキテクチャの<span class="label">層 </span></h6>
+</div></figure>
+<p>スタックの上層にある共有モデル推論層では、学習済みの
+モデルが入力に基づいて予測を行うが、ここでは大規模な
+モデルサービングを可能にする共通のプリミティブセットが提供される。データ管理
+システム層は、トレーニングデータとモデル自体の両方について、
+リネージ管理とポリシーの適用を処理する。推奨されているものの、この層は必ずしも本来あるべきほど広く実装されているわけではない。 最後に、エージェントおよびアプリケーション層はモデルの
+出力を消費する。その範囲は、直接的なAPI呼び出しから、計画やツールの
+使用のためにエージェンシーフレームワークを活用する洗練度の高い多段階の
+エージェントシステムに至るまで多岐にわたる。</p>
+<p>SREの観点から言えば、信頼性の高いAIシステムアーキテクチャは
+以下の
+<span class="keep-together">原則</span>に依存している：</p>
+<ul>
+<li>
+<p>コントロールプレーンとデータプレーンの明確な分離</p>
+</li>
+<li>
+<p>需要の高いアクセラレータのための堅牢なリソース管理</p>
+</li>
+<li>
+<p>優れた可観測性</p>
+</li>
+<li>
+<p>シームレスなAI成果物管理ライフサイクル（バージョン管理、デプロイ、
+ロールバック）</p>
+</li>
+</ul>
+<p>推論（さらにはトレーニング）の需要は大きく変動するため、
+拡張性と弾力性が極めて重要だ。AI推論の負荷は、
+堅牢なオートスケーリングと負荷分散の設計によって
+多大な利点を得る。
+信頼性、パフォーマンス、および問題の迅速な診断を確保するためには、
+スタックはデータフローの信頼性や障害<a data-primary="AI systems" data-secondary="architecture" data-startref="aisys_arch" data-type="indexterm" id="id2745"></a><a data-primary="ML system architecture" data-startref="mlsysarch" data-type="indexterm" id="id2746"></a><a data-primary="architecture, AI and ML systems" data-startref="archi_aiml" data-type="indexterm" id="id2747"></a> ドメインの分離といった
+従来の要件も満たさなければならない。</p>
+<section data-pdf-bookmark="Applications and Agents" data-type="sect2"><div class="sect2" id="ch20_application_and_agents">
+<h2>アプリケーションとエージェント</h2>
+<p>階層構造の最上位に位置する「<a data-primary="AI systems" data-secondary="applications" data-type="indexterm" id="id2748"></a><a data-primary="applications" data-secondary="AI systems" data-type="indexterm" id="id2749"></a><a data-primary="AI agents" data-type="indexterm" id="id2750"></a> 」として、アプリケーションおよびエージェント
+システムは、AI–MLコンティニュアムのAI側に近い位置づけにある。
+アプリケーション自体は、フロントエンド、ユーザー状態、標準的なビジネスロジックを備えた、SREが提供する他のシステムと何ら変わらない。違いはバックエンドにあり、そこにはエージェントや
+モデルサービングインフラが組み込まれており、インテリジェントな機能を実装している。</p>
+<p>AIエージェントとは、モデルの推論能力を活用して、APIの呼び出しや
+データベースへのクエリといったタスクを自律的に計画・実行し、高レベルの目標を達成するソフトウェアエンティティである。 アプリケーションには、
+モデルや他のアプリケーションバックエンドと連携して
+意図した結果を実行する、専用のエージェントが搭載されているのが一般的だ。
+例えば、自動運転車には、ユーザーが指定した目的地まで走行するために、
+ステアリング、加速、ブレーキシステムに対応するエージェントやエージェントのような構成要素が
+搭載される。再利用可能なエージェントプラットフォームの構成要素
+や機能はすでに存在しており、AI技術を活用できる
+アプリケーションを迅速に開発するために不可欠だ。 本稿執筆時点では、
+AIの最近の進歩には、メモリ管理、エージェント間の
+コミュニケーション、サンドボックス化などが含まれており、これらの分野は進化し続けている。</p>
+<p>エージェントには製品に合わせて特殊化されたコードが含まれるため、Googleでは、アプリケーション内のAIユースケース専用に専門チームを立ち上げるのではなく、既存のSREチームと連携し、その製品範囲内で新しいAIアプリケーションをサポートする方が有効であることが判明している。これは、必要なアプリケーション固有のエージェントについても同様であり、
+それらを稼働させ続けるために必要な専門知識は、
+その対象分野に特有のものだからだ。</p>
+</div></section>
+<section data-pdf-bookmark="Model Serving" data-type="sect2"><div class="sect2" id="ch20_model_serving">
+<h2>モデルサービング</h2>
+<p>推論を行い、呼び出し元のアプリケーションやエージェントに回答を提供するには、
+一連の制約に基づいてクエリをインテリジェントにルーティングできる、
+モデルサービングの<a data-primary="AI systems" data-secondary="model serving stack" data-type="indexterm" id="id2751"></a><a data-primary="model serving stacks" data-type="indexterm" id="id2752"></a>スタックが必要だ。例えば、多くのモデルサービングスタックは、
+異なる構成（コンテキストウィンドウサイズなど）を持つ複数のサイズやファミリーの
+モデルを処理している。このルーティング
+層は、信頼性を高める手段としても機能する。 プライマリモデルで
+処理能力の不足や遅延の急上昇が発生した場合、インフラは
+より小型でリソース消費の少ない代替モデルにシームレスに切り替えることができ、レスポンス品質のわずかな低下を意図的に許容することで、システムの可用性を維持する。同様に、このルーティング機能は
+ライブA/Bテストを容易にし、SREがユーザ体験を損なうことなく、慎重にトラフィックを
+新しいモデル重みへと移行することを可能にする。</p>
+<p>AI推論における極めて
+変動の激しい計算コストや遅延に加え、こうした多様なルーティング制約を管理するには、
+多層的なフロントエンドインフラが必要となる。この層では、特殊な
+分散型ロードバランサを採用し、頻繁に
+ストリーミング接続を管理し、<sup><a data-type="noteref" href="ch20.html#id2753" id="id2753-marker" translate="no">5</a></sup> 生成されたトークンをリアルタイムで返却し、
+応答性の高いユーザー体験を維持する。この
+環境の複雑さゆえに、モデル提供インフラは通常、1つ
+または複数の専門SREチームによって管理される。アプリケーションの種類は多岐にわたるが、
+Googleは、統一されたモデル提供システムが、小規模な不正検知や
+クリック率モデルから最大規模のLLMsに至るまで、<a data-primary="AI systems" data-secondary="model serving stack" data-startref="aisys_modsrvstk" data-type="indexterm" id="id2754"></a>ほとんどのユースケースで
+有効であることを確認している。<sup><a data-type="noteref" href="ch20.html#id2755" id="id2755-marker" translate="no">6</a></sup></p>
+</div></section>
+<section data-pdf-bookmark="Model Creation" data-type="sect2"><div class="sect2" id="ch20_model_creation">
+<h2>モデルの作成</h2>
+<p>本番環境での<a data-primary="models" data-secondary="stages of creation" data-type="indexterm" id="mod_stgcreat"></a><a data-primary="ML models" data-secondary="stages of creation" data-type="indexterm" id="mlmod_stgcreat"></a>高品質なモデルの提供には、いくつかの重要な段階がある。<sup><a data-type="noteref" href="ch20.html#id2756" id="id2756-marker" translate="no">7</a></sup> まず、
+高品質な入力データの基盤を確立する必要がある。堅牢な
+データ処理パイプラインは、生データのストリームを取り込み、
+不正確な情報、重複、外れ値を修正し、モデルが利用できるようデータを整形する。これは、オンラインおよびバッチ
+学習システムの双方にとって不可欠である。MLモデルは基本的にその
+トレーニングセットによって定義されるため、データはシステムのコアロジックに組み込まれる。
+したがって、異常値、バイアス、あるいは
+古い情報を混入させるようなパイプラインの失敗は、性能の低下を招き、その結果、ユーザ体験の悪化、信頼性はあるが誤った出力、あるいは下流のエージェントワークフローにおける連鎖的な
+ロジック障害につながる可能性がある。</p>
+<p>次に、モデル<a data-primary="models" data-secondary="training" data-type="indexterm" id="mod_trn"></a><a data-primary="training" data-secondary="models" data-type="indexterm" id="trn_mod"></a>は、この準備されたデータを用いてトレーニングされる。トレーニング
+プロセスは、新しいデータを継続的に取り込むオンライン機械
+学習モデル向けの完全自動化されたパイプラインから、エンジニアによる対話型で
+実験主導型のモデルトレーニングまで多岐にわたる。最後に、新たに
+トレーニングされたモデルは厳格に評価されなければならない。この検証では、
+予測の品質や性能だけでなく、<a href="https://oreil.ly/N7n6S">公平性</a>、<a href="https://oreil.ly/OF43d">安全性</a>、リソース効率といった
+その他の重要な属性も評価される。</p>
+<p>モデルのトレーニングは、モデルのサービングに比べてはるかに標準化が進んでいない。その理由の一つは、
+タスクの構造がはるかに複雑であること、もう一つは、
+研究者が絶えずさまざまな
+アプローチを試行していることにある。とはいえ、製品によって、
+モデルのトレーニングに用いるフレームワークやインフラの種類は異なる傾向にある。 SREが本格的に
+関与するきっかけとなるのは、通常、モデルが
+研究者の実験用サンドボックスから、自動化された定期的な
+本番パイプライン――前述の継続的トレーニング――に移行する時だ。GoogleのAds部門のように、
+データ取り込みやモデル
+トレーニングに一般的に使用される自動化システムが存在する場合、SREはエンドツーエンドの
+システムのSLOを
+守ることができる（<a data-type="xref" data-xrefstyle="select:nopage" href="#ch20_service_level_objectives_in_ai_systems">「AIシステムにおけるサービスレベル目標」</a>を参照）。 こうした成熟したパイプラインでは、指定された時間枠内に新しいモデルを
+生成できない失敗は、本番環境の停止として扱われる。しかし、
+初期の研究段階や手動によるモデルトレーニングの場合、SREは
+通常、より限定的な<a data-primary="models" data-secondary="stages of creation" data-startref="mod_stgcreat" data-type="indexterm" id="id2757"></a><a data-primary="ML models" data-secondary="stages of creation" data-startref="mlmod_stgcreat" data-type="indexterm" id="id2758"></a><a data-primary="models" data-secondary="training" data-startref="mod_trn" data-type="indexterm" id="id2759"></a><a data-primary="training" data-secondary="models" data-startref="trn_mod" data-type="indexterm" id="id2760"></a> な助言的役割を担い、多数の
+製品にわたって作業をより効率的かつ費用対効果の高いものにするための
+戦略的な取り組みを推進する。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="How SRE Supports AI Workloads" data-type="sect1"><div class="sect1" id="ch20_how_sre_supports_ai_workloads">
+<h1>SREがAIワークロードをどのようにサポートするか</h1>
+<p>SREの<a data-primary="AI (artificial intelligence)" data-secondary="SRE support for AI workloads" data-type="indexterm" id="id2761"></a><a data-primary="AI systems" data-secondary="SRE support" data-type="indexterm" id="id2762"></a> な中核的使命は変わらないものの、AIワークロードは
+従来のソフトウェアシステムに比べて特有の複雑さをもたらす。
+モデルやインフラの絶え間ない反復を特徴とする
+AI開発の急速な進展は、スピードと
+安定性の間の微妙なバランスを要求する。さらに、AIの非決定論的な性質により、
+出力品質
+そのものが信頼性の主要な指標となる。<sup><a data-type="noteref" href="ch20.html#id2763" id="id2763-marker" translate="no">8</a></sup> このセクションでは、
+確率論的な環境におけるSLOの定義から、
+アクセラレータハードウェアの極端な容量制約の管理に至るまで、
+MLライフサイクル全体にわたってこれらの課題に対処するために、
+SREの原則がどのように適応されるかを考察する。</p>
+<section data-pdf-bookmark="Service Level Objectives in AI Systems" data-type="sect2"><div class="sect2" id="ch20_service_level_objectives_in_ai_systems">
+<h2>AIシステムにおけるサービスレベル目標</h2>
+<p>SLOは、あらゆるシステムの信頼性を管理するための重要な<a data-primary="AI (artificial intelligence)" data-secondary="service level objectives" data-type="indexterm" id="sre_aisyssup_slo"></a><a data-primary="AI systems" data-secondary="SLOs (service level objectives)" data-type="indexterm" id="aisys_sresup_slo"></a><a data-primary="SLOs (service level objectives)" data-secondary="AI systems" data-type="indexterm" id="slo_aisys"></a> であり、AI
+システムも例外ではない。しかし、AI
+ワークロードの非決定性といった固有の特性や多次元的な
+複雑さにより、それらを一貫して
+定義・測定するためには、各層に合わせたアプローチが必要となる。</p>
+<p>この複雑さを簡素化するには、AIのSLOをスタック全体に適用する前に、
+4つの主要な柱に分類することが有効だ：</p>
+<ul>
+<li>
+<p><em>可用性は</em>、単なる稼働時間を超えた概念である。MLにおいては、これには
+特殊化されたハードウェアの可用性、トレーニングジョブをオーケストレーションする
+コントロールプレーンの信頼性、および
+セキュリティ認証の積極的な実施が含まれる。</p>
+</li>
+<li>
+<p><em>スループットは</em>、長時間実行され、リソースを大量に消費する
+ワークロードにとって不可欠だ。ここでの主要なメトリックは<em>MLグッドプット</em>であり、これは
+割り当てられたリソースが、中断やシステムのオーバーヘッドを考慮した上で、実際に有用な
+計算を効果的に実行している時間の割合を測定するものである。</p>
+</li>
+<li>
+<p><em>遅延は</em>従来のリクエスト/レスポンスメトリックであるが、
+オフラインワークロードにおけるタスクスケジューリング
+遅延や、ストリーミング生成モデルにおける
+ファーストトークン到達時間（TTFT）など、生成型特有のメトリックによって
+補完されなければならない。一方、データの鮮度が重要な
+オンライントレーニングにおいては、遅延のSLOはデータの古さに焦点を当てることができる。</p>
+</li>
+<li>
+<p><em>品質はAI</em>の根幹をなす<em>要素</em>だ。モデルは、
+生成には成功したものの事実上誤ったレスポンスを返す可能性があるため、SLIは
+出力の正確性を測定しなければならない。これには、予測の
+バイアスの監視、ゴールデンデータセットに対する妥当性確認、およびエージェント型システム内での
+ツールの使用の成功率が含まれる。</p>
+</li>
+</ul>
+<p>トレーニング・ワークロードは一般的にスループット重視であり、
+一時的な利用不能状態にも耐えられる。一方で、これらを可能な限り効率的に実行するには、
+基盤となるハードウェア、そのランタイム、そしてワークロード自体が
+相乗効果を発揮して動作することが求められる。この有効性を測定するための広く受け入れられている
+概念が「<a data-primary="ML goodput" data-type="indexterm" id="id2764"></a><a data-primary="SLOs (service level objectives)" data-secondary="ML goodput" data-type="indexterm" id="id2765"></a>（MLグッドプット）」であり、
+このレイヤーにおけるSLOの定義には一貫して用いられている。<sup><a data-type="noteref" href="ch20.html#id2766" id="id2766-marker" translate="no">9</a></sup> 同様に、クラスタ管理
+層のSLOは、信頼性の高いジョブオーケストレーションに加え、コントロールプレーンの
+可用性やスケジューリングの遅延保証に重点を置いている。</p>
+<p>特に、モデルがリアルタイムデータを取得する<a data-primary="online machine learning" data-secondary="data-quality SLOs" data-type="indexterm" id="oml_dqslo"></a>オンライン機械学習においては、
+入力の品質がモデルの信頼性に直接影響する。SLOは、データ取り込みパイプライン、
+特徴量ストア、あるいは生テレメトリシステムといった上流のデータ生成元に対して、
+厳格に適用されなければならない。 上流のデータソースの
+品質が低下した場合、この失敗状態はシステムのコントロールプレーンを介して伝播し、モデルが破損する前に、モデルトレーニングジョブや
+推論サーバを含む下流コンシューマを一時停止させなければならない。これらのデータ品質SLOを守りつつ、コンピューティング予算を圧迫しないよう、SREは自動評価のための階層型アプローチを採用しており、その構成は以下の通りだ：</p>
+<dl>
+<dt>依存関係トラッキング</dt>
+<dd>
+<p>SREはデータリネージを分析することで、複雑な
+依存関係ツリーをマッピングする。重要な上流テーブル内のデータの鮮度や量が特定の閾値を下回った場合、システムは自動的にアラートを発し、下流のMLプロセスを停止させることができる。</p>
+</dd>
+<dt>統計的監視</dt>
+<dd>
+<p><em>予測バイアス</em>（モデルの予測出力分布と観測された現実との
+乖離）を検出するために、我々は
+流入データと出力分布の形状を継続的に監視する
+統計的チェックを用いる。これらは、モデルの劣化に対する
+低コストでリアルタイムなトリップワイヤーとなる。</p>
+</dd>
+<dt>AIを活用した評価</dt>
+<dd>
+<p>きめ細かな品質分析のために、システムでは
+妥当性確認データから動的なエラー閾値を学習する
+といったAIメカニズムや、二次モデルを用いて出力をスコアリングする
+（モデル・アズ・ア・ジャッジ）手法を採用している。<sup><a data-type="noteref" href="ch20.html#id2767" id="id2767-marker" translate="no">10</a></sup> これらのメソッドは計算負荷が高いため、
+通常は定期的に、あるいはトラフィックのサンプリングされた
+サブセットに対して適用され、「<a data-primary="online machine learning" data-secondary="data-quality SLOs" data-startref="oml_dqslo" data-type="indexterm" id="id2768"></a> 」によるリアルタイムの統計的監視を補完する。</p>
+</dd>
+</dl>
+<p>モデルがこれらの厳格なデータおよび品質のゲートをクリアすると、
+本番環境でのサービス提供に入る。この段階では、SLOのパラダイムが
+劇的に変化する。つまり、トレーニングパイプラインのスループットや
+統計的な正確性を測定することから、アプリケーションの即時的かつリアルタイムなパフォーマンスを評価することへと移行するのだ。</p>
+<p>モデルサービングのワークロードは、<a data-primary="model serving workloads, SLOs" data-type="indexterm" id="msw_slo"></a><a data-primary="SLOs (service level objectives)" data-secondary="model-serving workloads" data-type="indexterm" id="slos_modsrvwrklds"></a> 多くの場合、リアルタイムのユーザー向け
+アプリケーションを支えており、高可用性と低
+遅延に焦点を当てた厳格なSLOが求められる。トレーニングとは異なり、わずかな中断や遅延でさえ
+ユーザ体験を著しく低下させる可能性がある。 ハードウェアおよびクラスタ
+管理レイヤーでは、これは個々のサービングレプリカ（負荷分散プールを構成する
+バックエンドのモデルサーバタスク）の健全性とレスポンス、ならびに
+タスクスケジューリングの低遅延に焦点を当てた、インフラストラクチャレベルのSLOに
+反映される。最も重要な推論SLOは、
+推論プラットフォームレベルで定義される。 現在の例として、Vertex AI
+Predictionが挙げられる。これは、さまざまな最先端AI研究所のモデルを提供している。これらの
+SLOは、予測の高可用性と低遅延の目標を網羅している。これらは
+通常、さまざまなパーセンタイルにおけるプラットフォームのオーバーヘッドを測定すると同時に、信頼性が高く迅速なモデルのデプロイおよびスケーリング機能、ならびに
+管理のための高可用性なコントロールプレーンAPIも包含している。</p>
+<p>モデルの出力が消費され、
+他のビジネスロジックと組み合わされるエージェント層およびアプリケーション層においても、
+エンドツーエンドのユーザ体験を反映したSLOが必要となる。モデル提供特有のメトリックである
+「最初のトークンまでの時間（TTFT）」などは、
+スムーズなユーザ対話を確保するためのSLOを構築する上で
+極めて重要な基盤となる。 通常の可用性や
+遅延の保証に加え、正しさ、精度、品質を表す
+ML特有の品質SLOも要件となる。AIエージェントは
+複雑で多段階の推論チェーンを頻繁に実行するため、シーケンスの初期段階で
+たった1つの「ハルシネーション」が発生しただけでも、それが連鎖反応を引き起こし、
+ワークフロー全体を脱線させる恐れがある。 これらのワークフローを保護するため、SREはエージェント型システム内での
+ツールの使用の成功率を追跡しなければならない。例えば、エージェントが
+ベクトルデータベースに対して有効な検索をどれほど信頼性高く構築するか、内部
+APIを呼び出してユーザー状態を取得するか、あるいはチケットの発行といった
+下流の変更をトリガーするかといった点だ。 その他の重要な品質指標としては、
+レスポンス形式の構造的妥当性（例：モデルが
+解析可能なJSONを返すことを保証すること）や、ワークフローのエラー率、あるいは
+ユーザの意図したタスクからの逸脱率などが挙げられる。</p>
+<p>これらのメトリックは、文献では通常これらの用語で呼ばれることはないが、
+モデル評価スコア自体が一種のSLIを形成している。
+評価は、閾値に対して合格または不合格と定義される。SREの
+用語で言えば、その最低閾値がSLOである。したがって、モデルの品質に関するSLOを策定するとは、
+自動化された評価ツールを用いて特定の
+スコアを基準線として設定することになる。SREは、こうした品質イベントが発生した際に、
+トラブルシューティングを行い修正することで、「SLOを守る」ことができる。</p>
+<p>最後に、AIシステムが機密性の高いドメインや規制の厳しいドメインでますます活用されるにつれ、SLOもセキュリティ、プライバシー、およびコンプライアンスの保証を網羅するように拡張されなければならない。これには、スループット重視のトレーニングワークロードから、推論、エージェント、アプリケーション層に至るまでのプロセスフロー全体が含まれる。ここで、証拠とアテステーションが重要となる。<em>エビデンスとは</em>、セキュリティおよび
+コンプライアンスの状況を顧客に開示し、モデルの系譜や
+環境状態の測定値を含む透明性の高い
+「状態宣言」を提供するプロセスである。<em>アテステーションは</em>、この証拠が
+積極的に適用されていることを暗号学的に保証するものである。ハードウェアの
+信頼の根源（Root of Trust）を活用することで、アテステーションは、証拠が生成されて以来、
+モデルおよびソフトウェアスタックが改ざんされていないことを保証する。 「Private AI Compute」のような
+一部の製品では、エンドユーザの視点から見ると、アテステーションの失敗は
+サービス停止と同等となる。<sup><a data-type="noteref" href="ch20.html#id2769" id="id2769-marker" translate="no">11</a></sup>
+こうした状況では、アテステーション
+システム自体に対してSLOを定義することが極めて重要だ。こうしたSLOは、証拠の鮮度、
+アテステーションプロセスの遅延、およびアテステーション済みの
+サービング環境の可用性をカバーする。例えば、クライアントは有効なアテステーションを提供できない
+システムへのデータ送信を拒否する可能性があるため、
+アテステーションの可用性<a data-primary="AI (artificial intelligence)" data-secondary="service level objectives" data-startref="sre_aisyssup_slo" data-type="indexterm" id="id2770"></a><a data-primary="AI systems" data-secondary="SLOs (service level objectives)" data-startref="aisys_sresup_slo" data-type="indexterm" id="id2771"></a><a data-primary="SLOs (service level objectives)" data-secondary="AI systems" data-startref="slo_aisys" data-type="indexterm" id="id2772"></a><a data-primary="model serving workloads, SLOs" data-startref="msw_slo" data-type="indexterm" id="id2773"></a><a data-primary="SLOs (service level objectives)" data-secondary="model-serving workloads" data-startref="slos_modsrvwrklds" data-type="indexterm" id="id2774"></a> は、サービス全体の
+信頼性を構成する重要な構成要素となる。</p>
+</div></section>
+<section class="pagebreak-before less_space" data-pdf-bookmark="AI Reliability" data-type="sect2"><div class="sect2" id="ch20_ai_reliability">
+<h2>AIの信頼性</h2>
+<p>AIの信頼性（<a data-primary="AI systems" data-secondary="reliability, measuring" data-type="indexterm" id="aisys_rel_measur"></a>）とは、最も単純に言えば、AI
+システムが、許容可能なレベルの精度、一貫性、および信頼性を維持しつつ、
+意図されたタスクを一貫して実行する能力を指す。 AI
+システムは、動作条件にかかわらず期待される結果をもたらす場合に、
+信頼性があると考えられる。AIがもたらした数々の革新にもかかわらず、
+従来のSREの原則は依然として適用される。つまり、SLO、監視とアラート、
+キャパシティプランニング、リリース
+および変更管理、自動化、インシデント対応といった中核的な
+プラクティスは、すべて依然として必要とされる。</p>
+<p>とはいえ、AIアプリケーションにおける大きな違いは、
+レスポンスが、明らかなサーバエラーから、
+AIが処理を「断念」したり低品質なレスポンスを返したりする場合、さらには高品質なレスポンスに至るまでの
+幅広いスペクトルに沿って評価される点にある。サーバエラーは<code translate="no">500</code>であるべきだが、
+クエリの処理断念や
+品質が低下したクエリに対して使用されるエラーコードには非一貫性がある（特に、
+サービングスタックに多くのレイヤーが存在する場合）。 その結果、API レイヤーでは成功しているものの、
+意図した結果が得られないためユーザを満足させられない
+レスポンスが返される可能性がある。</p>
+<p>こうした品質が低下したレスポンスを体系的に測定するには、
+従来のHTTPステータスコードだけにとどまらず、さらに踏み込んだ分析が必要だ。そのためには、
+サービング層に計測機能を組み込み、システムが意図的にレスポンスの品質を低下させた場合（例：処理能力不足時に、より小規模で能力の低いモデルへリクエストをルーティングする場合）や、
+リクエストがセーフティフィルターに引っかかった場合をログに記録する必要がある。 アプリケーション層では、
+明示的なユーザーフィードバック（低評価など）や、
+暗黙的な振る舞いシグナル（プロンプトの即時書き換えや
+セッションの放棄など）をトラッキングすることで、品質に関する
+プロキシメトリクスを収集する。最後に、これらの
+技術的に成功したレスポンスのサンプルを、非同期の自動化による
+評価（構造的検証や「モデル・アズ・ア・ジャッジ」によるスコアリングなど）
+にかけることで、主観的な品質低下を測定可能なSLIに変換できる。</p>
+<p>こうしたレスポンスの原因の一つは、確率的な
+出力や再学習サイクルに関連している。同じ入力でも異なる
+出力が生成される可能性があり、正確な出力に依存する従来のアプローチは
+効果が薄くなる。この予測不可能性により、パフォーマンスを一貫して
+測定することが困難になり、信頼性の可観測性の取り組みも複雑化する。
+その代わりに、監視フレームワークは出力の許容範囲を
+考慮に入れ、振る舞いのパターンの検証に焦点を当てる必要がある。</p>
+<p>前述の通り、レスポンス不良のもう一つの一般的な原因は、
+容量不足を補うための性能低下である。これにより、こうした
+状況を別の方法で可視化すべきかどうかという質問が生じる。多くの場合、容量が
+制約されているとき、無料ユーザや利用可能な容量を超えるリクエストは
+代替モデルにルーティングされることがあり、その結果、品質の低い結果につながる可能性がある。 SREの
+信頼性の定義および当社のSLO定義は、容量に関連する
+性能低下を考慮に入れており、スタック全体を通じて可視化されることで、
+エンドツーエンドのSLOの策定を可能にする。エンゲージメントのプロセスにおいて、SREは
+プロダクトエンジニアリングのリーダーシップと信頼性の目標について合意を形成する。
+合意が得られれば、その目標はスタックを下って伝播し、
+基盤となるインフラストラクチャサービスのSLOが定義される。 常にそうであるように、これらのSLOは
+達成可能であり、反復的なものでなければならない。<a data-primary="AI systems" data-secondary="reliability, measuring" data-startref="aisys_rel_measur" data-type="indexterm" id="id2775"></a>の初期値は
+最終的な製品目標と一致しない場合もあるが、時間の経過とともに収束していく。</p>
+</div></section>
+<section data-pdf-bookmark="Practical Observability and Capacity Challenges" data-type="sect2"><div class="sect2" id="ch20_practical_observability_and_capacity_challenges">
+<h2>実用的な可観測性とキャパシティの課題</h2>
+<p>生成AI製品の機能は<a data-primary="AI systems" data-secondary="observability issues" data-type="indexterm" id="id2776"></a><a data-primary="observability" data-secondary="AI systems" data-tertiary="challenges" data-type="indexterm" id="id2777"></a><a data-primary="capacity planning" data-secondary="AI systems, challenges" data-type="indexterm" id="id2778"></a><a data-primary="AI systems" data-secondary="capacity planning, challenges" data-type="indexterm" id="id2779"></a> 、通常、従来型の機能に比べてはるかに低いレートで
+リクエストを処理するが、各リクエストのコストが高いため、SREは
+リクエストレートの高いシステムと同様に、ここでも信頼性に
+細心の注意を払わなければならない。 これは、ノイズを制限するためのしきい値設定や、
+クエリコストの一様分布を前提とする
+監視規則や可観測性の実践に
+影響を及ぼす。クエリサイズ、遅延、および計算コストは
+リクエストごとに大きく変動する可能性があるため、リソース競合を防ぐには、
+これらの要素を綿密にトラッキングする必要がある。 このようなきめ細かな
+可観測性がなければ、複雑でトークンを大量に消費するクエリが
+突然殺到しただけでバックエンドが容易に飽和し、深刻な遅延の急上昇、タイムアウト、あるいは
+サービスを共有するすべてのユーザに対するレスポンス品質の低下を招く。この
+極端なばらつきに対処するには、効率的なプロビジョニングと
+ユーザーベース全体での公平なキャパシティ共有を実現するための独創的な解決策が必要となる。</p>
+<p>現在、アクセラレータリリソースが不足しているため、
+従来のソフトウェア製品とは対照的に、
+キャパシティプランニングには高い厳密さが求められる。従来のシステムでは、
+大規模さと洗練度の高い自動化の組み合わせにより、
+キャパシティプランニングは比較的
+単純で、摩擦の少ないプロセスとなっていた。しかし、AIのコンテキストでは、
+高価なハードウェアのため、標準的な信頼性確保の手法――例えば
+<span class="keep-together"><em>N</em>+ 1</span>
+プロビジョニングといった標準的な信頼性確保の手法も、財務的コストや機会
+コストの観点から精査されなければならない。端的に言えば、アクセラレータは従来の
+コンピューティングインフラに比べて非常に高価であるため、ほとんどの組織は、
+非AIワークロードの場合と同じレベルの予備容量を確保する余裕がないのだ。
+さらに、これらのシステムは技術的には稼働状態を維持しつつも
+レスポンスが低下した状態でサービスを提供し得るため、負荷<a data-primary="AI systems" data-secondary="observability issues" data-startref="aisys_obsrviss" data-type="indexterm" id="id2780"></a><a data-primary="capacity management" data-secondary="AI systems" data-startref="capman_aisys_chlngs" data-tertiary="challenges" data-type="indexterm" id="id2781"></a><a data-primary="AI systems" data-secondary="capacity planning, challenges" data-startref="aisys_cappln_chlg" data-type="indexterm" id="id2782"></a>テストは、
+品質の閾値を含めるように進化させなければならない。</p>
+</div></section>
+<section data-pdf-bookmark="Launching an AI Feature" data-type="sect2"><div class="sect2" id="ch20_launching_an_ai_feature">
+<h2>AI機能のリリース</h2>
+<p>自宅で<a data-primary="AI systems" data-secondary="production-quality feature launch, best practices" data-type="indexterm" id="aisys_pqfc_bp"></a><a data-primary="AI (artificial intelligence)" data-secondary="feature launch, best practices" data-type="indexterm" id="sre_aiftr_bp"></a>いじったり、AIハッカソンに参加した経験のある人なら、
+Gmailの「文章作成を支援」機能や
+Meetの「Take notes for me」のような機能のラフなバージョンを作成するのは、それほど
+難しくない。数日で実用的なプロトタイプを作ることができる。しかし、
+そのプロトタイプを、十分な品質、
+予測可能性、信頼性、拡張性を備えた本番環境向けの機能に変えること、
+特にGoogleの規模で実現することは、
+まったく別の話だ。</p>
+<p>プロトタイプや単純な機能では、大規模なモデルの上に単純なプロンプトエンジニアリング
+テクニックを適用し、生成結果を
+対象のユースケースに合わせることは可能だが、本番環境レベルの品質を達成するには、
+モデルの精度とパフォーマンスを向上させる、より複雑なワークフローが必要となる。これは「<em>ヒルクライミング</em>」として知られており、
+高品質な
+トレーニングデータと複数の反復サイクル<span class="keep-together">を必要とする</span>。 以下の
+SREのベストプラクティスは、AI機能のリリースに伴うリスクを軽減し、
+その
+<span class="keep-together">信頼性を</span>確保するために不可欠だ<span class="keep-together">：</span></p>
+<dl>
+<dt>段階的な導入と実験</dt>
+<dd>
+<p>AI機能は、
+小規模な実験から始めて段階的に展開する。A/Bテストをサポートするフレームワークを活用し、
+異なるモデルバージョンや構成を比較する。これにより、
+本格デプロイ前にパフォーマンス、品質、およびリソースへの影響を
+慎重に監視できる。</p>
+</dd>
+<dt>包括的な監視</dt>
+<dd>
+<p>システムの正常性（遅延、エラー率、リソース使用率）とAI固有の
+メトリクスの両方を網羅する監視を実装する。これには、モデルの出力品質、データや
+予測のドリフト、フォールバックレスポンスやエラーの頻度のトラッキングが含まれる。</p>
+</dd>
+<dt>キャパシティ管理</dt>
+<dd>
+<p>AI機能、特に大規模モデルを使用するものは、
+かなりの計算コストを伴う可能性がある。徹底した負荷テストと
+キャパシティプランニングは、円滑な運用とコスト
+効率性を確保するために不可欠であり、特にGPUやTPUのような専用ハードウェアにおいては重要だ。</p>
+</dd>
+<dt>迅速なロールバックメカニズム</dt>
+<dd>
+<p>問題が発生した場合に備え、十分にテスト済みの
+手順を用意し、迅速に以前のモデルバージョンに戻すか、
+機能を無効化できるようにする。モデルのバージョン管理および管理システムは、
+その実現に不可欠だ。</p>
+</dd>
+<dt>継続的なフィードバックループ</dt>
+<dd>
+<p>リリースのはじまりに過ぎない。継続的な評価を行うためのパイプラインを確立し、
+ユーザフィードバックや本番データをヒルクライミングプロセスにフィードバックすることで、
+継続的な改善と適応を図るようにする。</p>
+</dd>
+</dl>
+<p>こうした反復的な<a data-primary="AI systems" data-secondary="production-quality feature launch, best practices" data-startref="aisys_pqfc_bp" data-type="indexterm" id="id2783"></a><a data-primary="AI (artificial intelligence)" data-secondary="feature launch, best practices" data-startref="sre_aiftr_bp" data-type="indexterm" id="id2784"></a>開発および評価サイクルを、
+堅牢なSRE導入プラクティスと統合することで、チームはAI
+機能を有望な概念から、価値があり信頼性の高い本番
+サービスへと、より信頼性高く移行させることができる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="How SRE Qualifies New Architectures and Models" data-type="sect1"><div class="sect1" id="ch20_how_sre_qualifies_new_architectures_and_models">
+<h1>SREによる新しいアーキテクチャとモデルの適格性評価</h1>
+<p>MLモデル<a data-primary="ML models" data-secondary="qualifying for production" data-type="indexterm" id="id2785"></a>を本番環境向けに適格化するには、従来の
+ソフトウェアリリース以上の複雑さが伴う。バイナリのロールアウトがコードの
+正確性とパフォーマンスに焦点を当てるのに対し、MLモデルは特定のハードウェアへの
+複雑な依存関係、品質の退行がしばしば微妙な性質を持つこと、そしてシステムの安定性や
+ユーザの信頼に広範な影響を及ぼす可能性があることから、さらなる精査を
+必要とする。こうした微妙な
+品質の退行は、
+<a href="https://hyrumslaw.com">「ハイラムの法則</a>」（<a data-primary="Hyrum's law" data-secondary="qualifying ML models" data-type="indexterm" id="id2786"></a>）によって増幅される可能性がある。この法則によれば、特定かつ
+文書化されていない振る舞いが、正しさにとって極めて重要になる。AI研究者を支援するSRE業務の
+ハイブリッドな性質は、ハイラムの法則に対する特有の
+脆弱性を生み出す。コンシューマ向けのSREは、統計的な平均値を用いて
+文書化されていない依存関係の「ロングテール」を無視できることが多いが、一部のAI
+研究者は、実験の整合性を保つために、まさにそうした振る舞いに依存している場合がある。
+AIに特化したCI/CDプロセスが成熟し、こうした暗黙の
+保証を確実に捉えられるようになるまでは、開発のスピードと
+システムの安定性との間には、必然的にハイリスクな緊張関係が
+続くことになる。</p>
+<p>SREは、新しいモデルやバージョンが大規模にデプロイされた際に、
+安全で、信頼性が高く、効率的かつ効果的であることを保証する堅牢な
+検証パイプラインを確立することで、このギャップを埋める上で極めて重要な役割を果たす。これには、
+ハードウェアの互換性から複雑なAIシステムの微妙な振る舞いに至るまで、あらゆる側面を検証する
+多面的なアプローチが求められる。</p>
+<section data-pdf-bookmark="Product Lifecycle Integration" data-type="sect2"><div class="sect2" id="ch20_product_lifecycle_integration">
+<h2>製品ライフサイクルの統合</h2>
+<p>アクセラレータハードウェア<a data-primary="ML models" data-secondary="qualifying for production" data-tertiary="accelerator hardware" data-type="indexterm" id="id2787"></a><a data-primary="accelerator hardware" data-secondary="qualifying for production" data-type="indexterm" id="id2788"></a><a data-primary="hardware" data-secondary="accelerator" data-type="indexterm" id="hrdw_acc_qfp"></a>は急速に進化するため、本番環境では
+複数の世代のハードウェア、あるいは全く
+異なるアクセラレータプラットフォームが混在することが多く、これらは同じ基盤となるソフトウェアライブラリを
+共有しつつ、同時に動作しなければならない。SREの
+経験則によれば、アクセラレータのプラットフォーム認定は
+継続的なプロセスである。これは、変化のペースが
+速く、スタックの多くのレベルにおける依存関係に対するCI/CD統合テストのカバレッジが
+低いことから必要となる。 特定のハードウェアアクセラレータ上で特定の
+MLモデルに対してうまく機能していたものが、新世代のモデルや、
+異なるPyTorchリリース、XLAコンパイラ、あるいはCUDAライブラリでは、
+遅延や正確性の退行を引き起こす可能性がある。SREはSLOを用いてこの
+プロセスを推進し、ハードウェアおよびハードウェアが依存するソフトウェアプラットフォーム
+（XLAなど）が信頼性が高く、本番環境の
+ワークロードに対応できる状態であることを保証する。 この認定プロセスは
+製品ライフサイクルに深く統合されており、アーキテクチャの存続期間を通じて継続される。
+SREの関与は、新しいアクセラレータ
+アーキテクチャのライフサイクルの早い段階、多くの場合、妥当性確認とテスト（EVT）段階の後半から始まる。</p>
+<section data-pdf-bookmark="Common testing strategy from EVT forward" data-type="sect3"><div class="sect3" id="ch20_common_testing_strategy_from_evt_forward">
+<h3>EVT以降における共通のテスト戦略</h3>
+<p>EVT以降、製品ライフサイクルの全フェーズで用いられるテストは
+同一である。これらは大まかに3つのクラスに分類され、以下の質問に答えることに焦点を当てている：出力は
+高性能か（遅延とスループット）？ 出力は妥当か
+（正しさ）？ 出力は様々なメトリックにおいて
+どのように評価されるか（出力の相対的な品質）か。テスト自体は、
+被テストシステムの規模の違いに応じてスケールする。つまり、
+単一のチップのみをテストする場合は、マイクロベンチマークが好まれる。
+より大規模なシステムの場合は、完全な統合テストが用いられる。</p>
+<p>スタックの深い垂直統合のため、妥当性確認には当然ながら
+モデルを支える共有プラットフォームも含まれる。これには
+Pathwaysのようなフレームワークや、XLAを含む
+コンパイラなどが含まれる。SREは、これらのフレームワークが新しいハードウェア上で正しく機能すること、
+およびTorchTPUやXLAでコンパイルされたモデルが
+正確かつ高性能な結果を生成することを保証しなければならない。 この妥当性確認は、
+異なるアクセラレータアーキテクチャ間でハードウェアの互換性を実現し、
+ハードウェアの利用率と効率性を最大化するためのシームレスな更新を可能にするという
+SREの中核的な目標を推進する上で極めて重要だ。</p>
+</div></section>
+<section data-pdf-bookmark="Validation with first-party models" data-type="sect3"><div class="sect3" id="ch20_validation_with_first_party_models">
+<h3>自社モデルを用いた妥当性確認</h3>
+<p>新しいアクセラレータが成熟し、パイロット段階に入ると、SREは
+受入テストにおいて主導的な役割を担う。これらの受入テストでは、
+一般的なテスト戦略を活用しつつ、実際の本番環境モデルを用いて、
+新しいチップがデプロイされた状態で機能するかどうかを検証する。ライフサイクルが
+一般提供（GA）に近づくにつれ、テストの範囲は
+製品固有の要件をカバーするように拡大される。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Continuous Hardware Qualification" data-type="sect2"><div class="sect2" id="ch20_continuous_hardware_qualification">
+<h2>継続的なハードウェア認定</h2>
+<p>新しい<a data-primary="ML models" data-secondary="qualifying for production" data-tertiary="continuous hardware qualification" data-type="indexterm" id="id2789"></a><a data-primary="hardware" data-secondary="continuous hardware qualification" data-type="indexterm" id="id2790"></a>ハードウェアアーキテクチャの認定は、一度きりの作業ではない。
+その上で動作するソフトウェアスタックは絶えず変化しており、カーネル、
+ドライバ、MLフレームワークへの更新が頻繁に行われる。 これらの変更の
+それぞれには、リグレッションが発生するリスクが伴う。こうしたリグレッションは、
+カーネルやデバイスドライバから、
+XLAコンパイラ、さらにはバイナリやモデルに至るまで、スタックのあらゆる部分から
+生じ得る。これを緩和するため、SREは
+共通のテスト戦略を活用した
+継続的なハードウェア認定プロセスを推進する。</p>
+<p>共通テスト戦略の中核をなすのは、ワークロード、アーキテクチャ、トポロジーを網羅した包括的な
+テストマトリックスだ。
+テスト対象のワークロードは、推論およびトレーニングにおける実際のユーザージャーニーを
+代表するものとして選定される。アーキテクチャは、
+利用可能な各種アクセラレータおよびCPUアーキテクチャに対応している。
+最後に、トポロジーは利用可能なチップの配置に対応している。
+この問題の膨大なカーディナリティを管理するため、SREは
+本番システムからの統計データを用いて、最も広く使用されているアーキテクチャと
+トポロジーを特定し、それらにテストを集中させている。</p>
+<p>この継続的なテストにより、カーネルの更新や新しいドライバといった新しい
+ソフトウェアリリースを本番環境に展開する前に、信頼性を持って
+ゲートチェックを行うために必要なデータが得られる。この統一された戦略は、
+互いに同時使用できないことや潜在的なリソースの問題を早期に発見し、
+リグレッションが本番環境に到達するのを防ぐのに役立つ。</p>
+</div></section>
+<section data-pdf-bookmark="What It Means for Accelerators to be SLO-Eligible" data-type="sect2"><div class="sect2" id="ch20_what_it_means_for_accelerators_to_be_slo_eligible">
+<h2>アクセラレータがSLO対象となることの意味</h2>
+<p>SLOは、<a data-primary="ML models" data-secondary="qualifying for production" data-tertiary="SLO-eligible accelerators" data-type="indexterm" id="id2791"></a><a data-primary="accelerator hardware" data-secondary="SLO-eligible accelerators" data-type="indexterm" id="id2792"></a><a data-primary="hardware" data-secondary="accelerator" data-startref="hrdw_acc_qfp" data-type="indexterm" id="id2793"></a> それを達成できる場合にのみ意味を持つ。
+<em>「SLO対象」</em>という用語は、SLOを達成するために満たさなければならない<a data-primary="SLO-eligible accelerators" data-type="indexterm" id="id2794"></a>基準を指す。
+例えば、プレリリース段階のハードウェアは開発中であるためまだ
+サポート対象外であり、一方、旧式のハードウェアは
+経年劣化、部品の不足、または優先順位の変更により、もはや
+サポート対象外となっている。</p>
+<p class="pagebreak-before less_space">新しいアーキテクチャは、この厳格な認定プロセスを通じて
+その安定性が実証されて初めて、SLO対象とみなされる。 継続的な認定テストからの
+データが入手可能になると、SREやプラットフォーム
+エンジニアは反復的に作業を行い、発見されたエッジケースを解決する。
+アーキテクチャがSLOの準備が整ったと言えるのは、これらのテストから安定したデータストリームが
+得られ、そのアーキテクチャが本番トラフィックを一貫して
+かつ信頼性を持って処理できることが実証されたときである。このデータ駆動型のアプローチにより、
+SLOが単なる理想的な目標にとどまらず、正当化可能であり、
+ユーザ体験を正確に反映したものとなることが保証される。</p>
+<p>SLO適格性の概念は、
+スピードと信頼性の間に健全な緊張関係をもたらす。製品ライフサイクルプロセスが成熟するにつれ、新しい
+プラットフォームはより早くSLO適格となり、既存のプラットフォームはより長く
+SLO適格を維持できるようになる。</p>
+</div></section>
+<section data-pdf-bookmark="Qualification of Candidate Models" data-type="sect2"><div class="sect2" id="ch20_qualification_of_candidate_models">
+<h2>候補モデルの適格性審査</h2>
+<p>Googleのモデル推論プラットフォーム「<a data-primary="ML models" data-secondary="qualifying candidate models" data-type="indexterm" id="id2795"></a>」では、<a data-type="xref" href="#ch20_fig02">図20-2に</a>示すように、
+一連のチェックを実行する自動検証プロセスを通じて、
+すべての新規モデル提出にゲートチェックを適用している。これらのチェックには、モデルの
+構造の検証、すべての操作が対象の
+サービングバイナリおよびハードウェアと互換性があることの確認、
+およびベースラインのリソース要件の
+推定が含まれる。 互いに同時使用できない問題や潜在的なリソース問題を
+早期に検出することで、モデルの展開をより円滑にし、
+パフォーマンスの予測可能性を高め、新しいハードウェア世代が
+導入される際のシームレスな移行を実現できる。この事前適格性審査によるゲートキーピングは、
+MLサービングインフラの安定性と信頼性を
+維持するために不可欠である。</p>
+<figure><div class="figure" id="ch20_fig02">
+<img alt="Diagram of an automated model lifecycle pipeline illustrating stages from development through testing, readiness checks, and deployment, emphasizing feedback and iteration for reliable model releases." src="assets/sre2_2002.png"/>
+<h6><span class="label">図20-2. </span>信頼性の高いモデルリリースに向けた、<span class="label">標準化・ </span>自動化されたCI/CDフロー</h6>
+</div></figure>
+<p>モデル重みの展開は、真っ先に思い浮かぶ変更対象だ。
+設定の変更は、モデル重み
+自体とほぼ同等に重要であり、パラメータ、序文、プロンプトテンプレートなどを通じて、
+モデルを実装する機能に合わせて調整する。これらの資産はすべて、
+自動化によって段階的に展開されると同時に、カナリア分析テクニックを用いて
+回帰をスキャンすべきだ。</p>
+<section data-pdf-bookmark="Performance and quality" data-type="sect3"><div class="sect3" id="ch20_performance_and_quality">
+<h3>パフォーマンスと品質</h3>
+<p><a data-primary="ML models" data-secondary="qualifying candidate models" data-tertiary="performance and quality testing" data-type="indexterm" id="id2796"></a>インフラとの基本的な互換性に加え、MLモデルが
+本番環境での運用準備が整ったとみなされるには、
+パフォーマンスと品質の両面におけるリグレッションテストを徹底的に実施することが不可欠だ。 パフォーマンスのリグレッションテストは、
+モデルがサービスの運用要件を
+満たしていることを確認することに重点を置く。これには、モデルに対して継続的な
+ベンチマークおよび負荷テストを実施し、サービング
+遅延、クエリスループット、ハードウェアアクセラレータのリソース利用率（アクセラレータのデューティサイクル（稼働時間）や高帯域幅メモリ（HBM）の利用率を含む）といった主要なメトリックを測定することが含まれる。 SREは、
+パフォーマンス基準を定義し、その遵守を徹底することで、新しいモデルバージョンや
+サービングスタックの変更によって、SLOを脅かしたり、
+リソース利用効率の低下を招いたりするような退行が生じないよう確保する。ロールアウトプロセスにおける自動アラートや
+ブロック基準は、多くの場合、これらの
+メトリックに基づいている。</p>
+<p>同様に重要なのが、<a data-primary="quality regression testing, qualifying candidate models for production" data-type="indexterm" id="id2797"></a>の品質リグレッションテストであり、これは
+モデルが意図されたタスクを実行する上での有効性と信頼性を評価するものである。
+これは単なるパフォーマンスの測定にとどまらず、モデルの
+実際の出力を評価するものだ。通常、一連の評価手法が用いられ、
+主要なユースケースに対するモデルの有効性を測定するように設計されている。これらの評価は、
+予測精度、
+精度、再現率、および公平性における低下やドリフトを検出することを目的としている。 このプロセスでは、多くの場合、
+候補モデルをゴールデンデータセットや人間による評価済み例に対して実行したり、
+その<a href="https://oreil.ly/EfaKl">
+ベクトル化された</a>
+出力を現在の本番モデルと統計的に
+比較することでA/Bテスト（実稼働環境での実験）を実施したりする。品質メトリックに
+著しい偏差が見られる場合、リリースが阻止され、モデルの
+トレーニングデータやスタック内の基盤となる層に対する
+さらなる調査が
+行われることになる。</p>
+</div></section>
+<section data-pdf-bookmark="Model lifecycle" data-type="sect3"><div class="sect3" id="ch20_model_lifecycle">
+<h3>モデルのライフサイクル</h3>
+<p>MLモデルの適格性評価<a data-primary="ML models" data-secondary="qualifying" data-tertiary="across model lifecycle" data-type="indexterm" id="id2798"></a>は、モデル
+ライフサイクル全体（開発から廃止まで）およびすべてのサービングスタック
+レイヤーにわたり統合されなければならない。これには、ハードウェア、インフラ、モデル
+サービング推論、およびアプリケーション層でのチェックが必要となる。 アプリケーションレベルの評価は
+極めて重要である。なぜなら、モデルの真の影響や正確性は、多くの場合、
+それが影響を及ぼす製品やビジネスロジックのコンテキストの中でしか
+評価できないからだ。これには、実際のユーザ対話をシミュレートし、
+単なるモデルの出力品質だけでなく、ユーザージャーニーの軌跡や
+期待される結果への近接度への影響を測定することが含まれる。</p>
+<p>こうした評価の複雑さと多面性を考慮すると、
+信頼性が高く効率的なモデルライフサイクル管理を実現するには、
+自動化と標準化が鍵となる。SREは、モデルのデプロイと管理という
+エンドツーエンドのプロセスをオーケストレーション・自動化するプラットフォームや
+ツールの導入を推進する。これには、バージョン管理、
+適格性評価、およびカナリア分析のような安全で段階的な
+ロールアウト戦略との統合が含まれる。 適格性
+チェックを標準化し、モデルのCI/CDパイプラインの一環として
+その実行を自動化することで、チームは手作業の負担を軽減し、
+人的ミスを最小限に抑え、すべてのモデルが
+ユーザに公開される前に<span class="keep-together">
+</span>本番<span class="keep-together">環境投入基準</span>を満たしていることを
+保証できる。この体系的なアプローチにより、継続的な妥当性確認が可能となり、
+より迅速で信頼性の高い更新が実現する。</p>
+<p>残念ながら、一部の組織は、モデルに対する正式な<a data-primary="lifecycle management, AI models" data-type="indexterm" id="id2799"></a>ライフサイクル管理の構造や
+要件に抵抗を示す。彼らは、
+そのプロセスやインフラが実験、イノベーション、およびリリース速度を遅らせると考えているからだ。これは、モデルライフサイクル管理ツールの開発および導入段階では事実である可能性があるが、本番環境で見られるのは、これらのツールが効果的な制御を導入することで、CI/CDへの信頼性を高め、他の方法では実現できないほどの研究およびリリース速度の大幅な向上をもたらしているということだ。 境界設定により、問題を早期に検知し、
+モデル開発者に即座に実用的なフィードバックを提供できる。これにより、
+バグが本番環境で潜在的なまま放置されるのを防ぐことができる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="AI Workflow Evaluation" data-type="sect2"><div class="sect2" id="ch20_ai_workflow_evaluation">
+<h2>AIワークフローの評価</h2>
+<p>複数のMLモデル、
+ツール、または知識ソースが、より高次の目標を達成するために
+順次または並列に相互作用する、複雑でエージェント型の<a data-primary="ML models" data-secondary="qualifying" data-tertiary="evaluating complete workflow" data-type="indexterm" id="id2800"></a> ワークフローの登場は、
+資格認定において重大な新たな課題をもたらす。単一モデルシステムとは異なり、エージェント型
+システムの振る舞いは、個々の
+構成要素の品質だけでなく、それらのやり取りのダイナミクスによっても決定される。 モデル間の相互関係から、
+創発的
+振る舞い、連鎖的な失敗、あるいは予測不可能な結果が生じる可能性があり、
+従来のモデル中心の
+適格性評価メソッドでは不十分である。こうしたシステムの適格性評価には、
+ワークフロー全体のエンドツーエンドの信頼性と
+有効性に焦点を当てた、より包括的なアプローチが必要となる。</p>
+<p>SRE（<a data-primary="ML model workflow evaluation" data-type="indexterm" id="id2801"></a>）は、こうした高度なシステムの
+適格性評価のニーズに対応するため、新たな実践手法を適応・開発している。標準的な
+モデル品質評価――通常、静的なデータセットに対して単一の孤立した出力の安全性や
+正確性を測定するもの――とは異なり、エージェントの
+適格性評価には動的な実行ループの評価が必要となる。これには多くの場合、
+現実的なユースケースや潜在的なエッジケースに対してエージェントワークフロー全体を
+評価する、シナリオベースのテストの設計が含まれる。 単に
+モデルの精度を測定するのではなく、これらのテストでは、タスク全体を
+完了させる際の成功率、
+堅牢性、および安全性を評価する。例えば、
+エージェントが複数ステップの計画を正しく策定し、
+許可されていない行動や
+破壊的な行動をとることなく、ユーザのリクエストを
+成功裏に解決できるかどうかを測定する。 こうしたやり取りの微妙なニュアンスを捉えるには、
+高度な評価フレームワークが必要であり、そこには
+シミュレーション、ヒューマン・イン・ザ・ループ評価、あるいは
+ベースライン行動との比較などが含まれる可能性がある。エージェント型システムの予測可能性、制御可能性、
+および安全な運用を確保するには、システム全体の振る舞いを
+評価する方向への転換が必要であり、これは実運用AIの
+信頼性における新たなフロンティアである。</p>
+</div></section>
+</div></section>
+<section class="pagebreak-before less_space" data-pdf-bookmark="Utilization, Efficiency, and Capacity Planning" data-type="sect1"><div class="sect1" id="ch20_utilization_efficiency_and_capacity_planning">
+<h1>利用率、効率性、およびキャパシティプランニング</h1>
+<p>AIアクセラレータ<a data-primary="accelerator hardware" data-secondary="capacity planning" data-type="indexterm" id="id2802"></a><a data-primary="capacity planning" data-secondary="accelerator hardware" data-type="indexterm" id="id2803"></a>は現在、需要が高く供給が限られている
+コンピューティングリソースだ。従来のクラスタ管理システムでは、
+標準的なコンピューティングリソースが事実上無制限に感じられることが多いが、
+GPUやTPUといったAIアクセラレータは、異なる経済的
+および物理的現実の下で動作する。これらは高価であり、サプライチェーンの
+変動の影響を受けやすく、電力や冷却に関する厳しい要件がある。</p>
+<p>こうした制約を考えると、AIのキャパシティプランニングは従来の製品に比べて
+はるかに重要となる。リソースの希少性により、
+標準的なSREの実践を見直す必要が生じる。例えば、従来の
+<em>N</em>+ 1キャパシティプロビジョニングモデルは、
+AIの文脈ではコスト的に現実的ではなく、その結果、
+厳格な可用性保証のない製品が導入されることになる。 さらに、
+需要の予測は困難を極める。1秒あたりのクエリ数（QPS）ごとに必要なTPU容量を
+決定することは、新機能においては困難であり、特に
+単一のユーザークエリが複数のモデルや
+安全チェックをトリガーして連鎖的に処理される可能性がある場合にはなおさらだ。</p>
+<p>アクセラレータの納期は不確実であるため、特定の用途への
+割り当ては、技術的な課題というよりは
+ビジネスの優先順位の問題となる。リソースが枯渇すれば、エラーや許容できない遅延が生じる。
+また、新しいハードウェアのリリースに対応し続けることも複雑であり、
+これによりコスト構造が変化し、利用率の目標に合わせて
+リソースの再配分が必要となる。</p>
+<section data-pdf-bookmark="Accelerator Utilization and the Loss Framework" data-type="sect2"><div class="sect2" id="ch20_accelerator_utilization_and_the_loss_framework">
+<h2>アクセラレータの稼働率と損失フレームワーク</h2>
+<p>最終的な目標は<a data-primary="capacity planning" data-secondary="accelerator hardware" data-tertiary="utilization as metric for efficiency" data-type="indexterm" id="cappln_acchrdw_ume"></a>な業務効率性だが、これを直接
+定量化することはしばしば困難だ。その代わり、アクセラレータの稼働率を
+代用メトリックとして用いる。 大まかに言えばデューティサイクルとして定義されるこのメトリックは、
+製品が使用するすべてのアクセラレータにわたって集計できる。例として、
+目標メトリックは1週間における95パーセンタイル（7d95
+占有率）で測定されることがある。しかし、利用率のみに依存すると、
+非生産的な雑務を助長する恐れがある。これを防ぐため、我々は
+損失分析フレームワークを採用している。</p>
+<p>当社のキャパシティモデルでは、まず100％の
+稼働率という理論上のベースラインを設定する。次に、このベースラインからの
+偏差をすべて「ロス」として特徴づける。これらのロスを分類することで、
+どれが避けられないもので、どれがエンジニアリングへの投資によって緩和できるかを特定できる。
+これらを一般的に6つの主要なロスに分類しており、以下のセクションで説明する。</p>
+<section class="pagebreak-before less_space" data-pdf-bookmark="Max utilization loss" data-type="sect3"><div class="sect3" id="ch20_max_utilization_loss">
+<h3>最大利用率の損失</h3>
+<p>機械学習の<a data-primary="metrics" data-secondary="business efficiency" data-type="indexterm" id="met_buseff"></a>モデルは、利用可能なすべてのハードウェアリソースにおいて100％の稼働率で
+効果的に提供することはできず、そうすると重大な
+推論エラーや遅延の急上昇を招く。正確な「安全な」上限は
+モデルや構成によって大きく異なる。厳格な
+遅延SLOを伴うリアルタイム推論では、稼働率50％でキューのボトルネックに直面する可能性がある一方、
+非同期バッチ処理では90％近くまで安全に押し上げることができる。 この
+大きなばらつきは、運用上のトレードオフと
+物理的な制限が組み合わさった結果である。厳格なレイテンシSLOでは、より小さく、効率性の低い
+バッチサイズが必要となる。生成モデルにおける自己回帰的デコードは、本質的に
+純粋な演算能力ではなくメモリ帯域幅によって制約される。また、大規模なモデルでは
+チップ間通信やホストレベルのI/Oによる
+ボトルネックが避けられない。この上限と100％との差が、最大
+利用率損失となる。</p>
+<p>最大利用率損失を最小限に抑えるための推奨される解決策は、代表的なトラフィックを用いて主要なモデルに対して頻繁に負荷テストを行うことだ。
+「レッドライン・カナリア」（本番インスタンスのサブセットを限界まで負荷をかけて失敗させる手法）を実装することで、真の限界点を特定しやすくなる。理想的には、これをCI/CDプロセス内で自動化し、
+新しいモデルリリースにおける退行を検出できるようにする。</p>
+</div></section>
+<section data-pdf-bookmark="Unrealized demand loss" data-type="sect3"><div class="sect3" id="ch20_unrealized_demand_loss">
+<h3>未実現の需要損失</h3>
+<p>通常、モデルのデプロイは需要予測に基づいて行われる。
+しかし、機能のリリースが遅れたり、ユーザの採用が予測より
+緩やかに進んだりすると、「リリースバッファ」が生じ、
+容量が過剰にプロビジョニングされてしまう。</p>
+<p>推奨される解決策には以下が含まれる：</p>
+<dl>
+<dt>プリエンプティブルなワークロード</dt>
+<dd>
+<p>未稼働またはバッファ容量を、
+モデルトレーニング、評価、あるいは
+バッチ処理など、価値はあるが中断可能な作業に活用する。</p>
+</dd>
+<dt>プールされた容量</dt>
+<dd>
+<p>特定の製品のサイロ内に容量を独占するのではなく、
+他のチームが利用できるよう未使用の容量を解放する
+（相互利益）。</p>
+</dd>
+<dt>段階的な拡張</dt>
+<dd>
+<p>容量を、最初から100％確保するのではなく、
+実際の立ち上げペースに合わせて段階的に割り当てる。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Redundancy (N + 1) loss" data-type="sect3"><div class="sect3" id="ch20_redundancy_n_1_loss">
+<h3>冗長性（N + 1）による損失</h3>
+<p>信頼性を確保するため、SREは従来、<em>N</em>+ 1の
+冗長性を備えたシステムをプロビジョニングしており、これにより、最大の孤立した失敗ドメインがダウンしても
+需要を完全に満たし続けることができる。大規模なAIワークロードの場合、この遊休
+冗長性は極めてコストがかかる。</p>
+<p class="pagebreak-before less_space">推奨される解決策には以下が含まれる：</p>
+<dl>
+<dt>障害ドメインの縮小</dt>
+<dd>
+<p><em>N</em>を大きくすると、+1による
+オーバーヘッドの割合は減少する。しかし、それにより、
+複数の失敗ドメインを失うリスクも高まる。</p>
+</dd>
+<dt>スコープの縮小</dt>
+<dd>
+<p>冗長性の要件の範囲を、
+該当するワークロードの重要度やユーザークラスに限定する。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Disaggregation imbalance loss" data-type="sect3"><div class="sect3" id="ch20_disaggregation_imbalance_loss">
+<h3>ディスアグリゲーションによる不均衡損失</h3>
+<p>ディスアグリゲート型モデルサービングなどの高度なモデルサービングアーキテクチャでは、
+プレフィル（プロンプト処理）とデコード（トークン生成）の
+各フェーズが独立してスケーリングされる。通常、これはインターリーブ型サービングよりも
+優れたパフォーマンスをもたらすが、トラフィックの構成比に対してこれらの段階のバランスが
+適切でないと、ボトルネックや遊休容量が生じる。</p>
+<p>推奨される解決策は、本番環境のボトルネックを継続的に監視し、
+プリフィルサーバとデコードサーバの比率を調整することだ。これらの比率は、
+代表的なトラフィック構成を用いた負荷テストを通じて検証する。</p>
+</div></section>
+<section data-pdf-bookmark="Load-balancing loss" data-type="sect3"><div class="sect3" id="ch20_load_balancing_loss">
+<h3>負荷分散の損失</h3>
+<p>十分な総容量があっても、負荷分散が不十分だと、
+一部のレプリカが過負荷になる一方で、他のレプリカが
+遊休状態になる「ホットスポット」が生じることがある。これは、リクエスト
+コストが極めて不均一（プロンプトの長さや
+デコードステップによって大きく変動する）なAI推論において、特に顕著である。 さらに、生成AIのサービングは、
+トークンの再計算を回避するために会話履歴や共有プロンプトプレフィックスを格納するメモリ構造である
+キーバリュー（KV）キャッシュに大きく依存している。これにより、
+キャッシュの局所性を重視したルーティングと、
+計算負荷の均等な分散を重視したルーティングとの間に深刻な矛盾が生じる。ラウンドロビンなどの
+単純なアルゴリズムではこのばらつきを考慮できず、最も負荷の高いレプリカに対応するために
+フリートに過剰なリソースを割り当てることを余儀なくされる。</p>
+<p>推奨される解決策には以下が含まれる：</p>
+<dl>
+<dt>高度なアルゴリズム</dt>
+<dd>
+<p>ラウンドロビン方式から、現在のサーバ負荷を考慮した
+「最小負荷法」や「ピーク指数加重移動平均法（EWMA）」などの
+動的アルゴリズムへと移行する。</p>
+</dd>
+<dt>コストを考慮したルーティング</dt>
+<dd>
+<p>リクエストの特性（例：入力トークン数）を
+検査してコストを予測し、負荷の高いクエリをより
+賢く分散させるロードバランサを導入する。</p>
+</dd>
+<dt>グローバルなトラフィックシェーピング</dt>
+<dd>
+<p>グローバルなロードバランサを使用して、
+地域間のトラフィックの不均衡を平準化し、
+遅延の許容範囲内であれば、利用率が低い地域へ負荷をシフトさせる。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Fragmentation loss" data-type="sect3"><div class="sect3" id="ch20_fragmentation_loss">
+<h3>断片化による損失</h3>
+<p>すべてのLLMには、最小サービングフットプリントが存在する。単一の大型インスタンスは、
+一般的に、細分化された複数の小型インスタンスよりも効率的だ。しかし、
+大規模な基盤モデルは、しばしば膨大な最小フットプリント（例：
+クラスタあたり100チップ）を必要とする。2つの製品（例えばGmailとChat）が
+同じモデルを別々にデプロイしても、いずれもモデルを完全に活用していない場合、各デプロイメントの
+余剰容量は無駄になってしまう。</p>
+<p>推奨される解決策には以下が含まれる：</p>
+<dl>
+<dt>モデルの統合</dt>
+<dd>
+<p>本番環境にデプロイする
+モデルバリアントのユニークな数を制限する。</p>
+</dd>
+<dt>ファインチューニングよりもプロンプトエンジニアリング</dt>
+<dd>
+<p>機能ごとに個別の特化モデルをデプロイするのではなく、
+システムプロンプトを活用して、単一の汎用モデルを
+複数のユースケースに合わせてカスタマイズすることを推奨する。</p>
+</dd>
+<dt>マルチテナント対応</dt>
+<dd>
+<p>インフラストラクチャレベルでの断片化を回避するため、
+異なる製品間でモデルデプロイメントを共有する方法を検討する<a data-primary="accelerator hardware" data-secondary="capacity planning" data-type="indexterm" id="id2804"></a><a data-primary="capacity planning" data-secondary="accelerator hardware" data-startref="cappln_acchrdw_ume" data-tertiary="utilization as metric for efficiency" data-type="indexterm" id="id2805"></a><a data-primary="metrics" data-secondary="business efficiency" data-startref="met_buseff" data-type="indexterm" id="id2806"></a> 。</p>
+</dd>
+</dl>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Centralized Fleet Management to Enable Agility" data-type="sect2"><div class="sect2" id="ch20_centralized_fleet_management_to_enable_agility">
+<h2>Agile 俊敏性を実現する集中型フリート管理</h2>
+<p><a data-primary="accelerator hardware" data-secondary="centralized fleet management" data-type="indexterm" id="id2807"></a><a data-primary="capacity planning" data-secondary="accelerator hardware" data-tertiary="centralized fleet management" data-type="indexterm" id="id2808"></a>の多様なアクセラレータからなる大規模なフリートを、
+さまざまなチームや製品領域に分散して管理すると、
+リソースの遊休化や、最も必要とされる場所へ
+キャパシティをシフトできないことなど、重大な非効率性が生じる可能性がある。集中型フリート管理戦略を
+実装することで、大規模な共有アクセラレータ・キャパシティ・プールを構築できる。
+リソースをプールすることで統計的多重化効果が強化され、
+個々のユーザからのピーク需要を平準化し、フリート全体の
+稼働率を向上させる。</p>
+<p>多くの場合、中央機能によって管理されるこの共有モデルにより、
+より機敏なリソース割り当てが可能となり、影響が最も大きい領域や
+最も差し迫ったニーズがある領域へ、キャパシティを動的に
+シフトさせることができる。このアプローチは
+サイロ化を解消し、高価なハードウェアが組織の一部で
+遊休状態にある一方で、別の部分がリソース不足に陥る
+といった事態を防ぐ。</p>
+</div></section>
+<section data-pdf-bookmark="Accelerator Hardware Fungibility" data-type="sect2"><div class="sect2" id="ch20_accelerator_hardware_fungibility">
+<h2>アクセラレータ・ハードウェアの互換性</h2>
+<p>AIハードウェアの<a data-primary="accelerator hardware" data-secondary="fungibility" data-type="indexterm" id="acchrdw_fngblt"></a><a data-primary="hardware" data-secondary="fungibility" data-type="indexterm" id="hdwr_fng"></a>環境は、アクセラレータの世代の急速な進化と
+多様なアーキテクチャによって特徴づけられる。ML
+ワークロードを特定のハードウェアの種類や世代に密結合することは、
+特定のプラットフォーム向けに最適化するために必要な、
+時間のかかる、主に手作業による作業と、このアプローチが
+容量計画やスケジューリングの面で提供する柔軟性との
+トレードオフを伴う。</p>
+<p>ハードウェアの互換性（fungibility）は、基盤となる
+アクセラレータの詳細を抽象化し、ワークロードが異なる
+タイプ（TPU 対 GPU）や世代間でシームレスに実行できるようにすることを目的としている。この分離は、
+以下の点において極めて重要である：</p>
+<dl>
+<dt>サプライチェーンのレジリエンス</dt>
+<dd>
+<p>これにより、単一の種類の
+チップに対する依存関係が低減される。</p>
+</dd>
+<dt>コスト最適化</dt>
+<dd>
+<p>利用可能なハードウェアの中で最も
+費用対効果の高いものに対して、機会を捉えたスケジューリングが可能になる。アクセラレータの柔軟性は、
+交渉におけるポジションを向上させ、全体的なコストを削減する。</p>
+</dd>
+<dt>スケジューリングの向上</dt>
+<dd>
+<p>これにより、任意のジョブに対して利用可能なリソースの
+プールが拡大する。</p>
+</dd>
+<dt>キャパシティ計画の簡素化</dt>
+<dd>
+<p>これにより、特定のハードウェアではなく、
+集計された演算ニーズに基づいた計画が可能になる。</p>
+</dd>
+</dl>
+<p>互換性を実現するには、ソフトウェアによる抽象化とコンパイラの
+サポート、あるいは各ターゲットアクセラレータ向けにプラットフォーム固有の
+高性能カーネルを実装する専任チームが必要となる。XLAのような
+技術は、MLモデルをコンパイルして様々なハードウェア構成で
+効率的に実行できるようにすることで、極めて重要な役割を果たしている。データセンターのインフラ、電力、冷却を
+標準化するためのプラットフォームレベルの取り組みも、
+ハードウェアの<a data-primary="accelerator hardware" data-secondary="fungibility" data-startref="acchrdw_fngblt" data-type="indexterm" id="id2809"></a><a data-primary="hardware" data-secondary="fungibility" data-startref="hdwr_fng" data-type="indexterm" id="id2810"></a> の互換性を高める一助となっている。</p>
+</div></section>
+<section data-pdf-bookmark="Automating Capacity Planning" data-type="sect2"><div class="sect2" id="ch20_automating_capacity_planning">
+<h2>キャパシティプランニングの自動化</h2>
+<p>LLMsの手動によるキャパシティ<a data-primary="capacity planning" data-secondary="automating" data-type="indexterm" id="id2811"></a><a data-primary="automation" data-secondary="capacity planning" data-type="indexterm" id="id2812"></a>計画は、システムの
+スケールアップに伴い、維持が困難になる可能性がある。</p>
+<p>考えられるアプローチの一つは、推論エンジンにクエリごとのコストを
+報告する機能を組み込むことだ。その後、キャパシティの自動化により、有機的な需要（
+既存のトラフィックの自然かつ漸進的な増加）を予測し、計画された
+非有機的な立ち上げ（新機能、
+モデルのアップグレード、または大規模なテナントの導入によって引き起こされる段階的な増加）を加算する。 この自動化機能は、
+これらの入力情報に基づいてキャパシティデプロイメント計画を提案する。新機能による
+予想される非有機的成長を推定するため、その機能に関する小規模な実験を
+実行しているサーバのキャパシティ使用量をトラッキングし、
+そのコストをフルデプロイメント時に外挿する。この自動化機能（<a data-type="xref" href="#ch20_fig03">図20-3</a>）は中期的なサイジング（ベースラインキャパシティ）を処理し、オートスケーリングが
+短期的なトラフィックの急増を管理する。</p>
+<figure><div class="figure" id="ch20_fig03">
+<img alt="Diagram illustrating the flow of capacity planning, showing the interaction between organic and inorganic demand, order accelerators, allocation processes, and production endpoints." src="assets/sre2_2003.png"/>
+<h6><span class="label">図 20-3. </span>キャパシティ計画の<span class="label">自動化 </span></h6>
+</div></figure>
+</div></section>
+<section data-pdf-bookmark="Scheduling Primitives" data-type="sect2"><div class="sect2" id="ch20_scheduling_primitives">
+<h2>スケジューリングプリミティブ</h2>
+<p>CPUベースのワークロード向けに設計された従来の<a data-primary="accelerator hardware" data-secondary="schedulers" data-type="indexterm" id="acchrdw_schd"></a><a data-primary="ML workloads" data-secondary="schedulers, features" data-type="indexterm" id="mlwrkld_shdlr_ftrs"></a><a data-primary="schedulers, ML workloads" data-type="indexterm" id="schdlrs_mlwrklds"></a>スケジューラには、
+MLアクセラレータリリソースを効率的に管理するために必要なプリミティブが欠けていることが多く、
+その結果、ビニングの効率性が低く、利用率が低くなってしまう。<sup><a data-type="noteref" href="ch20.html#id2813" id="id2813-marker" translate="no">12</a></sup> MLワークロードには
+独自の特性があり、特殊化されたスケジューリング
+機能が必要となる。最も関連性の高いものは以下の通りだ：</p>
+<dl class="pagebreak-before less_space">
+<dt>トポロジーを考慮したスケジューリング</dt>
+<dd>
+<p>多くの大規模なトレーニングジョブでは、
+アクセラレータチップ間の特定のネットワークトポロジーが必要となる。例えば、高速なチップ間相互接続（ICI）リンクを介して
+接続された TPU スライスなどだ。
+スケジューラは、これらのトポロジーの制約を理解し、必要な要件を満たす
+マシンセットにジョブを割り当てる必要がある。</p>
+</dd>
+<dt>グループスケジューリング</dt>
+<dd>
+<p>密結合型の分散トレーニングジョブの場合、すべての
+タスクを
+<span class="keep-together">同時に</span>スケジューリングする必要がある<span class="keep-together">。</span></p>
+</dd>
+<dt>グッドプットを考慮したスケジューリング</dt>
+<dd>
+<p>スケジューラは、特にプリエンプションが頻繁に発生し、
+ワークロードの競合が激しい環境において、ジョブの進捗状況
+および完了の可能性に基づいて優先順位を付ける。</p>
+</dd>
+<dt>アクセラレータ・トポロジーのデフラグ</dt>
+<dd>
+<p>スケジューラは、大規模モデルの<a data-primary="ML workloads" data-secondary="schedulers, features" data-startref="mlwrkld_shdlr_ftrs" data-type="indexterm" id="id2814"></a><a data-primary="schedulers, ML workloads" data-startref="schdlrs_mlwrklds" data-type="indexterm" id="id2815"></a> <a data-primary="accelerator hardware" data-secondary="schedulers" data-startref="acchrdw_schd" data-type="indexterm" id="id2816"></a>トレーニングおよび推論のために、連続したアクセラレータの大きなグループを
+利用可能な状態に保つよう、ジョブの配置を能動的に管理する。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Job-Specific Optimizations" data-type="sect2"><div class="sect2" id="ch20_job_specific_optimizations">
+<h2>ジョブ固有の最適化</h2>
+<p>一般的なフリートの<a data-primary="ML workloads" data-secondary="optimization" data-type="indexterm" id="id2817"></a><a data-primary="ML jobs, optimizing" data-type="indexterm" id="id2818"></a>やスケジューリング効率に加え、個々のMLジョブの構成や実行方法を最適化することで、
+大幅な効率向上が実現できる。</p>
+<p>同一のサービングユニットからの複数のモデルをビニングすることで、
+アクセラレータの稼働率を劇的に向上させることができる。特に、
+個々のモデルだけではハードウェアを完全に飽和させるのに十分なトラフィックが
+得られない推論ワークロードにおいて有効だ。これには、
+モデル間の効果的なリソース分離が必要となる、<sup><a data-type="noteref" href="ch20.html#id2819" id="id2819-marker" translate="no">13</a></sup> 各モデルのリソース消費量（HBM、演算能力）に基づいた
+サーバ内でのインテリジェントなモデルビニング、およびモデルの
+動的なロードとアンロードが必要となる。</p>
+<p>MLアクセラレータ・フリートでは、本番環境に不可欠なジョブと
+優先度の低いワークロードが混在して実行されることがある。例えば、サービング需要が時折低下して生じた余剰容量を利用して、
+トレーニングや研究用のジョブを実行する場合などだ。
+高優先度の
+ジョブが必要時にリソースにアクセスできるようにするには、効果的なプリエンプションメカニズムが不可欠だ。長時間実行されるトレーニングジョブの場合、
+作業の損失を最小限に抑えるために、プリエンプションと頻繁かつ効率的なチェックポイント作成を
+組み合わせる必要がある。状態を迅速に保存・復元する能力は、
+フリートの生産性を高く維持するために極めて重要だ。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Energy Consumption and Sustainability" data-type="sect1"><div class="sect1" id="ch20_energy_consumption_and_sustainability">
+<h1>エネルギー消費と持続可能性</h1>
+<p>AIインフラストラクチャが<a data-primary="AI infrastructure, energy consumption considerations" data-type="indexterm" id="aiinf_eccons"></a><a data-primary="energy consumption, AI infrastructure" data-type="indexterm" id="enrgcons_aiinfr"></a> に求めるエネルギーは、
+業界にとって真の課題となっている。これはSREにとって周辺的な懸念事項ではなく、
+キャパシティプランニング、インフラ設計、そして
+電力網そのものの物理的限界が積集合する地点に位置する。 この課題に対処するには、
+データセンターのプロビジョニング、運用、
+最適化に関する長年の前提を見直す必要がある。この課題は同時に
+機会ももたらす。AIワークロードが本来持つ柔軟性を活用することで、
+SREは容量計画にデマンドレスポンス機能を組み込み、
+電力網全体の安全性を高めるべきだ。<sup><a data-type="noteref" href="ch20.html#id2820" id="id2820-marker" translate="no">14</a></sup> このセクションでは、
+エネルギー情勢がどのように変化したか、電力を
+第一級のリソース制約として責任を持って管理するために用いるテクニック、
+そして消費量が容量を上回った際に失敗を防ぐために必要な要件について考察する。</p>
+<section data-pdf-bookmark="Shifting Landscape" data-type="sect2"><div class="sect2" id="ch20_shifting_landscape">
+<h2>変化する状況</h2>
+<p>機械学習（ML）ワークロードへの注目が高まるにつれ、データセンターの電力消費パターンは劇的に変化した。以前は、
+他のシステムのボトルネックに比べれば電力は豊富だったが、現在では
+電力自体がボトルネックとなっている。その理由は2つある。1台あたりのマシンレベルで見ると、各マシンにはより多くのチップが搭載されており、各チップの
+消費電力も増えている。一般的なMLマシンは、CPUのみを搭載したマシンに比べて
+3倍以上の電力消費量がある。</p>
+<p>MLマシンには厳しいコロケーション要件がある。従来のCPUのみの
+サービングワークロードは、他のマシンの有無にかかわらず
+処理を進めることができる。代替可能な最小単位は1台である。一方、ML
+トレーニングワークロードは、必要なすべての
+マシンが同じネットワーク上に、あるいは少なくとも非常に
+近接した場所に存在する場合にのみ進行できる。その代替可能な最小単位ははるかに大きく、多くの場合
+数千台規模になる。 これは通常、数千台のマシンを意味し、そのすべてが同じ電力網上に配置される必要がある。あるワークロードに1,000台のマシンが必要だと仮定すると、実用上最小限のエネルギーフットプリントは、従来のCPUワークロードに比べておよそ3,000倍（消費量の3倍 × 1,000台）高くなる。データセンターの設計は、
+この増加したエネルギー需要に対応するために大規模化している。</p>
+<p>使用パターンも異なる。CPUワークロードの処理は通常、
+1日単位のピークと谷のパターンに従うのに対し、MLトレーニングワークロードの使用状況は、
+数十メガワット規模の電力変動と
+ほぼ瞬時のスピードを伴う、巨大な方形波に似ている。<sup><a data-type="noteref" href="ch20.html#id2821" id="id2821-marker" translate="no">15</a></sup>
+急激な電力消費の増減は、
+絶え間ない温度変動によるTPUやGPUの寿命短縮や、
+ラックおよびデータセンター機器の損傷など、深刻な影響を及ぼす可能性がある。データセンターの外では、
+電力網や電力会社にも影響が及ぶ可能性がある。 大規模な
+エネルギー消費企業は、かねてより電力供給業者と
+「中断可能電力契約」を結んでいる。したがって、需要応答計画を作成することは、
+大規模データセンター、電力網、および
+発電の計画において極めて重要な要素であり、これにより、高額なインフラ投資を削減し、
+送電網の混雑を緩和し、運用信頼性を高め、
+脱炭素化の目標を支援することができる。<sup><a data-type="noteref" href="ch20.html#id2822" id="id2822-marker" translate="no">16</a></sup> これらの分野やその他の分野におけるGoogleの「<a data-primary="AI infrastructure, energy consumption considerations" data-startref="aiinf_eccons" data-type="indexterm" id="id2823"></a>」の持続可能性への取り組みについて
+詳しく知りたい場合は、「<a href="https://sustainability.google">Google Sustainability</a>」をフォローしてほしい。</p>
+</div></section>
+<section data-pdf-bookmark="Power Oversubscription" data-type="sect2"><div class="sect2" id="ch20_power_oversubscription">
+<h2>電力のオーバーサブスクリプション</h2>
+<p>エネルギーがハードウェアおよびソフトウェア
+システム全体においてボトルネックとなりつつある<a data-primary="AI infrastructure, energy consumption considerations" data-secondary="oversubscribing" data-type="indexterm" id="id2824"></a>、従来の最適化戦略も進化させなければならない。一般的な
+原則は、物理マシンに対してエネルギー容量をオーバーサブスクリプションすることだ。</p>
+<p>これが実際に何を意味するのかをよりよく理解するために、
+例えを考えてみよう。座席数が100席しかないフライトに105枚のチケットを販売することは、
+利用可能な電力容量が100台分しかサポートできない状況で105台のマシンをプロビジョニングすることに相当する。予期せぬ遅延や
+直前の緊急事態により搭乗しなかった乗客は、十分に活用されていないマシンに似ており、その結果、
+期待よりも電力消費量が低くなる。</p>
+<p>出発時刻について柔軟に対応でき、
+後の便に乗っても構わないという乗客もいる。これらは
+、スケジューリングに柔軟性のある
+バッチジョブに例えられる。</p>
+<p>失敗が発生した場合はどうなるか。105人の乗客全員が搭乗した場合、5人の乗客は
+座席を確保できない。彼らは不満を抱き、航空会社は彼らに補償金を支払わなければならない。しかし、この追加費用は通常の運用における
+追加のチケット売上によって相殺されるため、航空会社は
+時折この結果を受け入れる用意がある。</p>
+<p>データセンターでは、すべてのマシンで同時に利用率の急上昇が発生する可能性がある。この場合、パワードドメインの定格電力を
+超えないようにするために、一部のワークロードを
+強制的に切り捨てなければならないことがある。これにより、ワークロードの可用性が低下する可能性がある（
+必ずしもSLOに違反するわけではないが）、これは航空会社が
+座席を確保できなかった乗客に補償をしなければならない状況に類似している。</p>
+<p>サーキットブレーカーが作動する前に迅速に対応し、消費電力を削減するためには、継続的かつ正確な電力監視に加え、
+ソフトウェアによってトリガーされる電力削減のための遅延に敏感な
+フィードバックループが必要となる。</p>
+</div></section>
+<section data-pdf-bookmark="SLOs" data-type="sect2"><div class="sect2" id="ch20_slos">
+<h2>SLO</h2>
+<p><a data-primary="AI infrastructure, energy consumption considerations, error budget for SLOs" data-type="indexterm" id="id2825"></a>による電力容量不足に起因する可用性の低下は、他の種類の障害と同様に、
+ワークロードのSLOにおけるエラーバジェットに含まれる。しかし、他の障害ソースとは異なり、電力障害では多くのワークロードにまたがる相関した同時失敗が頻繁に発生する。この種の
+失敗に感度の高いサービスは、パワードメイン
+（例：ラック、列、バスダクト）全体に冗長性を確保してプロビジョニングすべきである。</p>
+</div></section>
+<section data-pdf-bookmark="Optimization Principles" data-type="sect2"><div class="sect2" id="ch20_optimization_principles">
+<h2>最適化の原則</h2>
+<p>電力消費量とマシン利用率の関係（<a data-primary="AI infrastructure, energy consumption considerations" data-secondary="power optimization" data-type="indexterm" id="id2826"></a>）は
+線形ではない。これは、電力単位あたりのパフォーマンスを最大化する方法に
+大きな影響を与える（<a data-type="xref" href="#ch20_fig04">図20-4</a>）。</p>
+<figure><div class="figure" id="ch20_fig04">
+<img alt="Graph showing the relationship between normalized GCU utilization and normalized power utilization, illustrating the non-linear increase in power consumption with machine utilization, and highlighting the median power utilization curve." src="assets/sre2_2004.png"/>
+<h6><span class="label">図 20-4. </span>電力単位あたりの<span class="label">パフォーマンス </span></h6>
+</div></figure>
+<p>Y切片はマシンのアイドル時の消費電力（マシン利用率が0％時の
+電力利用率）である。利用率0％でアイドル状態にあるマシンでも、
+無視できない量の電力を消費する。 消費電力の曲線は、
+マシンの稼働率が高くなるにつれて平坦化する。例えば、マシンの稼働率を
+75%から80%に上げても消費電力の増加はわずかであるのに対し、30%から35%に上げるとはるかに大きな増加をもたらす。これは、消費電力をより効率的にし、ワットあたりのFLOPSを最大化するためには、マシンを可能な限り高い
+稼働率で稼働させるべきであることを意味する。ただし、パフォーマンス上の理由から、マシンの稼働率には上限がある。 CPUのみのワークロードでは一般的だが、
+MLトレーニングではあまり一般的ではないマルチテナント環境では、ワークロード間のマシン分離の
+失敗（例：カーネルロックの競合、CPUアクセスの競合、メモリ
+帯域幅の飽和）が頻繁に発生し、これらは
+マシンの<span class="keep-together">稼働率が</span>
+高くなったときにのみ明らかになる<span class="keep-together">。</span></p>
+</div></section>
+<section data-pdf-bookmark="Safety Principles" data-type="sect2"><div class="sect2" id="ch20_safety_principles">
+<h2>安全性の原則</h2>
+<p>最適化における<a data-primary="AI infrastructure, energy consumption considerations" data-secondary="safety considerations" data-type="indexterm" id="aiinf_ecc_sftcons"></a>の主な安全原則は、消費量が容量を上回ったことを
+検知し、物理的なサーキットブレーカーが作動して
+不必要に長い復旧時間を招く前に、迅速に
+電力を遮断できるシステムを構築することだ。</p>
+<p>電力関連の失敗は、過剰な消費（例：
+オーバーサブスクリプション）によるものであれ、基盤となるインフラの
+失敗（例：トランスフォーマーの停止）によるものであれ、突発的かつ非正常に発生する。不適切な
+マシンシャットダウンからの復旧は、時間がかかり、混乱を招く。複雑な
+依存関係を持つソフトウェアシステムを再起動することも、復旧
+時間を増加させる。</p>
+<p>ソフトウェアのワークロードを制御してエネルギー消費を抑制する主な方法は
+3つある。これらを組み合わせて、電力削減能力、反応時間、復旧時間、および
+パフォーマンスへの影響のバランスを取る必要がある。反応時間は特に重要である。
+一般的なサーキットブレーカーは、過剰な電力や電流に耐えられるのは<em>わずか数
+秒間</em>だけで、それ以上続くとトリップし、ドメイン全体が瞬時に停電してしまうからだ。選択肢は以下の通りである：</p>
+<dl>
+<dt>スロットリング</dt>
+<dd>
+<p>MLマシンにおいて、アクセラレータの演算能力をスロットリングすること（
+ホストCPUやアクセラレータメモリとは対照的に）は、マシンの中で最も電力を消費する部分を対象とするため、
+最も電力効率の高いアプローチである。 これにより、
+スロットリング開始後、即座に（ミリ秒単位で）消費電力が低減され、スロットリングが終了すると
+急速に消費電力が回復する。これにより、
+マシンのアイドル時消費電力（マシン利用率 0% 時の
+消費電力）程度まで、きめ細かく消費電力を削減できる。ただし、
+スロットリングの深度に応じたパフォーマンスへの影響を特定することは困難である。</p>
+</dd>
+<dt>タスクの終了</dt>
+<dd>
+<p>このアプローチでは、ワークロードに優先順位を割り当て、各優先順位帯内で
+タスクを順次（SIGKILLシグナルを介して）終了させながら、消費電力が安全な閾値を下回ったかどうかを確認する。下回っていない場合は、
+次の優先順位帯に移る。タスクの終了と消費電力の確認を繰り返すこのループが効果を発揮するまでには、数秒程度かかる。マシン上の
+すべてのワークロードが除去されると、消費電力はマシンの
+アイドル時の消費電力まで低減される。</p>
+</dd>
+<dt>マシンのシャットダウン</dt>
+<dd>
+<p>残りのアイドル時の消費電力を除去する唯一の方法は、
+マシンをシャットダウンすることだ。マシンは数秒以内に
+シャットダウンしなければならないため、シャットダウンが
+正常に行われ、マシンに問題なく起動できることを
+慎重に確認する必要がある。</p>
+</dd>
+</dl>
+<p>エネルギー消費を管理する際の全体的な目標は、削減するkWあたりの
+性能低下を最小限に抑え、消費電力を安全なレベルまで低減するために
+可能な限り少ない電力を削減することである。</p>
+<p>電力事象が検出されると、デマンドレスポンス計画が
+発動する。まず、スロットリングを用いて電力消費を迅速に削減し、
+電圧低下や電圧上昇などの過渡事象中に不要なワークロードの削減を最小限に抑える。電力事象が5秒以上続く場合、
+タスク終了シーケンスまたはマシンのシャットダウン手順が開始される。 タスクの
+終了とマシンのシャットダウンのどちらを選択するかは、
+電力不足時にマシンのアイドル電力をサポートするようデータセンターが<a data-primary="AI infrastructure, energy consumption considerations" data-secondary="safety considerations" data-startref="aiinf_ecc_sftcons" data-type="indexterm" id="id2827"></a><a data-primary="energy consumption, AI infrastructure" data-startref="enrgcons_aiinfr" data-type="indexterm" id="id2828"></a>でプロビジョニングされているかどうかに依存する。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Security and Compliance" data-type="sect1"><div class="sect1" id="ch20_security_and_compliance">
+<h1>セキュリティとコンプライアンス</h1>
+<p>Googleはかねてより、<a href="https://saif.google">Secure AI Framework
+(SAIF)</a>を推進し、<a data-primary="Secure AI Framework (SAIF)" data-type="indexterm" id="id2829"></a><a data-primary="SAIF (Secure AI Framework)" data-type="indexterm" id="id2830"></a>AIリスクに対する適切な考え方を促し、
+システムが責任を持って構築・デプロイされるよう確保してきた。AI、
+特にLLMsや生成AIを本番システムに統合することは、
+新たなセキュリティ上の課題をもたらし、既存の課題を増幅させる。SREにとって、SAIFを活用してこれらのリスクを大規模に理解し緩和することは、
+信頼性が高く安全なAIサービスを構築・運用するために不可欠である。
+本節では、本番環境における脅威の状況、防御のためのプラットフォームの
+機能、および変化し続けるコンプライアンス要件について考察する。</p>
+<section data-pdf-bookmark="Threats and Challenges" data-type="sect2"><div class="sect2" id="ch20_threats_and_challenges">
+<h2>脅威と課題</h2>
+<p>従来の<a data-primary="AI systems" data-secondary="security" data-tertiary="challenges" data-type="indexterm" id="aisys_sec_chlngs"></a><a data-primary="security" data-secondary="AI system challenges" data-type="indexterm" id="sec_aisyschal"></a>システムでは、コードバイナリが盗難の
+主な標的となることはほとんどなく、ユーザーデータが標的となる。AIシステムでは、モデル自体、およびその
+トレーニングに使用されたデータが、巨額の設備投資と貴重な
+知的財産を構成する。ML資産は攻撃者にとって格好の標的となり得るため、
+そのライフサイクル全体を通じて保護するためのセキュリティ対策が
+必要となる。これには、モデルの直接的な流出の防止や
+不正アクセスの検出が含まれる。</p>
+<p>また、AIシステムには、
+攻撃対象領域を大幅に拡大させるアーキテクチャパターンや依存関係が存在する。厳格な型付けが施された入力を特徴とする従来のAPIとは異なり、
+AI APIは多くの場合、自由度が高く柔軟であり、
+自然言語やその他の非構造化入力を受け入れるように設計されている。決定的なのは、
+これらのシステムのアーキテクチャが、制御ロジックとユーザーデータを
+混在させることで、根本的な脆弱性を生み出している点だ。 このような環境下では、
+モデルの基礎的な構成および
+<span class="keep-together">動作</span>
+境界として機能するシステムプロンプトが、ユーザ
+入力と同じチャネルを通じて処理される。この指示とデータの混在により、
+モデルがユーザの悪意ある入力を、
+本来のシステム制約に対する正当な上書きとして扱ってしまうのを防ぐことは、極めて
+困難となる。 この
+柔軟性により、これらのシステムはプロンプトインジェクションの被害を受けやすくなっている。プロンプトインジェクションとは、悪意のある入力が
+モデルを操作し、システムの指示や安全
+フィルターを無効化させる攻撃である。この種のリスクを緩和するには、Google Cloud Armorのような、モデルの
+入力と出力をチェックするレイヤーが必要となる。<sup><a data-type="noteref" href="ch20.html#id2831" id="id2831-marker" translate="no">17</a></sup></p>
+<p>入力レイヤー以外にも、AIシステムの構成には他の
+リスクが
+<span class="keep-together">存</span>在する<span class="keep-together">。</span></p>
+<dl>
+<dt>サプライチェーンの脆弱性</dt>
+<dd>
+<p>AIシステムは、事前学習済みモデル、オープンソースのデータセット、
+サードパーティ製フレームワークからなる複雑な
+サプライチェーンに大きく依存している。SREは、これらの外部依存関係を
+バイナリインポートと同様に厳格に扱わなければならない。なぜなら、改ざんされた重みや汚染された
+データセットは、既存のプロセスでは検出が困難な
+バックドアをもたらす可能性があるからだ。</p>
+</dd>
+<dt>エージェント関連のリスク</dt>
+<dd>
+<p>（<span class="keep-together">Model</span>Context<span class="keep-together">Protocolのような</span>
+プロトコルを介して）外部システムと
+やり取りするエージェントへの移行は、新たな
+信頼境界を生み出す。エージェントが他のエージェントと
+（エージェント間）やり取りする場合、これらの信頼関係の
+複雑さは倍増する。本番環境の管理者は、
+
+他のシステムでツールを呼び出したり状態を変更したりする権限<span class="keep-together">を持つ自律型エージェント</span>の
+影響範囲を考慮すべきだ。<a data-type="xref" href="#ch20_fig05">図20-5を</a>参照のこと。これは、エージェントによるコード実行や動的コード実行のリスクに対処するための、我々の多層防御アプローチを示している。</p>
+</dd>
+<dt>動的コード実行</dt>
+<dd>
+<p>本番環境の
+安定性にとって最も重要なのは、データ分析などのタスクを実行するために、
+その場でコードを生成・実行するシステムの傾向だろう。これにより、
+リモートコード実行がバグではなく機能として事実上導入されることになる。厳格な
+サンドボックス化とリソース制約がなければ、この機能は
+基盤となるインフラ全体に重大なリスクをもたらす。</p>
+</dd>
+</dl>
+<figure><div class="figure" id="ch20_fig05">
+<img alt="Diagram illustrating Google's layered AI agent security approach, emphasizing runtime policy enforcement, reasoning-based defenses, and testing for vulnerabilities." src="assets/sre2_2005.png"/>
+<h6><span class="label">図 20-5. </span>AIエージェントのセキュリティに対する<span class="label">Google の </span>ハイブリッドな多層防御アプローチ<sup><a data-type="noteref" href="ch20.html#id2832" id="id2832-marker" translate="no">18</a></sup></h6>
+</div></figure>
+<p>これらの技術的課題は、不安定な規制
+環境の中で生じている。AI規制は未成熟で変動が激しく、コンプライアンス
+要件が予告なく変更される可能性がある。この不確実性により、我々は
+先を見据えた設計の考え方を採用せざるを得ない。あらゆる
+コンプライアンス上の仮定をアーキテクチャに深く組み込むことはできない。その代わりに、スタックの完全な再構築<a data-primary="AI systems" data-secondary="security" data-startref="aisys_sec_chlngs" data-tertiary="challenges" data-type="indexterm" id="id2833"></a><a data-primary="security" data-secondary="AI system challenges" data-startref="sec_aisyschal" data-type="indexterm" id="id2834"></a> を必要とせずにセキュリティ態勢を適応させられるような、柔軟なシステムを構築しなければならない。</p>
+</div></section>
+<section data-pdf-bookmark="Scaling Through the Platform" data-type="sect2"><div class="sect2" id="ch20_scaling_through_the_platform">
+<h2>プラットフォームを通じたスケーリング</h2>
+<p>本番システムの最終的な<a data-primary="AI systems" data-secondary="security" data-tertiary="policies and threat models" data-type="indexterm" id="aisys_sec_polthrtmod"></a>所有者として、我々は
+セキュリティおよびコンプライアンス要件を運用化する上で独自の立場にある。そのためには、
+他のエンジニアリング部門と緊密にコラボレーションして
+関連するポリシーや脅威モデルを策定し、その後、本番プラットフォーム、
+監視、自動化における我々の豊富な
+知見を活用して、信頼性と
+持続可能性を念頭に置きながら、その結果として導き出された制御策を大規模に
+実装しなければならない。</p>
+<p>これらの目標を達成する最も効果的な方法は、共通のAIインフラストラクチャおよびプラットフォームサービスへの
+統合を推進することだ。SREがリソース効率性を最適化するために共通プラットフォームを
+推進するのと同様に、この
+一元化によって、セキュリティ
+体制やコンプライアンス要件を統一的に適用することが可能になる。制御機能をモデル提供プラットフォームに
+直接組み込むことで、監査ログ、アクセスの透明性、その他の強制可能な制約といった
+機能を、多数のアプリケーションやユースケースにわたって拡張性を持って
+確保できる。</p>
+<p>その一例が、Googleの「Private AI Compute」サービスである。これは、推論
+ペイロードが内部関係者やインフラ運用者からアクセスできないようにする。これは、
+信頼できる実行環境（TEE）をプラットフォームがシームレスにサポートすることで実現されており、
+これによりワークロードがハードウェア層に至るまで
+隔離される。 この暗号による隔離により、プロセス中に
+機密性の高いユーザデータも貴重なモデルの知的財産もメモリ上で
+可視化されないことが保証され、内部関係者や侵害されたインフラによる
+データ流出のリスクを緩和する。</p>
+<p>しかし、一元化されたプラットフォームを義務化すると、許容できないほどの
+摩擦が生じ、急速に進展する最先端のAI開発に取り組む個々のチームの
+柔軟性が大幅に損なわれる恐れがある。 このトレードオフのバランスを
+取ることは不可欠だ。インフラを時期尚早に固定化してしまうと、
+プロダクト・マーケット・フィットを見出すために必要なビジネスのスピードが阻害される恐れがある。したがって、
+AIスタック構成要素のプラットフォーム化のタイミングを慎重に計り、
+初期の探索段階においては、特注の解決策こそが
+最も現実的な<a data-primary="AI systems" data-secondary="security" data-startref="aisys_sec_polthrtmod" data-tertiary="policies and threat models" data-type="indexterm" id="id2835"></a>な道である可能性を認めることが極めて重要だ。</p>
+</div></section>
+<section data-pdf-bookmark="Enhanced Observability for AI Security" data-type="sect2"><div class="sect2" id="ch20_enhanced_observability_for_ai_security">
+<h2>AIセキュリティのための可観測性の強化</h2>
+<p>従来の<a data-primary="AI systems" data-secondary="security" data-tertiary="enhanced observability considerations" data-type="indexterm" id="id2836"></a><a data-primary="observability" data-secondary="enhanced, AI system security" data-type="indexterm" id="id2837"></a>の可観測性では、AIシステムがもたらす特有のセキュリティおよび
+コンプライアンス上の課題に対応するには不十分だ。AIシステム、特に
+LLMsやエージェントを伴うものは、しばしば不透明に機能するため、
+その挙動を理解したり、望ましくない活動を検知したりすることが困難になる。これらのシステムの謎を解き明かし、
+安全に動作させるためには、可観測性の
+強化が必要だ。これは、インフラストラクチャだけでなく、
+AI固有の構成要素や抽象化層にも計測機能を組み込むことを意味する。 必要なのは、
+プロンプトとレスポンスの詳細な
+ロギング（機密データは適切に
+マスキングした上で）、エージェントが呼び出すあらゆるツールやAPIの
+入力と出力、さらには可能であればエージェントの内部的な「推論」や
+意思決定プロセスのトレースである。</p>
+<p>この特殊な可観測性データは、いくつかの理由から極めて重要だ。これにより、
+入力パターンやAIの振る舞いにおける予期せぬ偏差を分析することで、
+潜在的なプロンプトインジェクションの試みを検出できる。また、
+自律型エージェントが実行したアクションを監査し、
+それらが想定された権限やユーザの意図に沿っていることを確認することも可能になる。この可観測性
+データは、時間的制約のある検出を行うために、リアルタイムで活用される必要がある場合がある。 この
+場合、埋め込みを用いたセマンティックドリフトチェックや、
+ヒューリスティックおよび正規表現フィルターといった高速なメカニズムが好ましい。より
+包括的な検出のためには、「モデル・アズ・ア・ジャッジ」といった高度なテクニックを
+活用できる。これは、高度な機械学習モデルを用いて
+AIワークフローを評価し、セキュリティを含む（ただし
+これに限定されない）リスクを伴うかどうかを判断するものである。</p>
+<p>セキュリティインシデントが発生した場合、この豊富なデータは
+フォレンジックにおいて極めて貴重であり、攻撃がどのように発生したか、また
+将来的な再発をどのように防止すべきかを理解するのに役立つ。この深いレベルの洞察がなければ、
+複雑なAIシステムのセキュリティ確保と信頼の確立は、ほぼ不可能なタスクとなる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Conclusion" data-type="sect1"><div class="sect1" id="ch20_conclusion">
+<h1>結論</h1>
+<p>AIやMLの登場はソフトウェアエンジニアリングに多大な影響を与えており、
+SREも例外ではない。SREの役割は、
+決定論的ソフトウェアの管理から、かつてないほど高速かつ厳しいリソース制約の下で、
+確率論的なAIワークロードに対応するエンジニアリングへと拡大している。
+しかし、SREは常にこのバランス調整に取り組んできた。すなわち、
+機能の迅速なデプロイというビジネス上不可欠な要求と、
+運用上の信頼性および効率性という柱との間に存在する
+本質的な緊張関係を解消することである。</p>
+<p>概念的には同じであっても、AIのサポートへの移行に伴い、
+SREのツールセット全体にわたる技術的・運用上の
+大幅な適応が必要となった。信頼性はもはや二値的な指標ではなく、
+カスタマイズされたSLOや、サービス提供に特化した遅延メトリックに基づいた
+品質や非決定論的な結果をも包含するようになった。<sup><a data-type="noteref" href="ch20.html#id2838" id="id2838-marker" translate="no">19</a></sup> 堅牢な検証パイプラインは今や、モデルや
+設定の頻繁な更新を安全にデプロイ・管理し、
+また、実現されなかった需要や断片化による損失から
+防御するために、ビジネス上不可欠となっている。</p>
+<p>本章で論じた実践は、AIにおけるSREの
+黎明期を象徴するものである。我々は、まだ誕生したばかりで急速に進化する
+ドメインで活動していることを認識しており、基盤となるモデルやアーキテクチャが
+超指数関数的な進歩を続けるにつれ、確立された実践が
+成熟し、新たな実践が生まれるものと期待している。今後の展開を楽しみにしている。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id2730"><sup><a href="ch20.html#id2730-marker">1</a></sup> SREcon21でのトッド・アンダーウッドによる基調講演「<a href="https://oreil.ly/8vQt1">SRE for ML: The First 10 Years and the Next 10」</a>を参照のこと。</p><p data-type="footnote" id="id2742"><sup><a href="ch20.html#id2742-marker">2</a></sup> スケジューリングプリミティブについては、<a data-type="xref" href="#ch20_scheduling_primitives">「スケジューリングプリミティブ</a>」で解説する<a data-type="xref" href="#ch20_scheduling_primitives">。</a></p><p data-type="footnote" id="id2743"><sup><a href="ch20.html#id2743-marker">3</a></sup> TorchTPUについて検討する。Claudio Basileらによる「<a href="https://oreil.ly/rfCCg">TorchTPU: GoogleスケールでのTPU上でのPyTorchのネイティブ実行」</a>（Google for Developersブログ、2026年4月7日）を参照のこと。</p><p data-type="footnote" id="id2744"><sup><a href="ch20.html#id2744-marker">4</a></sup> Roy Frostig、Matthew James Johnson、Chris Leary、<a href="https://oreil.ly/uMG89">「高レベルトレースによる機械学習プログラムのコンパイル」</a>、SysML Conference、2018年。</p><p data-type="footnote" id="id2753"><sup><a href="ch20.html#id2753-marker">5</a></sup> Wenxin Zhangら、<a href="https://oreil.ly/jCFp_">「ワークロード依存のサービスレートを用いた分散負荷分散」</a>、<em>第26回ACM経済学・計算機科学会議</em>（2025年）<em>の議事録</em>。</p><p data-type="footnote" id="id2755"><sup><a href="ch20.html#id2755-marker">6</a></sup> クリストファー・オルストンら、「<a href="https://oreil.ly/t53PS">TensorFlow-Serving：柔軟で高性能なMLサービング」</a>、NIPS 2017 MLシステムワークショップ。</p><p data-type="footnote" id="id2756"><sup><a href="ch20.html#id2756-marker">7</a></sup> 本番環境でのトレーニングとは異なり、本番環境でのサービングとは、高いレスポンスが期待され、やり取り型のトラフィックを処理するモデルを指す技術用語である。</p><p data-type="footnote" id="id2763"><sup><a href="ch20.html#id2763-marker">8</a></sup> 例えば、MLにおいて最も関連性の高いSLIとしてモデルの品質（性能／正確性）を特定したことについては、トッド・アンダーウッドがSREcon22でのプレゼンテーション「SREとML：その重要性」で言及している。2022年10月、オランダ・アムステルダムで開催されたUSENIX SREcon22 EMEAでの発表。 <a class="bare" href="https://oreil.ly/9Qr2U"><em class="hyperlink">https://oreil.ly/9Qr2U</em></a></p><p data-type="footnote" id="id2766"><sup><a href="ch20.html#id2766-marker">9</a></sup> アリッサ・ウォンパニックら、「<a href="https://oreil.ly/cDiLV">機械学習フリートの効率性：ML生産性グッドプットを用いた大規模Google TPUシステムの分析と最適化」</a>、プレプリント、arXiv、2025年4月20日。</p><p data-type="footnote" id="id2767"><sup><a href="ch20.html#id2767-marker">10</a></sup> 詳細については、D. Sculleyら、<a href="https://oreil.ly/tJdkL">「機械学習システムに潜む技術的負債」</a>を参照のこと。<em>第29回国際神経情報処理システム会議（NIPS）論文集</em>、2015年。</p><p data-type="footnote" id="id2769"><sup><a href="ch20.html#id2769-marker">11</a></sup> Google Platforms and Devices、Google DeepMind、およびGoogle Cloud、<a href="https://oreil.ly/Ta64x">「Google Private AI Compute：Cloudの力を活用したデバイス上のプライバシー保護の拡張」</a>（2025年）。</p><p data-type="footnote" id="id2813"><sup><a href="ch20.html#id2813-marker">12</a></sup> ビンパッキングとは、個々のMLモデルなど、複数の異なるワークロードを、それぞれの具体的な演算負荷やHBM占有量に基づいて、共有のハードウェアリソース（サーバやアクセラレータなど）上にインテリジェントにスケジューリングし、配置するプロセスを指す。ビンパッキングの目的は、ハードウェアの全体的な利用率を最大化し、断片化や容量の無駄を最小限に抑えることである。</p><p data-type="footnote" id="id2819"><sup><a href="ch20.html#id2819-marker">13</a></sup> 従来の分離は、より標準的なリソース（CPU、RAM、I/O、ネットワーク）に焦点を当てていたが、AIサービング環境では、より複雑な希少性の次元が導入される。 効果的な分離には、<em>HBMの</em>容量とスループット、定数重みおよび活性化値のシャッフルに使用される<em>PCIe／相互接続の帯域幅</em>、そしてホストCPUとは独立して動作する<em>アクセラレータコアのデューティサイクル</em>を考慮しなければならない。これらを適切に分離できないと、モデル間の干渉が発生する恐れがある。具体的には、あるモデルのプリフィルフェーズが、別のモデルのデコードフェーズのメモリ帯域幅を奪ってしまうような状況だ。</p><p data-type="footnote" id="id2820"><sup><a href="ch20.html#id2820-marker">14</a></sup> デマンドレスポンス機能に関する詳細については、Michael Terrell著「<a href="https://oreil.ly/80COk">スマートで手頃な価格の電力成長に向けた新たなマイルストーン」</a>（<em>Googleニュース</em>、2026年3月19日）を参照のこと。</p><p data-type="footnote" id="id2821"><sup><a href="ch20.html#id2821-marker">15</a></sup> Houle GanおよびParthasarathy Ranganathan、<a href="https://oreil.ly/TeCki">「Balance of Power: A Full-Stack Approach to Power and Thermal Fluctuations in MLインフラ」</a>、図5、<em>Google Cloudブログ</em>、2025年2月12日。</p><p data-type="footnote" id="id2822"><sup><a href="ch20.html#id2822-marker">16</a></sup> Xin Chen ほか、「<a href="https://oreil.ly/W-E2y">AIデータセンターの電力需要と送電網への影響：課題と展望」</a>、プレプリント、arXiv、2026年7月2日。</p><p data-type="footnote" id="id2831"><sup><a href="ch20.html#id2831-marker">17</a></sup> これをすぐに始めるためのコードラボについては、アビラミ・スクマランの<a href="https://oreil.ly/RrUnS">「Model Armorを用いたセキュアなエージェントシステムの構築」</a>を参照のこと<a href="https://oreil.ly/RrUnS">。</a></p><p data-type="footnote" id="id2832"><sup><a href="ch20.html#id2832-marker">18</a></sup> サンティアゴ・ディアス、クリストフ・カーン、カラ・オリーブ、<a href="https://oreil.ly/mypXe">「セキュアなAIエージェントに向けたGoogleのアプローチ：導入部」</a>（2025年）。</p><p data-type="footnote" id="id2838"><sup><a href="ch20.html#id2838-marker">19</a></sup> モデルの品質評価に関する詳細は、D. Sculley らによる<a href="https://oreil.ly/tJdkL">「Hidden Technical Debt in Machine Learning Systems」</a>（<em>第29回国際会議 Neural Information Processing Systems (NIPS) 論文集</em>、2015年）および Eric Breck らによる<a href="https://oreil.ly/8RVLB">「Data Validation for Machine Learning」</a>（<em>第2回 SysML 会議論文集</em>、2019年）を参照のこと。</p></div></div></section></body></html>

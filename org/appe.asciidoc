@@ -1,0 +1,104 @@
+[appendix]
+[[appe]]
+== The Mathematics of Composing SLOs
+
+When composing SLOs, you ((("SLOs (service level objectives)", "composition strategies", "serial dependencies")))can use a statistical model to calculate the
+best possible availability of your service based on the availability of
+its dependencies. This model is determined by the architectural pattern
+used to call the dependencies.
+
+[[appn_observability_and_monitoring_appendix_x_serial_dependencies]]
+=== Serial Dependencies
+
+In a serial dependency chain, a request succeeds only if _all_ calls in
+the sequence succeed.
+
+Assume you have a Service A that calls Service B and then Service C.
+Their availability SLOs can be stated as probabilities of failure:
+
+* Service B has 80% availability, so its failure probability is:
++
+[latexmath]
+++++
+\begin{equation}
+p_{fail(B)} = 1 - 0.80 = 0.2
+\end{equation}
+++++
+
++
+* Service C has 90% availability, so its failure probability is:
++
+[latexmath]
+++++
+\begin{equation}
+p_{fail(C)} = 1 - 0.90 = 0.1
+\end{equation}
+++++
+
+Assuming their failures are statistically independent, the probability
+of a successful call to Service A is the product of the success
+probabilities of its dependencies:
+
+[latexmath]
+++++
+\begin{equation}
+P(A_{success}) = P(B_{success}) \times P(C_{success}) 
+\end{equation}
+++++
+
+[latexmath]
+++++
+\begin{equation}
+P(A_{success}) = (1 - p_{fail(B)}) \times (1 - p_{fail(C)}) 
+\end{equation}
+++++
+
+Plugging in our numbers:
+
+[latexmath]
+++++
+\begin{equation}
+P(A_{success}) = (1 - 0.2) \times (1 - 0.1) = 0.8 \times 0.9 = 0.72 
+\end{equation}
+++++
+
+This means the highest possible availability for Service A is 72%.
+
+[[parallel-dependencies-with-hedging]]
+=== Parallel Dependencies (with Hedging)
+
+In a parallel hedging ((("SLOs (service level objectives)", "composition strategies", "parallel dependencies")))pattern, a request fails only if _all_ parallel
+calls fail.
+
+Use the same Services B and C. The probability that Service A fails,
+latexmath:[p_{fail(A)}], is the probability that both B and C fail.
+Assuming independent failures, you can calculate this by multiplying
+their individual failure probabilities:
+
+[latexmath]
+++++
+\begin{equation}
+p_{fail(A)} = p_{fail(B)} \times p_{fail(C)} 
+\end{equation}
+++++
+
+Plugging in our numbers:
+
+[latexmath]
+++++
+\begin{equation}
+p_{fail(A)} = 0.2 \times 0.1 = 0.02 
+\end{equation}
+++++
+
+This gives Service A a failure probability of only 2%. The resulting
+availability for Service A is:
+
+[latexmath]
+++++
+\begin{equation}
+P(A_{success}) = 1 - p_{fail(A)} = 1 - 0.02 = 0.98 
+\end{equation}
+++++
+
+With this architecture, Service A can achieve 98% availability.

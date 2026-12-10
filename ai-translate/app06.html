@@ -1,0 +1,60 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>遅延アラートの数学</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Appendix F. The Mathematics of Latency Alerting" data-type="appendix" epub:type="appendix"><div class="appendix" id="appf">
+<h1><span class="label">付録F. </span>遅延アラートの数学的<span class="label">基礎 </span></h1>
+<p>形式的に、<a data-primary="latency" data-secondary="alerting, statistical techniques" data-type="indexterm" id="lat-alrtstats"></a><a data-primary="alerts" data-secondary="latency, statistical techniques" data-type="indexterm" id="alrtstats_lat"></a>がユーザー生成のワークロードのセットであると仮定する
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>w</mi><mo>∈</mo><mi>W</mi></mrow></math> が、あるサービス上で独立して実行されると仮定する。
+さらに、あるメトリック <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>m</mi><mi>が存在する：</mi><mi>W</mi><mo>→</mo><mi>R</mi></mrow></math> サービス上のワークロードのパフォーマンス（
+遅延など）を測定する。</p>
+<p>ワークロードをパーティション分割する <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>W</mi></mrow></math> を <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>N</mi></mrow></math> 個の互いに交わらないコホート <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>C</mi><mi>i</mi></msub></mrow></math>、ここで <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>N</mi></mrow></math>、かつ <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mo>∪</mo><mrow><mi>i</mi><mo>≤</mo><mi>N</mi></mrow></msub><msub><mi>C</mi><mi>i</mi></msub><mo>=</mo><mi>W</mi></mrow></math>.</p>
+<p>各ワークロードは（本質的に）一意であるため――異なるファイルへの書き込み、
+異なるデータに対する計算、異なる
+クラスタ上での実行などが考えられる――人間が期待する等価性を捉えるような、
+あいまいな方法でワークロードをクラスタリングする必要がある。コホートは、
+異なる振る舞いを示すワークロードを分離できるほどきめ細かく、かつ、妥当な信号対雑音比を維持できるほど粒度の粗いものである必要がある。ある
+コホート <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>C</mi><mi>i</mi></msub></mrow></math>
+は、最小カーディナリティの閾値 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>B</mi></mrow></math> （例： <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>B</mi><mo>≥</mo><mn>10</mn><mo>,</mo><mn>000</mn></mrow></math>)であり、その分散は平均に比べて小さい：</p>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>C</mi><mi>C</mi><mo stretchy="false">(</mo><msub><mi>C</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><msqrt><mrow><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">(</mo><msub><mi>C</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo stretchy="false">)</mo></mrow></msqrt></mrow><mrow><mover><mi>m</mi><mo stretchy="true">¯</mo></mover><mo stretchy="false">(</mo><msub><mi>C</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></mfrac><mo>≤</mo><mi>K</mi></mrow></math>
+</div>
+<p>ここで：</p>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>K</mi><mo>≤</mo><mn>0.5</mn></mrow></math>
+</div>
+<p>目標は、これらの
+意味のあるコホートに分類されるワークロードの数を最大化することである。通常、意味のあるコホートの和集合が
+合計ワークロードの少なくとも65％をカバーすることを目指す。 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>W</mi></mrow></math>。</p>
+<p>コホートが定義されたら、ベースラインのパフォーマンス
+期待値を算出する。シンプルさの観点から、特定のコホート
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>C</mi><mi>i</mi></msub></mrow></math>について、その
+<span class="keep-together">ワークロードの</span>パフォーマンスは独立かつ
+同一分布に従い、基礎となる正規分布に従うと仮定できる：</p>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>m</mi><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo><mi>～</mi><mi>N</mi><mo stretchy="false">(</mo><msub><mi>μ</mi><mi>i</mi></msub><mo>,</mo><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo><mtext> for </mtext><mi>w</mi><mo>∈</mo><msub><mi>C</mi><mi>i</mi></msub></mrow></math>
+</div>
+<p>実際には、30～60日間のベースラインデータセットを用いて、
+平均の推定量を算出する <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>μ</mi><mi>i</mi></msub></mrow></math> と標準偏差 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>σ</mi><mi>iの平均値と標準偏差を推定している。</mi></msub></mrow></math> コホートごとに測定値を算出する。</p>
+<p>この統計モデルを用いれば、標準スコア（<em>zスコア</em>）を用いて、
+特定の観測値が平均から何標準偏差離れているかを
+表す指標に基づき、その観測値の尤度を
+計算することができる：</p>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mi>w</mi></msub><mo>=</mo><mfrac><mrow><mi>m</mi><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo><mi>\</mi><mo>−</mo><msub><mi>μ</mi><mi>i</mi></msub></mrow><mrow><msub><mi>σ</mi><mi>i</mi></msub></mrow></mfrac><mo>,</mo><mtext> について </mtext><mi>w</mi><mo>∈</mo><msub><mi>C</mi><mi>i</mi></msub></mrow></math>
+</div>
+<p>定常的で性質が安定した測定値の場合、<em>zスコアは</em>標準
+正規分布（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>Nの分布に従う。</mi><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></math>) 分布。所定<em>のzスコアの</em>閾値に対して、 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mrow><mi>t</mi><mi>h</mi><mi>r</mi></mrow></msub></mrow></math> （例： <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mrow><mi>t</mi><mi>h</mi><mi>r</mi></mrow></msub><mo>=</mo><mn>2</mn></mrow></math>) であるため、検出メトリックをテストセット内の
+ワークロードの観測された割合、 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>W</mi><mrow><mi>t</mi><mi>e</mi><mi>s</mi><mi>tes</mi></mrow></msub></mrow></math>、<em>zスコア</em>が <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mrow><mi>t</mi><mi>h</mi><mi>r</mi></mrow></msub></mrow></math>:</p>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>D</mi><mo stretchy="false">(</mo><msub><mi>W</mi><mrow><mi>t</mi><mi>e</mi><mi>s</mi><mi>t</mi></mrow></msub><mo>,</mo><msub><mi>z</mi><mrow><mi>t</mi><mi>h</mi><mi>r</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mo stretchy="false">|</mo><mrow><mi>w</mi><mo>∈</mo><msub><mi>W</mi><mrow><mi>t</mi><mi>e</mi><mi>s</mi><mi>t</mi></mrow></msub><mi>:</mi><msub><mi>z</mi><mi>w</mi></msub><mspace width="0.222em"></mspace><msub><mi>z</mi><mrow><mi>t</mi><mi>h</mi><mi>r</mi></mrow></msub></mrow><mo stretchy="false">|</mo></mrow><mrow><mo stretchy="false">|</mo><msub><mi>W</mi><mrow><mi>t</mi><mi>e</mi><mi>s</mi><mi>t</mi></mrow></msub><mo stretchy="false">|</mo></mrow></mfrac></mrow></math>
+</div>
+<p>完全な正規分布の場合、<em>zスコアの2</em>.<em>28%が</em>
+2を超えることが期待される。実測上、モデルの不完全さや
+システムの自然な進化により、この基準値は
+4%前後とわずかに高くなることが多い。この
+割合が著しく増加することは、サービス全体にわたる性能低下の強力な指標となる。</p>
+<p>この基本的な統計テクニックは拡張が可能だ。正規分布に従わない
+メトリクス（例えば、遅延は対数正規分布に従うことが
+多い）については、パラメトリックな分布の代わりに
+経験的分布を用いることができる。さらに、階層ベイズアプローチを
+用いて、小規模で「意味のない」コホートからのワークロードを集約し、
+それらを回帰検出モデルに組み込むことが可能になる。<a data-primary="latency" data-secondary="alerting, statistical techniques" data-startref="lat-alrtstats" data-type="indexterm" id="id2968"></a><a data-primary="alerts" data-secondary="latency, statistical techniques" data-startref="alrtstats_lat" data-type="indexterm" id="id2969"></a> </p>
+</div></section></body></html>

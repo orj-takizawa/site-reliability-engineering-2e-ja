@@ -1,0 +1,75 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>トレーニング投資のROIの算出</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Appendix A. Calculating the ROI of Training Investment" data-type="appendix" epub:type="appendix"><div class="appendix" id="appa">
+<h1><span class="label">付録A. </span>トレーニング投資のROIの<span class="label">算出 </span></h1>
+<p><a data-primary="training" data-secondary="investment ROI calculation" data-type="indexterm" id="id2960"></a> の仮定的なシナリオを例に考えてみよう。ある企業が、
+1暦年内に20名のSREを採用する計画であり、トレーニングプログラムを立ち上げることで得られる潜在的なROIを評価したいと考えている。ここでは、
+「放任型」
+（トレーニングなし）と「トレーニングあり」のシナリオについて、新規SREの採用およびオンボーディングにかかるコストを見積もる必要がある（<a data-type="xref" href="#appa_table_01">表A-1</a>）。</p>
+<table id="appa_table_01">
+<caption><span class="label">表A-1. </span>トレーニング投資に対する<span class="label">仮定的な </span>ROI計算</caption>
+<thead>
+<tr>
+<th>要因</th>
+<th>「自力で切り抜ける」</th>
+<th>「トレーニングあり」</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>新規採用者の発見から入社までの期間</p></td>
+<td><p>12週間</p></td>
+<td><p>同じ</p></td>
+</tr>
+<tr>
+<td><p>新規採用者の発見と入社手続きにかかる労力</p></td>
+<td><p>採用担当者／面接官の時間1週間、
+広告費、出張費、転居費用など10,000ドル</p></td>
+<td><p>同じ</p></td>
+</tr>
+<tr>
+<td><p>入社からSREとして完全に能力を発揮し、生産性が高い状態になるまでの期間</p></td>
+<td><p>12週間</p></td>
+<td><p>8週間、
+4週間＝トレーニングによって実務への適応が加速する割合</p></td>
+</tr>
+<tr>
+<td><p>オンボーディングトレーニングの完了までの期間</p></td>
+<td><p>0</p></td>
+<td><p>1週間</p></td>
+</tr>
+<tr>
+<td><p>トレーニングにかかる労力</p></td>
+<td><p>0</p></td>
+<td><p>新入社員1人あたり、メンター／指導者の時間が1週間</p></td>
+</tr>
+<tr>
+<td><p>入社後1年以内の離職率</p></td>
+<td><p>10％</p></td>
+<td><p>5％</p></td>
+</tr>
+</tbody>
+</table>
+<p>この仮定的なシナリオにおける、新規SREの採用および業務に慣れさせるための年間コストは
+以下の通りだ：</p>
+<ul class="simplelist">
+<li>
+<p><em>「研修なし」の場合：(12 + 1 + 12 週間) × (20 + (10% × 20)) = 550 週間 + 220,000 ドル</em></p>
+</li>
+</ul>
+<ul class="simplelist">
+<li>
+<p><em>「トレーニングあり」の場合：(12 + 1 + 8 + 1 + 1 週間) × (20 + (5% × 20)) = 483 週間 + 210,000 ドル</em></p>
+</li>
+</ul>
+<p>したがって、トレーニングプログラムのROIは67週間＋10,000ドルになると期待される。</p>
+<p>まずはこのようにしてトレーニングプログラムの影響を推定し、その後、トレーニングプログラムが
+立ち上がった段階で、プログラムや組織のデータを用いて
+その推定値を精緻化すればよい。</p>
+<div data-type="tip"><h6>ヒント</h6>
+<p>コスト見積もりを記載したスプレッドシートを作成し、
+トレーニングプログラムのROIが自動的に計算されるようにする。これにより、ステークホルダーからのフィードバックや新しい情報に基づいて、
+仮定を迅速に見直すことができる。ステークホルダーが計算されたROIの導出過程を
+把握し、その信頼性を自ら評価できるよう、
+仮定を明確に記述する。</p>
+</div>
+</div></section></body></html>

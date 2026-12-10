@@ -1,0 +1,68 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>現代の可観測性：統計学と機械学習</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Appendix G. Modern Observability: Statistics and ML" data-type="appendix" epub:type="appendix"><div class="appendix" id="appg">
+<h1><span class="label">付録G. 現代の </span>可観測性：統計と機械学習</h1>
+<p>この付録では、<a data-type="xref" href="ch09.html#ch09">第9章で</a>説明したインテリジェントなアラートシステムに
+使用している統計モデルおよび機械学習モデルについて、
+より深く掘り下げて解説する。同章では
+静的な閾値からの戦略的転換に焦点を当てているが、ここでは、
+精度が高くかつ適応性のあるアラートを作成するための技術的基盤について
+探求する。</p>
+<section data-pdf-bookmark="A Statistical Approach for Error Rates" data-type="sect1"><div class="sect1" id="appn_observability_and_monitoring_appendix_x2_a_statistical_approach_for_error_rates">
+<h1>エラー率に対する統計的アプローチ</h1>
+<p><a data-primary="alerts" data-secondary="error rates" data-tertiary="Wilson’s confidence interval" data-type="indexterm" id="id2970"></a><a data-primary="error rates" data-secondary="Wilson’s confidence interval" data-type="indexterm" id="id2971"></a><a data-primary="Wilson’s confidence interval" data-type="indexterm" id="id2972"></a>な静的アラート閾値から脱却するために、より厳密な統計的アプローチを
+適用する機会がある。最も
+一般的なシグナルの一つであるエラー率を考えてみよう。任意のリクエストについて、結果は
+二値的である――成功するか失敗するかだ。このシナリオは単なるランダムな
+イベントのストリームではなく、<em>二項分布</em>を用いてモデル化できる
+典型的な統計的パターンである。</p>
+<p>最初のステップは、個々のサービスごとに「正常」な状態が
+どのようなものかをシステムに学習させることだ。画一的な閾値の代わりに、
+過去2週間のトラフィックを分析して、動的なベースラインエラー確率を
+設定する。 数学的な形式論にはあまり深く立ち入らず、
+エラーの期待分布を記述するためにウィルソンの信頼区間を用いる。
+そして、期待される最大エラー範囲を上回った場合にアラートを発する
+（ここには同様の結果が得られる統計的手法が他にも多くあるが、
+この手法は堅牢性が高く、実装も容易であることが判明している）。<sup><a data-type="noteref" href="app07.html#id2973" id="id2973-marker" translate="no">1</a></sup></p>
+<p>このアプローチは、当然ながらトラフィック量を考慮している。トラフィックの少ないサービスでは、
+許容されるエラーの範囲が広くなり、偶発的な数件の
+失敗によるアラートを防ぐことができる。 トラフィックの多いサービスの場合、許容範囲は比例して
+大幅に狭まり、数千人のユーザに影響を与えかねないエラー
+率のわずかな上昇にも感度が高まり、アラートが鳴った際には
+それが正常値からの真の偏差であることを確信できるようになる。これにより、従来の静的な閾値では決して解決できなかった問題が自動的に
+解決され、SREはアラートの微調整から解放され、アラートが鳴った際には
+それが正常値からの真の偏差であることを確信できるようになる。</p>
+<p>実装は比較的容易であり、モニタリングシステムの
+クエリ言語で二項検定の式を直接記述する方法から、
+信頼区間の上限を計算し、比較用のベースラインメトリックとして
+公開する定期ジョブを構築する方法まで、
+複数の方法がある。</p>
+</div></section>
+<section data-pdf-bookmark="Handling Cyclical Metrics with Machine Learning" data-type="sect1"><div class="sect1" id="appn_observability_and_monitoring_appendix_x2_handling_cyclical_metrics_with_machine_learning">
+<h1>機械学習を用いた周期的なメトリックの処理</h1>
+<p>多くのサービスにおいて、エラー<a data-primary="alerts" data-secondary="error rates" data-tertiary="machine learning model" data-type="indexterm" id="id2974"></a><a data-primary="error rates" data-secondary="alerting with machine learning model" data-type="indexterm" id="id2975"></a>率は低く、通常、サービスの
+ライフサイクルを通じて安定している。しかし、リソース使用量（例：
+RAM、CPU）のような他のメトリクスはそうではない場合がある。サービスの利用状況に応じて、日次や週次でピークと谷が繰り返されるパターンが見られるかもしれない。このようなサービスにおいて、異常な振る舞いに対してどのようにアラートを発行すればよいのか。前節で説明したような単純な
+統計的手法では機能しない。</p>
+<p>その代わりに、過去に観測されたデータに基づいて、
+現在どのような値が期待されるかを予測する機械学習モデルをトレーニングすることができる。観測された値が
+モデルの期待と一致しない場合、アラートを発する。モデルは周期的な振る舞いを学習し、
+信頼性区間を提供できる。特定の種類の
+基底データに合わせてトレーニングさせることも、<a href="https://oreil.ly/QaS7X">TimesFM</a>のような汎用的な時系列モデルとして
+利用することも可能だ。</p>
+<p>機械学習は極めて強力だが、説明可能性と
+コストという2つの重要な考慮事項が伴う。すべての異常が問題となるわけではない（例えば、システム全体が意図通りに動作している場合でも、単発の事象によってトラフィックが急増することがある）が、問題となる場合、その
+原因を説明するのは困難になり得る。さらに、機械学習モデルは統計モデルよりも
+はるかにコストがかかる。したがって、単に
+至る所にデプロイして、他の監視手法を無視することはできない。</p>
+</div></section>
+<section data-pdf-bookmark="A Cost-Effective Application: Post-Alert Analysis" data-type="sect1"><div class="sect1" id="a-cost-effective-application:-post-alert-analysis">
+<h1>費用対効果の高いアプリケーション：アラート発生後の分析</h1>
+<p><a data-primary="alerts" data-secondary="error rates" data-tertiary="post-alert analysis" data-type="indexterm" id="id2976"></a><a data-primary="error rates" data-secondary="post-alert analysis" data-type="indexterm" id="id2977"></a> がMLを特に有効だと発見した分野の一つは、
+アラート発生後の異常分析だ。<a data-type="xref" href="ch10.html#ch10">第10章</a>では、アラートに応じて動的に構築される
+調査用ダッシュボードについて述べた。この
+段階では、強力な事前シグナル（アラートの発動）が存在するため、
+あらゆる異常が潜在的な手がかりとなる。MLモデルを使用するコストは
+正当化されるだけでなく、定期的な間隔ではなく、問題が発生した
+場合にのみ評価を行うため、コストもはるかに小さくなる。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id2973"><sup><a href="app07.html#id2973-marker">1</a></sup> ウィルソン区間スコアについては、サイドバー<a data-type="xref" href="ch08.html#ch08_using_binomial_testing">「二項検定の利用</a>」で解説している<a data-type="xref" href="ch08.html#ch08_using_binomial_testing">。</a></p></div></div></section></body></html>

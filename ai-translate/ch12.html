@@ -1,0 +1,1813 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>SREのための安全工学 
+STPAとCASTを用いた</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Chapter 12. Safety Engineering for SRE 
+with STPA and CAST" data-type="chapter" epub:type="chapter"><div class="chapter" id="ch12">
+<h1><span class="label">第12章 </span>SREのための<span class="label">安全 </span>工学 
+<span class="keep-together">STPAとCASTを用いた</span></h1><div data-type="note"><p>この作品はAIを使って翻訳されている。ご意見、ご感想をお待ちしている：<a href="mailto:translation-feedback@oreilly.com">translation-feedback@oreilly.com</a></p></div>
+<p class="byline">著者：ギャレット・ホルタウス、ルーベン・バローゾ、ティム・ファルゾーン<br/>
+<span class="keep-together">テオ・クラインとの</span>共著</p>
+<p>従来のインシデント対応は、故障した構成要素を修復することに重点を置いている。しかし、
+単一の構成要素の故障もなく大規模なサービス停止が発生した場合はどうなるのか。
+この章では、<a href="https://sre.google/resources/practices-and-processes/stpa">
+Googleが
+システム思考と安全工学を取り入れ</a>、信頼性に対する予防的な
+アプローチを提供し、インシデントの発生を
+未然に予測・防止<a href="https://sre.google/resources/practices-and-processes/stpa">している</a>方法について探る。</p>
+<p>2019年のある波乱に満ちた日、Google マップで
+日本の場所を検索しようとしても、おそらく<a data-primary="postmortems" data-secondary="shortcomings" data-type="indexterm" id="pstmrt-shrtc"></a> 発見できなかっただろう。他のサービス停止時と同様、
+SRE は呼び出され、製品開発者とコラボレーションして
+インシデントの被害を緩和した。問題が解決し、日本版のマップが
+通常通り復旧した後、我々は事後分析レポートを作成した。事後分析レポートとしては、これは非常に優れたものだった。
+徹底的な調査が行われ、根本的な問題や、
+インシデントに至るまでの経緯について、明確かつ完全な説明が
+なされていた。この事後分析には、誰かを責めることなく、
+人間の意思決定がどのようにインシデントに寄与したかについての
+考察も含まれていた。また、改善すべき課題を特定して優先順位を付け、
+SREを含む複数チームが、
+同種の問題が再発しないようプロジェクトを開始した。</p>
+<p>このような事態が発生したときは決して喜ばしいことではないが、これまでのところ、
+これは組織にとって成功したインシデント対応であり、
+有意義な学びとなったように思える。それでもなお、
+数人の心には
+拭えない疑念が残っていた。徹底的な事後分析が行われたにもかかわらず、SREリーダーと
+当該システムを担当する製品開発ディレクターは、
+同じ事態の再発を防ぐには、問題の理解が
+まだ不十分だと感じていたのだ。 Google Mapsのインシデントにつながった極めて
+複雑な意思決定には、何か解決困難な点があり、彼らは
+それをさらに詳しく調べたいと考えていた。特に懸念されたのは、ソフトウェアの
+不具合が一切発生していないにもかかわらず、インシデントが起きたという点だ。インシデントに至るまで、
+システムのどこにも障害やエラーは見られなかった。いくつかのプロセスの
+変更や、より効果的な緩和策の開発を推進すること以外に、事後検証からは<a data-primary="postmortems" data-secondary="shortcomings" data-startref="pstmrt-shrtc" data-type="indexterm" id="id1939"></a> を推奨できるような具体的な提言はほとんど得られなかった。</p>
+<p>このインシデントは、事後検証、本番環境導入前レビュー、単体テストや
+統合テストといった、従来の事後対応型
+アプローチの限界を露呈した。これらのアプローチは必要ではあるが、
+複雑なソフトウェアインシデントを予見するには不十分だ。単に
+関与した人間がミスをしたと非難するのは簡単だが、そのような
+レスポンスは非力であるばかりか有害でもあることはわかっている。 事後対応型アプローチの限界<a data-primary="accident causality models" data-type="indexterm" id="id1940"></a><a data-primary="causality models" data-type="indexterm" id="id1941"></a>は、
+<em>事故の因果関係モデル</em>、つまり単に「<em>因果モデル</em>」と呼ばれるものに
+大きく関係している。因果モデルとは、事故がなぜ発生するかについての
+一連の信念のことだ。
+この章の後半で見るように、我々は新しい因果モデルを用いて、
+日本におけるGoogle Mapsのインシデントについて重要な知見を得て、
+それがシステムの重要な改善につながった。</p>
+<p>他の業界では、「<em>事故（accident）</em>」という用語は
+「損失をもたらす事象」を意味し、「<em>インシデント（incident）」は</em>
+「望ましくない状態ではあるが、損失はない」状態を指すことに留意しておくとよい。これに対し、ソフトウェア業界では、前者を「インシデント」、
+後者を「ニアミス（near miss）」と呼ぶことがよくある。本章では、ソフトウェア
+業界における「インシデント」の定義を用いる。</p>
+<section data-pdf-bookmark="Limits of Traditional Causality Models" data-type="sect1"><div class="sect1" id="ch12_limits_of_traditional_causality_models">
+<h1>従来の因果関係モデルの限界</h1>
+<p>ソフトウェア業界で<a data-primary="causality models" data-secondary="linear chain of events" data-type="indexterm" id="causmod_lce"></a><a data-primary="linear chain of events causality model" data-type="indexterm" id="lcecausmod"></a>主流となっている因果関係モデルは、
+「<em>事象の直線的な連鎖</em>」であり、このモデルはほぼ
+100年前に初めて定義されたものである。このモデルでは、インシデントの原因は
+構成要素の失敗（事象）の連続であり、各事象が
+次の事象を引き起こす。<a data-type="xref" href="#ch12_fig01">図12-1では</a>、仮定的な運用サービス
+インシデントが、その発生理由を説明するための
+一連の事象に分解されている。<a data-type="xref" href="#ch12_fig01">図12-1には</a>、各
+失敗事象を防止するための対策も示されている。これは、<a data-primary="defense in depth" data-type="indexterm" id="id1942"></a> で一般的に「<em>多層防御</em>」として知られる戦略である。</p>
+<figure><div class="figure" id="ch12_fig01">
+<img alt="Diagram showing a linear sequence of events in a hypothetical production service incident, illustrating each event with corresponding preventive measures." src="assets/sre2_1201.png"/>
+<h6><span class="label">図12-1. </span>仮定的な本番サービスインシデントにおける<span class="label">一連 </span>の事象<span class="label">と </span>、その予防策（多層防御）</h6>
+</div></figure>
+<p>因果関係の連鎖における最初の事象は、通常、<em>根本
+原因と</em>指定される。したがって、この本番サービスインシデントの根本原因は、
+コードにバグが導入されたことである。後述するように、この根本原因の
+特定は多少恣意的であり、ほとんどの場合、因果関係の連鎖を
+さらに過去に遡って追跡することが可能である――ただし、時には
+これが、事象として容易に分類できない原因にたどり着くこともある。 事象の因果関係モデルに基づく事後分析の焦点は、
+どの構成要素が「不適切に」動作したかを特定することにある。
+したがって、インシデントの再発を防ぐには、
+この因果関係を「断ち切る」対策を実施する必要がある。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="ch12_root_causes_or_contributing_factors">
+<h1>根本原因か、それとも寄与要因か？</h1>
+<p><em>「根本原因」</em>とは、最終的に
+サービス停止を引き起こした要因を表すために広く<a data-primary="root cause analysis" data-see="RCA" data-type="indexterm" id="id1943"></a><a data-primary="RCA (root cause analysis)" data-type="indexterm" id="rcanasis"></a>使われている用語だ。しかし、
+<a href="https://oreil.ly/joB0O">SREコミュニティの一部では、</a> <em>
+</em>「<em>根本原因</em>」という用語は誤解を招きやすい、<em>
+</em>特に単数形で使用される場合にそう感じるため、<em>
+</em>「<em>寄与要因</em>」や「<em>誘発要因</em>」<a href="https://oreil.ly/joB0O">といった他の用語を</a> <em>
+</em><a href="https://oreil.ly/joB0O">好む傾向がある</a>。</p>
+<p>複雑な分散型社会技術システムにおいて、特定の問題に単一の
+根本原因が存在することはめったにない。多くの要因が望ましくない
+結果につながっている。通常、問題の再発を防ぐためには、それらすべてを
+発見し、対処する必要がある。最初の関連するインシデントの引き金を
+発見した時点で根本原因の発見を止めてしまうと、他の寄与
+要因を見逃してしまうことになる。さらに悪いことに、一部の組織文化では、いわゆる単一の
+根本原因がすぐに特定されてしまう。それは「エラー」だ。<sup><a data-type="noteref" href="ch12.html#id1944" id="id1944-marker" translate="no">1</a></sup> SREとして、我々は
+個人を責めても問題解決できないことを知っている。</p>
+<p>長い議論の末、我々は、上述した問題があるにもかかわらず、新しい用語を導入するオーバーヘッドを省くために、
+この章では「<em>根本原因</em>」という用語と
+「<em>根本原因を特定する</em>」という動詞を使用することにした。 名称を変更したからといって、
+実際の組織文化の問題が解決されるとは考えていない。
+雑草にはしばしば複雑な根系があるように、
+インシデントにはほぼ常に複数の要因が絡んでいることを
+強調しておきたい。しかし、この章で示すように、
+インシデントが発生する理由について新たな考え方を採用することで、
+システム設計上の欠陥についてさらに深い洞察を得ることができる。</p>
+</div></aside>
+<p>一連の事象の根本原因として特定されたものが、人間の
+行動（または不作為）に関わる場合、根本原因分析は厄介になり得る。たとえ
+非難を避ける文化であっても、個人への非難を避けることが、
+個々の行動の理由を理解することを妨げてはならない。 「バグを含む変更が提出された」という段階で
+止まってしまっては、私たちの学びは
+不完全だ。是正措置の有効性こそが、私たちの
+学びの真の尺度である。したがって、より
+正確な質問を立てるべきだ。例えば、テストで特定のバグを確実に検出するといった単純な対策で、
+将来同様のインシデントを防止できるだろうか？</p>
+<p>「一連の出来事」モデルの主な限界は、出来事の順序が因果関係を
+意味するという誤った
+仮定にある。複雑なシステムでは、先行する出来事を排除しただけでは
+後続の出来事を防ぐには不十分だ。その出来事が発生する他の経路が
+存在する可能性があるからだ。 さらに、タイムラインは
+何が起きたかを記述するものの、
+事象の背後にある<em>因果的要因を</em>説明することはできない。複雑なインシデントにおける因果関係は、単に
+どの事象が先に起きたかを特定するよりも、より微妙なものである。</p>
+<p>例えば、なぜエンジニアはバグを含むコードを提出したのか。それは、次のような
+要因が組み合わさった結果である可能性がある：</p>
+<ul>
+<li>
+<p>エンジニアのコーディングスキル</p>
+</li>
+<li>
+<p>エンジニアのメンタルモデル（すなわち、リリースや展開プロセスを含め、システムが
+どのように機能するかという認識）</p>
+</li>
+<li>
+<p>社内で採用されているソフトウェア開発プラクティス（例：テスト、コードレビュー）</p>
+</li>
+<li>
+<p>社内で使用されているソフトウェア開発ツール</p>
+</li>
+<li>
+<p>コードの複雑さ</p>
+</li>
+<li>
+<p>リリース期限や職場のストレスなどの環境的圧力</p>
+</li>
+</ul>
+<p>一連の事象の因果関係に基づく分析では、こうした質問が提起されることはめったにない。
+その主な目的は、単に根本原因を特定することにあるからだ。これは、<a data-primary="RCA (root cause analysis)" data-startref="rcanasis" data-type="indexterm" id="id1945"></a>複雑な
+インシデントに対して単純な説明を発見しようとする人間の
+衝動を反映しており、これは「<em>根本原因の誘惑</em>」と呼ばれることもある。<sup><a data-type="noteref" href="ch12.html#id1946" id="id1946-marker" translate="no">2</a></sup><a data-primary="causality models" data-secondary="linear chain of events" data-startref="causmod_lce" data-type="indexterm" id="id1947"></a><a data-primary="linear chain of events causality model" data-startref="lcecausmod" data-type="indexterm" id="id1948"></a>この考え方の欠点は、因果要因が
+しばしば直線的な連鎖として整理できない点にある。</p>
+<p>ここでは、事故やインシデントが
+なぜ発生するのかを理解するための、別のモデルについて検討する。</p>
+</div></section>
+<section data-pdf-bookmark="STAMP: A Modern Causality Model for Complex Systems" data-type="sect1"><div class="sect1" id="ch12_stamp_a_modern_causality_model_for_complex_systems">
+<h1>STAMP：複雑系のための現代的な因果関係モデル</h1>
+<p>これまで述べてきたように、一連の出来事の因果関係モデルでは、
+今日の極めて複雑なシステム――特に数十億行ものコードで構成される可能性のあるソフトウェア――を分析するには不十分だ。私たちには現代的な
+因果関係モデルが必要であり、システム理論に基づいた効果的なモデルが存在する。</p>
+<p><a data-primary="systems theory" data-type="indexterm" id="id1949"></a>システム理論の分野は、1950年代から注目を集め始めた。当時、
+人々は、ますます複雑化するシステムの特性を、それを構成要素に
+分解して完全に分析することは不可能であることに気づいたのだ。ソフトウェア企業において、サービス、製品、インフラ、そしてそれらと
+関わる人間といった多くの構成要素のやり取りから生じるシステムの特性は、しばしば<a data-primary="emergent properties, systems theory" data-type="indexterm" id="id1950"></a><em>創発的特性</em>と呼ばれる。 これらの特性は、個々の構成要素ではなく、システム全体を分析することによってのみ理解できる。重要なのは、<em>安全性もまた
+創発的特性の一つであるということだ</em>。例えば、APIの仕様が与えられたとしても、
+そのAPIを取り巻くシステムや、そのシステム内でAPIがどのように使用されるかを理解しなければ、
+それが安全かどうかを判断することは不可能だ。
+言い換えれば、APIで発生しうるインシデントを真に予測するには、
+システム全体のコンテキストの中でAPIを検討する必要がある。</p>
+<p><a href="https://oreil.ly/QkYqB"><em>システム理論的
+インシデントモデルおよびプロセス</em>（STAMP）</a>は、<a data-primary="STAMP (Systems-Theoretic Accident Model and Processes) causality model" data-type="indexterm" id="stampcausmod"></a><a data-primary="Systems-Theoretic Accident Model and Processes (STAMP) causality model" data-type="indexterm" id="scausmod"></a><a data-primary="causality models" data-secondary="STAMP" data-type="indexterm" id="causmods_stmp"></a>による現代的な因果関係モデルであり、
+インシデントの原因を一連の事象ではなく、
+構成要素の振る舞いを安全に制約していないシステム設計に帰するものである。 STAMPでは、事象は構成要素の振る舞いに影響を与える
+複数の因果要因から生じる。<em>
+因果要因とは</em>、システム設計内の<a data-primary="causal factors" data-type="indexterm" id="cslfact"></a>な要素であり、
+人間または自動化による安全でない振る舞いを引き起こし、ひいては
+インシデントにつながる可能性があるものだ。STAMPは、
+単一の根本原因という概念を根本的に否定する。その代わりに、インシデントが単一の
+人的ミスや単一の構成要素の失敗によって引き起こされることは稀であることを認識している。 多くの場合、インシデントは
+安全でない振る舞いを引き起こすシステム設計上の欠陥によって引き起こされる。したがって、人的
+エラーやソフトウェアのエラーは原因ではなく症状であり、これらを
+防止するには、人とソフトウェアが
+動作するより大きなシステムに焦点を当てる必要がある。</p>
+<p><a data-type="xref" href="#ch12_fig02">図12-2は</a>、以前に紹介した仮定的な生産サービス
+インシデントを用いて、この点を説明している。</p>
+<figure><div class="figure" id="ch12_fig02">
+<img alt="Diagram illustrating a hypothetical production service incident, showing the influence of various causal factors on component behaviors in STAMP, relevant to understanding event sequences without assuming causality." src="assets/sre2_1202.png"/>
+<h6><span class="label">図12-2. </span>STAMP<span class="label">を用いて </span>、有害事象につながる構成要素の振る舞いに影響を与える要因を特定する</h6>
+</div></figure>
+<p class="pagebreak-before less_space">あらゆる事象にはタイムスタンプを代入することができ、それによって時系列的な
+順序付けが可能になる。しかし、この順序付けは、直線的な一連の
+事象とは異なり、事象間の因果関係を
+示唆するものではない点に留意することが重要だ。</p>
+<p>この仮定的な本番サービス
+インシデントにおいて、バグのあるリリースが展開されることにつながり得た原因要因にはどのようなものがあるだろうか。STAMPモデルによれば、エンジニアの決定自体は
+原因要因ではなかった。むしろ、システム設計が、原因要因が
+彼らの決定に影響を与えることを可能にしたのである。原因要因の例としては、
+次のようなものが挙げられる：</p>
+<ul>
+<li>
+<p>テストの欠如により、エンジニアはバグを発見できなかった。</p>
+</li>
+<li>
+<p>コードベースの複雑さのため、レビュー担当者がサービスの振る舞い変化を効果的に
+評価できなかった結果、バグは見過ごされてしまった。</p>
+</li>
+<li>
+<p>世界規模での展開により、エンジニアたちはバグの影響について、
+手遅れになるまで把握できなかった。</p>
+</li>
+<li>
+<p>経営陣は新機能の積極的なリリーススケジュールを強行した。</p>
+</li>
+</ul>
+<p>これらの因果要因は、<a data-primary="causal factors" data-startref="cslfact" data-type="indexterm" id="id1951"></a><a data-primary="STAMP (Systems-Theoretic Accident Model and Processes) causality model" data-startref="stampcausmod" data-type="indexterm" id="id1952"></a><a data-primary="Systems-Theoretic Accident Model and Processes (STAMP) causality model" data-startref="scausmod" data-type="indexterm" id="id1953"></a><a data-primary="causality models" data-secondary="STAMP" data-startref="causmods_stmp" data-type="indexterm" id="id1954"></a> 展開を続行するという決定が、
+後から見れば安全ではなかったものの、当時エンジニアにとって
+合理的に見えた理由を説明している。</p>
+</div></section>
+<section data-pdf-bookmark="STPA and CAST: Analysis Methods Based on STAMP" data-type="sect1"><div class="sect1" id="ch12_stpa_and_cast_analysis_methods_based_on_stamp">
+<h1>STPAとCAST：STAMPに基づく分析メソッド</h1>
+<p>今日の複雑なソフトウェアベースのシステムにより適した因果関係モデルが得られた以上、このモデルに基づいてシステムの
+安全性を分析するメソッドが必要となる。ここには2つのアプローチがある<a data-primary="hazard analysis" data-type="indexterm" id="hazanalys"></a><a data-primary="accident analysis" data-type="indexterm" id="accidanals"></a><a data-primary="causality models" data-secondary="analysis methods" data-type="indexterm" id="causmod_analysmeth"></a> 。<em>ハザード分析は</em>将来を見据えたもので、特定のシステム設計において事故やインシデントが
+発生しうるあらゆる経路を特定することに焦点を当てる。一方、<em>事故分析は</em>
+過去を振り返るもので、事故やインシデントがなぜ発生したのかを解明することを目的とする。</p>
+<section data-pdf-bookmark="STPA: Forward-Looking Hazard Analysis" data-type="sect2"><div class="sect2" id="ch12_stpa_forward_looking_hazard_analysis">
+<h2>STPA：将来を見据えたハザード解析</h2>
+<p>STAMPに基づく将来を見据えた手法<a data-primary="System-Theoretic Process Analysis" data-see="STPA" data-type="indexterm" id="id1955"></a><a data-primary="STPA (System-Theoretic Process Analysis)" data-type="indexterm" id="stpahaz"></a>は、システム理論的プロセス
+分析（STPA）である。STPAは、単なる構成要素の故障だけでなく、
+システム的な欠陥を特定するトップダウン型のハザード分析手法だ。STAMPで定義されているように、
+その核心となる考え方は、事故は複雑なシステム内でのやり取りの
+制御が不十分であるために発生するというものである。 次のような
+仮定的な生産サービスインシデントを考えてみよう。人間と
+ソフトウェアの間、そして大規模なソフトウェアシステム間の内部で多くのやり取りがあり、
+それがインシデントの発生を可能にした。それらのやり取りの各点において、
+システム設計により、さらなる
+被害を防ぐ制約を適用できたはずだ。STPAの重要な考え方は、何か悪いことが起こる前に、
+それらのやり取りを綿密に検討し、適切な制約を特定して適用できるという点にある。</p>
+<p>システムの安全性を評価する予防的な手法として、
+STPAは、手元にあるのが紙上の設計図だけという段階でも
+実行できるという点で独特だ。堅牢なシステム設計は、
+たとえエンジニアがバグを含むコードを
+提出しようとしても、許容できない結果を未然に防ぐ。</p>
+</div></section>
+<section data-pdf-bookmark="CAST: Backward-Looking Accident Analysis" data-type="sect2"><div class="sect2" id="ch12_cast_backward_looking_accident_analysis">
+<h2>CAST：事後的な事故分析</h2>
+<p>STAMPに基づく遡及的手法として、システム理論に基づく因果分析（CAST）がある。
+CAST<a data-primary="CAST (Causal Analysis based on Systems Theory)" data-type="indexterm" id="id1956"></a>は、事故分析（または
+事後検証）の目的を、失敗の特定から、システム
+全体としてなぜそのインシデントの発生を防げなかったのかを特定することへとリフォーカスする。CASTは、
+他の事後検証メソッドとは以下の3つの重要な点で異なる：</p>
+<ul>
+<li>
+<p>その目的は、システム設計がなぜ安全でない振る舞いを招いたのかを理解することであり、
+因果関係を、直線的な連鎖ではなく、構成要素間のやり取りから生じる複雑なプロセスとして捉える。</p>
+</li>
+<li>
+<p>この手法は、個人を非難するのではなく、その時点でなぜその決定が理にかなっていたのかに焦点を当てることで、
+インシデントを説明する。CASTは、非難を伴わない
+事後検証の文化と合致している。</p>
+</li>
+<li>
+<p>システム設計に焦点を当て、人的エラーをインシデントの根本原因ではなく、
+欠陥のある設計の症状として捉える。</p>
+</li>
+</ul>
+<p>CASTは原因要因を深く理解することを可能にし、それによって
+インシデントにつながった振る舞いを変更または排除するように
+システムを再設計できる。</p>
+<p><a data-type="xref" href="#ch12_table_01">表12-1は、</a>STPAメソッドとCASTメソッドの違いを要約したものである。以下のセクションでは、それぞれについてさらに詳しく解説し<a data-primary="causality models" data-secondary="analysis methods" data-startref="causmod_analysmeth" data-type="indexterm" id="id1957"></a><a data-primary="accident analysis" data-startref="accidanals" data-type="indexterm" id="id1958"></a><a data-primary="STPA (System-Theoretic Process Analysis)" data-startref="stpahaz" data-type="indexterm" id="id1959"></a>、その使用例を順を追って説明する。</p>
+<table id="ch12_table_01">
+<caption><span class="label">表12-1. </span>STPAとCASTの<span class="label">比較 </span></caption>
+<thead>
+<tr>
+<th></th>
+<th>STPA</th>
+<th>CAST</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p><strong>分析の焦点</strong></p></td>
+<td><p>ハザード分析メソッド</p></td>
+<td><p>事故分析メソッド</p></td>
+</tr>
+<tr>
+<td><p><strong>将来志向または過去志向</strong></p></td>
+<td><p>前向き：インシデントが発生する前に予測する</p></td>
+<td><p>事後分析：発生したインシデントの原因を分析する</p></td>
+</tr>
+<tr>
+<td><p><strong>関与する者</strong></p></td>
+<td><p>分析の際には、システム所有者（当該分野の専門家）と協力する</p></td>
+<td><p>分析中は、関係するシステムの所有者を含め、インシデントに関与した人々と協力する</p></td>
+</tr>
+<tr>
+<td><p><strong>範囲</strong></p></td>
+<td><p>既存の本番システムおよび提案されているシステム設計</p></td>
+<td><p>インシデント発生時のシステムの状態</p></td>
+</tr>
+</tbody>
+</table>
+</div></section>
+</div></section>
+<section class="pagebreak-before less_space" data-pdf-bookmark="STPA: A Method for Anticipating Incidents" data-type="sect1"><div class="sect1" id="ch12_stpa_a_method_for_anticipating_incidents">
+<h1>STPA：インシデントを予測するためのメソッド</h1>
+<p>ここでは、STPAの4つのステップについて<a data-primary="hazard analysis" data-secondary="STPA" data-type="indexterm" id="hazana_stpa"></a>概要を説明する。
+このプロセスの一部を説明するために、仮定的な生産サービスインシデントを
+例として用いる。</p>
+<section data-pdf-bookmark="Step 1: Scope the Analysis" data-type="sect2"><div class="sect2" id="ch12_step_1_scope_the_analysis">
+<h2>ステップ1：分析範囲の特定</h2>
+<p>ステップ1では、<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="scoping the analysis" data-type="indexterm" id="id1960"></a> 分析の範囲を定め、システムが回避すべき許容できない結果を
+定義する。分析の範囲を定めるには、SRE、開発者、
+企業、顧客、ユーザなど、システムに関与する
+ステークホルダーを特定する必要がある。これらのステークホルダーは、
+システムの全体的な目標と、回避したい<em>損失</em>、すなわち許容できない結果を
+定義する。 多くのソフトウェア製品において、これらは
+システムの目標を達成できなくなるといった
+高レベルのビジネス上の結果である。これは通常、「<em>ミッションの喪失</em>」と呼ばれる。
+ミッションの喪失の例としては、Google マップのユーザが実世界での
+ナビゲーション機能を利用できなくなる場合が挙げられる。その他の損失には、収益の損失、
+ブランドへの信頼の喪失などがある。</p>
+<p>このステップの次の段階は、<a data-primary="hazard states" data-type="indexterm" id="id1961"></a><em>ハザード状態</em>の特定だ。
+<em>ハザード状態</em>とは、最悪の条件下で損失につながる可能性のある、
+検知可能なシステムの状態のことだ。Google マップの場合、一つのハザード状態は、
+公開された地図が実世界と非一貫性がある状態である。この状態は
+必ずしも損失につながるわけではない――例えば、ユーザに影響が出る前に
+迅速に検知して修正できれば――が、時間が経つにつれて、
+悪影響が生じる可能性は高まる。 （ハザード状態の詳細や、それがSREにとってなぜ
+有用なのかについては、<a data-primary="Falzone, Tim" data-type="indexterm" id="id1962"></a><a data-primary="Sloss, Ben Treynor" data-type="indexterm" id="id1963"></a>のティム・ファルゾーンとベン・トレイナー・スロスの<em>;login:</em>記事
+<a href="https://oreil.ly/OLrkl">「The
+進化するSRE at Google」を</a>参照のこと<a href="https://oreil.ly/OLrkl">。</a>）</p>
+</div></section>
+<section data-pdf-bookmark="Step 2: Model the System" data-type="sect2"><div class="sect2" id="ch12_step_2_model_the_system">
+<h2>ステップ2：システムのモデル化</h2>
+<p>ステップ2では、システムの<em>機能的</em>振る舞いをモデル<em>化する階層的制御構造</em>、<em>
+</em>略して<em>制御構造を</em>構築する。
+これは、ソフトウェアエンジニアリングのコンテキストで一般的な他の種類のモデルとの
+重要な違いである（<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="functional behavior model" data-type="indexterm" id="stpafuncbehav"></a><a data-primary="hierarchical control structure model" data-type="indexterm" id="hcsm"></a>）。通常、SREが
+作成・扱うモデルの種類はシステムの<em>構造モデル</em>であり、
+クラスの階層やネットワークで接続されたサービス間のデータフローを記述するものだ。 これに対し、
+抽象的な機能モデルは、共通の振る舞い目的を果たす異なる構造要素をグループ化して、
+振る舞いを捉えるものである。稼働中のサーバに更新をデプロイできるチームが
+5つあるかもしれない。機能的には、それらの組織体制が全く異なっていたり、異なるメカニズムを使用していたり、
+異なるフィードバックを受け取っていたりしても、それらを「更新をデプロイする」という
+単一の抽象化されたエンティティとしてグループ化することができる。</p>
+<p class="pagebreak-before less_space">STPAでは、こうした抽象化された機能的実体を<em>「コントローラー」</em>と呼ぶ。各
+コントローラーには、特定のハザード
+状態を防ぐことを目的とした責任がある。例えば、Google Mapsには、
+公開された地図が実世界と一貫していることを保証する責任を持つコントローラーが存在しなければならない。どのようなアクションを実行するかを決定するために、ソフトウェアおよびハードウェアのコントローラーは
+<em>制御アルゴリズム</em>（例：公開モデルの更新方法）を持ち、
+人間が<em>意思決定</em>を行う。 また、コントローラーはシステムの状態について
+現在の信念、いわゆる<em>プロセスモデル</em>（人間の場合は
+<em>メンタルモデル</em>）を持っている。例えば、公開されたモデルが現在
+実世界と一貫性があると信じているといった具合だ。この信念は時に
+誤っている可能性があることに注意が必要だ！</p>
+<p>各コントローラは、その責任を果たすために、
+STPAでは「<em>制御アクション</em>」と呼ばれるアクションを実行する。これらのアクションは、
+制御アルゴリズムと、（正誤にかかわらず）<em>フィードバックによって</em>更新される
+メンタルモデルまたはプロセスモデルに基づいて
+実行される。 意思決定の
+安全性は、制御アルゴリズムや
+意思決定の正しさ、および真のシステム状態と比較した際の
+メンタルモデルやプロセスモデルの精度にかかっている。この精度は、
+そのモデルを更新するフィードバック（すなわち、<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="function behavior model" data-startref="stpafuncbehav" data-type="indexterm" id="id1964"></a> それが
+正確で、完全で、適時であるかどうか）に依存する。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="id1965">
+<h1>階層的な制御構造による複雑さの管理</h1>
+<p>一般的なソフトウェアシステムは極めて複雑さがあるため、
+人間がそれを十分に深く理解し、設計上の問題点を
+推論することはほぼ不可能だ。階層的制御構造は、
+抽象化と制御・フィードバックループを活用することで、
+複雑なシステムを少数のコントローラで
+表現することを可能にする。 Googleの
+分析では通常、5～10個のボックスが用いられる。これは、
+10倍ものボックスや矢印を含み、通常は
+システム内の人間を包含しないデータフロー図とは対照的だ。 我々の発見では、
+複数の異なるチームからSREや開発者を集めて
+制御構造を構築する行為は、関与する全員の間でシステムに対する
+より深い共通理解をもたらすことが頻繁にある。その制御構造は、
+その後の変更や
+機能追加を検討する際の共通言語となり、チームごとにシステムの理解が
+異なることに起因する設計上の問題の可能性を低減する。</p>
+</div></aside>
+<p>仮定的な生産サービスインシデントを例に、
+制御構造の基本的な構成要素である単一の
+制御・フィードバックループ（<a data-type="xref" href="#ch12_fig03">図12-3参照</a>）を見てみよう。具体的には、
+バグを含むリリース版が展開された後、
+生産サービスを以前のソフトウェアバージョンに
+ロールバックするかどうかという決定について検討する。</p>
+<figure><div class="figure" id="ch12_fig03">
+<img alt="Diagram illustrating a basic control–feedback loop, showing engineers as decision-makers who manage a production service process." src="assets/sre2_1203.png"/>
+<h6><span class="label">図12-3. </span>STPAでシステムをモデル化する際に用いられる基本的な<span class="label">制御・フィードバックループ </span></h6>
+</div></figure>
+<p>システムの一部（「本番
+サービス」という制御対象プロセス）を制御する人間の<a data-primary="hierarchical control structure model" data-startref="hcsm" data-type="indexterm" id="id1966"></a>意思決定者（「エンジニア」という
+制御者）を含むこの単純なループを分析すれば十分だ。 典型的な
+制御構造は、このような制御・フィードバックループの複数から構成されている。この
+単純な例では、エンジニア（製品開発
+チーム、SRE、あるいはその両方）が、いつ
+以前のバージョンにロールバックするかという意思決定プロセスに従う。例えば：</p>
+<ul class="simplelist">
+<li>
+<p><em>もし</em>、本番サービスの異常を示すアラートと顧客からのエスカレーションが
+組み合わさって確認され、さらに問題の発生と最近のバージョン
+リリースとの間に迅速な相関関係が確認された<em>場合</em></p>
+</li>
+<li>
+<p><em>その場合</em>、そのインシデントを緩和できると判断するため、
+直近のバージョンをロールバックする。</p>
+</li>
+</ul>
+<p>後ほどステップ3で、このロールバックする決定が、ステップ1で定義された
+ハザード状態にシステムを陥らせる可能性のあるコンテキストを徹底的に分析する。
+しかし、この単純なモデルからだけでも、決定の安全性は、エンジニアが
+本番サービスの状態をどのように認識しているか、つまり彼らのメンタル
+モデルに依存していることが分かる。 このメンタルモデルは、エラー応答や顧客からのエスカレーションなど、本番環境
+自体からのフィードバックによって形成される。ロールバックするかどうかについての選択は、
+意思決定プロセスにおいて彼らが依拠する要素（手順、プレイブック、専門知識など）にも左右され、
+サービスパフォーマンス目標
+（可用性、遅延など）を維持するという彼らの責任に直接影響を受ける。 本番サービスの現状によって
+これらの目標が損なわれた場合、ロールバックは
+しばしば必要なレスポンスとなる。</p>
+<p>例えば、本番システムがAPIを実装しているとしよう。このシステムの
+主な目標は、「APIリクエストの処理」と要約できる。これには、
+本番システムが特定の基準を満たすことが求められる。具体的には、
+受信したすべてのクライアントリクエストに対して指定された遅延の制限内で応答すること、
+すべてのレスポンスがAPI仕様に準拠していることを保証すること、
+サーバ側のエラーコードの発生率を低く<span class="keep-together">抑えること</span>、
+レスポンス内のデータの正確性と最新性を確保すること、
+などである。</p>
+<p>エンジニアが本番システム<em>を管理していなければ</em>、
+ソフトウェアのバグ、環境条件（例：ネットワークやハードウェアの
+障害）、異常なリクエスト（例：過度に大きなリクエスト、
+不正なリクエスト）など、さまざまな理由でシステムの目標が
+達成されなくなる可能性がある。これは、コントローラが
+制御対象プロセスの<em>振る舞いを制約し</em>、システムが目標を達成できるように
+<em>している</em>ものと考えることができる。 コントローラは、自ら達成または維持しようとする目標に加え、システム内での
+責任も負っており、
+その責任を果たすために、制御対象プロセスの挙動を制限する
+措置を講じる。 この例では、エンジニアには、
+本番サービスが受信したリクエストに対してエラーのない
+レスポンスを返すことを保証する責任がある。この責任を果たすために、
+エンジニアは本番サービスの振る舞いを制約し、
+安全でない状態になるのを防ぐ。その方法の一つとして、
+エラーが発生している本番サービスを以前のバージョンにロールバックすることが挙げられる。</p>
+<p><a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="functional behavior model" data-startref="stpafuncbehav" data-type="indexterm" id="id1967"></a> によるSTPA分析をさらに進めなくても、このモデルには
+構造的なネットワークモデルには欠けている豊富な情報が含まれている。
+動的なフィードバックループは、<em>なぜ</em>ロールバックが発生し得るのかを考える助けとなる。
+この抽象的な機能モデルを実際のシステムと比較し、
+次のような質問を投げかけることができる：</p>
+<ul>
+<li>
+<p>システム内でロールバックする責任を負うのは誰か。それは
+1人か、それとも複数のチームか。</p>
+</li>
+<li>
+<p>それらの各主体は、同じ意思決定プロセスを採用しているか？</p>
+</li>
+<li>
+<p>ロールバックする際、同じ基準を考慮しているか？</p>
+</li>
+<li>
+<p>各主体は同じフィードバックを受け取っているか？</p>
+</li>
+</ul>
+</div></section>
+<section data-pdf-bookmark="Step 3: Identify Unsafe Control Actions" data-type="sect2"><div class="sect2" id="ch12_step_3_identify_unsafe_control_actions">
+<h2>ステップ3：安全でない制御アクションの特定</h2>
+<p>ステップ3では、<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="unsafe control actions" data-type="indexterm" id="id1968"></a><a data-primary="UCAs (unsafe control actions), hazard analysis" data-type="indexterm" id="id1969"></a>を用いてこのような質問を行い、意思決定が
+誤る可能性のあるすべてのケースを形式的に検討する。モデル内の各制御アクション（意思決定）を
+一つずつ分析する。 コンテキストが極めて重要である――制御アクションは
+コンテキストに応じて安全である場合もあれば、安全でない場合もある。STPAは、制御アクションがステップ1で特定された
+1つ以上のハザード状態につながる可能性のあるコンテキストにのみ焦点を当てる。これを
+「<em>安全でない制御アクション</em>（UCA）」と呼ぶ。</p>
+<p>それ自体としては、本番サービスを
+以前のバージョンにロールバックするか否かという決定は、安全でも危険でもない。しかし、<em>
+現在のバージョンが許容レベルを超えるエラーを引き起こしている状況</em>（<em>この
+</em>極めて重要なコンテキスト）<em>において、</em>本番サービスを以前のバージョンに
+ロールバックしないことは、ハザードを引き起こし、システムのAPIリクエスト
+処理という目標に違反する。制御アクションのタイミングも
+考慮すべきである。 コンテキストによっては、アクションを
+早すぎたり遅すぎたり（あるいは不適切な期間にわたって）実行することも、安全でない可能性がある。</p>
+<p>システム内のすべての制御措置を検討することで、
+インシデントの一因となり得る他のUCAを予測できる。</p>
+</div></section>
+<section data-pdf-bookmark="Step 4: Build Causal Scenarios" data-type="sect2"><div class="sect2" id="ch12_step_4_build_causal_scenarios">
+<h2>ステップ4：因果シナリオの構築</h2>
+<p>最後に、ステップ4では、<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="building causal scenarios" data-type="indexterm" id="id1970"></a><em>原因となるシナリオを</em> <a data-primary="causal scenarios, hazard analysis" data-type="indexterm" id="id1971"></a>導き出す。なぜ
+システム内のソフトウェア制御装置や人間が、ステップ3で特定された安全でない
+制御行動をとったのだろうか。誤ったフィードバックを受けたのか、それとも
+安全な判断を下すために必要なフィードバックが完全に欠けていたのか。あるいは
+システムの現在の状態について、不正確なプロセスやメンタルモデルを
+持っていたのか。もしそうなら、なぜなのか。 彼らは正しいことをしようとしたが、
+コミュニケーションの断絶により、その安全な行動が上書きされたり失われたりした
+のだろうか？あるいは、彼らは正しいことをしたにもかかわらず、システムが
+予期せぬ、安全でない方法で反応してしまったのかもしれない。</p>
+<p>この仮定的な運用サービスインシデントについて、我々は
+UCAの例を特定した：</p>
+<ul class="simplelist">
+<li>
+<p>エンジニアは、サービスが許容レベルを超えるエラーを
+発生させている場合、サービスを以前のバージョンにロールバックしない。</p>
+</li>
+</ul>
+<p>エンジニアはエラーについて知っている場合もあれば、知らない場合もあるが、この
+例では、知っていると仮定しよう。したがって、一般的なシナリオとしては、
+エンジニアはエラーがあることを知りながらも、サービスをロールバックしない
+というものだ。さて、このシナリオをシステム専門家に提示し、
+なぜこのようなことが起こるのかについてブレインストーミングを行うことができる。考えられる理由はいくつかある（ただし、このリストは網羅的なものではない）：</p>
+<ul>
+<li>
+<p>エンジニアは、反射的にロールバックを行ってから後でデバッグするのではなく、
+不確定な時間を要する問題のデバッグを優先してしまう。</p>
+</li>
+<li>
+<p>エンジニアは、以前のバージョンとの互換性を損なうような
+システム上の変更があることを認識している。唯一の選択肢は修正を適用することだが、
+これには時間がかかる。</p>
+</li>
+<li>
+<p>エンジニアには、本番サービスを以前のバージョンに
+ロールバックするために必要な権限がない。</p>
+</li>
+<li>
+<p>リリースシステムが導入されたばかりで、エンジニアは本番サービスの
+ロールバックに関する新しい手順に慣れていない。</p>
+</li>
+</ul>
+<p>これらの原因シナリオは、インシデントがどのように発生し得るかを正確に予測している。
+こうしたシナリオのリストを基に、優先順位を付け、
+広範なカテゴリーのインシデントを防止するためにシナリオスペースを効率的に網羅する
+解決策を考案し、どのシナリオを単に検出して手動で解決できるかについて
+熟考した上で決定を下すことができる。最終的な目標は、
+ステップ1で挙げた損失のいずれかをシステムが被らないようにすることだ。</p>
+<p>次に、このモデルをインシデント分析にどのように適用できるか、実世界の例を交えて解説する。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Applying STPA to the Maps Data Updates 
+Approval Process" data-type="sect1"><div class="sect1" id="ch12_stpa_maps_data_updates_approval_process">
+<h1>STPAをマップデータの更新
+<span class="keep-together">承認プロセス</span>に適用する</h1>
+<p>大規模な<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="Maps data updates approval" data-type="indexterm" id="id1972"></a><a data-primary="Google" data-secondary="Google Maps data updates incident" data-type="indexterm" id="gog_mduainc"></a> インシデント発生後、事後分析<a data-primary="CAST (Causal Analysis based on Systems Theory)" data-type="indexterm" id="id1973"></a>CASTは、そのスピードと低コストから、
+変化の激しい技術環境において一般的に選ばれる分析手法である。
+これに影響を与える要因には以下が含まれる：</p>
+<dl>
+<dt>参加人数に制限あり</dt>
+<dd>
+<p>CASTでは、インシデントや関連システムについて直接的な知識を持つ
+専門知識保有者（SME）のみが必要であり、
+参加者の数を最小限に抑えることができる。一方、STPAでは、多くの場合、
+さまざまなチームや役割にわたる幅広い代表者の参加が必要となり、
+リーダーシップチームの承認を得るためのハードルが高くなる。</p>
+</dd>
+<dt>範囲の制限</dt>
+<dd>
+<p>CASTは、インシデントの原因となった
+特定の意思決定に焦点を絞る（深層分析）。一方、STPAは、
+危険を引き起こす可能性のあるすべての意思決定について、深さと
+幅の両面から分析を行う。</p>
+</dd>
+</dl>
+<p>しかし、ここで取り上げるインシデントについては、チームはSTPAの実施を選択した。彼らは、STPAが事後分析と同じ欠陥を
+発見できるかどうか、そして重要性として、インシデントが発生する前に
+予防的に適用できる前向きなメソッドから、
+こうした知見を得られるかどうかを確認したかったのだ。 さらに、チームは
+このインシデントに伴う危険性をより深く理解したいと考えていた。そうすることで、他の危険性や因果関係のあるシナリオを特定し、将来的にはインシデントを未然に防ぐことができるかもしれないと考えたからだ。そこで彼らは、
+STPAの専門家であり、MITの「Partnership for Systems
+Approaches to Safety and Security」の事務局長<a href="https://oreil.ly/wdA39">であるジョン・トーマス博士に、</a>
+この取り組みの指導を依頼した。その後、
+数週間をかけてSTPAの学習と実行を行った。</p>
+<section data-pdf-bookmark="The Google Maps Incident in Japan" data-type="sect2"><div class="sect2" id="ch12_google_maps_incident_in_japan">
+<h2>日本におけるGoogle Mapsのインシデント</h2>
+<p><a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="Maps data updates approval" data-tertiary="incident overview" data-type="indexterm" id="id1974"></a>の観点から、マップデータの更新承認に関するSTPAの概要を説明する前に、
+まずこのインシデントで何が起きたのかを確認しておこう。</p>
+<p>2019年、Googleは日本の地図について、サードパーティの
+データからGoogleの知的財産への移行に着手した。
+表面的には、このMapsインシデントは、
+Googleが日本の内部
+行政区分（都道府県、市町村など）を表す地図要素に大規模な更新を行ったことが
+原因であるように見えた。 これらの
+地理的フィーチャは、日本国内の他のすべての
+フィーチャを含む、入れ子状のポリゴンのセットである。つまり、地図上の他のすべてのフィーチャ――学校、
+道路、公園、オフィスビルなど――は、これらの行政
+フィーチャと関連付けられている。 検索時には、正しい結果を返すために
+これらの関係性を利用している。例えば、ある地図上のオブジェクトが中央区にあり、
+中央区は大阪府に属し、大阪府は日本の関西地方に
+位置しているといった具合だ。今回のインシデントは、場所と行政区分との間のすべての関連性が
+失われたことで発生した。
+これらの関係性がなければ、検索結果は
+良くて混乱を招くものであり、最悪の場合は完全に間違ったものとなってしまった。</p>
+<p>マップデータを更新するデータプロセスは動的に行われる。フィーチャーが
+更新された後、毎日の修復パイプラインがマップの現在の状態を
+スナップショットとして取得し、フィーチャー間の関連性を検証し、
+必要に応じて追加、除去、または更新を行う。今回のインシデントでは、更新作業を担当していた
+日本の行政区画を更新していた担当者が、地理的フィーチャー（学校や道路など）と
+それに関連する行政フィーチャーとの間の既存の
+すべての関連付け<em>を意図的に</em>削除してしまった。その根拠は妥当だった。更新の規模を考慮すると、
+すべての関連付けをクリアし、修復パイプラインに再構築を任せる方が、
+手動で再構築を試みるよりも安全だと考えられたからだ。 チームは、一部のフィーチャが
+一時的に行政区画との関連性を失い、その結果、
+検索に表示されなくなることを認識していた。しかし、彼らは毎日の修復
+パイプラインが直ちに実行され、これらの接続が復元されると想定していた。
+チームの視点からは、更新されたフィーチャは正しく見えた。この
+インシデントが発生した原因は以下の通りだ：</p>
+<ul>
+<li>
+<p>データの依存関係により、更新は
+より小さな変更セットに分割され、それらはシリアライゼーションによって
+個別に適用された。これにより、ダッシュボードには一貫性の
+漸進的な低下が示されたが、問題に気づかせるには不十分だった。</p>
+</li>
+<li>
+<p>最初の更新セットは、毎日の修復
+プロセスが終了した直後に適用された。これにより、切断された接続は
+翌日まで修復されず、<a data-primary="Google" data-secondary="Google Maps data updates incident" data-startref="gog_mduainc" data-type="indexterm" id="id1975"></a> の検索機能が
+正常に動作しなくなった。</p>
+</li>
+</ul>
+</div></section>
+<section data-pdf-bookmark="Applying STPA" data-type="sect2"><div class="sect2" id="id687">
+<h2>STPAの適用</h2>
+<p>ここで、<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="Maps data updates approval" data-tertiary="STPA process description" data-type="indexterm" id="stpa_gmi_procdesc"></a><a data-primary="Google" data-secondary="Google Maps data updates incident" data-tertiary="applying STPA" data-type="indexterm" id="gogmap_appstpa"></a> のチームがSTPAを活用して、Maps
+データの更新承認プロセスをより深く検証し、さらなる原因シナリオを特定した方法を検討しよう。以下の記述は、STPA分析チームの視点によるものである。</p>
+<section data-pdf-bookmark="Step 1" data-type="sect3"><div class="sect3" id="ch12_step_1">
+<h3>ステップ1</h3>
+<p>ステップ1では、以下のハザードを特定した：</p>
+<blockquote>
+<p>公開されたマップは実世界と非一貫性がある。</p></blockquote>
+<p>すべての行政接続を切断した更新バッチが
+適用された際、Mapsデータの更新承認プロセスはこのハザード
+状態に入った。繰り返しになるが、このハザードが損失につながる
+のは条件付きの場合のみである。このケースでは、ユーザが日本の
+行政区画との接続がないフィーチャを検索しようとした場合である。 このハザード状態を
+防ぐようにシステムを設計することもできるし、それが
+現実的でない場合は、少なくともハザードを検知し、迅速に緩和できるようにする。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="id1976">
+<h1>成功事例：非一貫性の測定</h1>
+<p>この成功事例を理解するには、Google
+Mapsが実世界の「デジタル
+ツイン」を構築するために、最終的に一貫性のあるデータモデルを採用していることを知っておくことが重要だ。このデータモデルは、定期的に（かつ
+頻繁に）Googleの検索インデックスに公開される。 設計段階での
+前提は、データモデルにおける非一貫性――ひいては
+リスク――は時間的にも空間的にも局所的なものであり、非一貫性を修復するためのプロセスが
+常に稼働しているというものであった。システム専門家への
+インタビューを通じて、STPA分析チームは、これまで誰も
+この設計上の前提の妥当性確認をしようとしたことがなかったことに気づいた。 STPAプロセスから得られた多くの知見の中でも、最大の驚きの一つは、その両方の仮定が誤りだったことが判明した点だ。非一貫性は極めて多数の
+フィーチャーに影響を及ぼし、場合によっては数週間にわたって持続することもあった。このプロセスから導き出された提言の一つは、
+非一貫性レベルをリアルタイムで測定するための単純なヒューリスティックを構築することだった。</p>
+</div></aside>
+</div></section>
+<section data-pdf-bookmark="Step 2" data-type="sect3"><div class="sect3" id="ch12_step_2">
+<h3>ステップ2</h3>
+<p>ステップ2では、システムの制御構造を作成した。主要な
+ソフトウェアおよび人間による制御・フィードバックループをモデル化した。多くの複雑な
+システムと同様に、人間はシステム設計の境界において
+重要な意思決定を行っていた。<a data-type="xref" href="#ch12_fig04">図12-4は</a>、人間のマップデータ更新承認プロセスを
+モデル化した制御構造の一部を示している。</p>
+<figure><div class="figure" id="ch12_fig04">
+<img alt="Diagram depicting the human Maps data updates approval process, highlighting roles of Geospatial Data Specialists, Approvers, and SMEs." src="assets/sre2_1204.png"/>
+<h6><span class="label">図12-4. </span>人間によるMapsデータ更新承認プロセスの<span class="label">制御 </span>構造</h6>
+</div></figure>
+<p>複雑なMapsデータの更新は、複数のチームが関与する
+レビューおよび承認プロセスを経る。 まず、地理空間データの専門家が
+変更内容を準備する。変更の準備が整うと、それを
+審査チームに提出する。このチームは、承認者とSMEの2つのグループで構成される。承認者は、変更を公開する
+決定について最終的な責任を負う。彼らは、変更が
+正確であることを確認するために、更新対象となる地理的エリアの
+現地のSMEと協力することが多い。</p>
+<p class="fix_tracking">地理空間データの専門家は、入念な準備と評価を必要とする、特に扱いが難しく、しばしば非常に
+大規模な変更に対応している。
+前述したように、そのような変更の一つが、日本の
+すべての行政区画の更新だった。 地理空間データ専門家は、
+更新によって日本国内の地図が正しく表示されることを確認するため、
+何度もデータ評価を繰り返した。変更内容を提出する準備が整ったと判断すると、
+通常の手順に従い、
+レビュー担当チームによるデータ更新の公開承認を
+得た。 そのレビュー担当者は、変更内容の正確性を検証するために、
+日本在住の専門家（SME）に協力を求めた。この
+地理空間データ専門家、承認担当者、および専門家（SME）間の
+重要な一連のやり取りは、これまでモデル化されたことがなく、
+インシデント後の事後分析においても分析対象とはなっていなかった。しかし、
+我々はSTPAを用いてこれらのやり取りを分析した。</p>
+</div></section>
+<section data-pdf-bookmark="Step 3" data-type="sect3"><div class="sect3" id="ch12_step_3">
+<h3>ステップ3</h3>
+<p>この制御構造の小さな部分を分析するため、各
+制御アクション（モデル内の下向きの矢印）を検証した。各制御
+アクションについて、そのアクションがハザード状態につながる
+コンテキストを書き出し、安全でない制御アクションのリストを作成した。</p>
+<p>「承認」アクションについて生成したUCAの一例は以下の通りだ：</p>
+<blockquote>
+<p>データの更新が
+SMEによって承認<em>されていない</em>場合、レビューチームのプロバイダーが承認を行う。</p></blockquote>
+<p>専門家（SME）が変更を承認していない場合、
+レビューチームが公開のための変更を承認するのは安全ではない。このUCAは、
+Mapsが実世界と非一貫性を持つというハザード状態につながる可能性がある。</p>
+<p>このUCAを記述した時点では、あまり現実味がないように思えた。なぜ
+レビューチームがそんなことをするのだろうか？しかし、ステップ
+4でこの質問を投げかけたところ、興味深いレスポンスが得られた。</p>
+</div></section>
+<section data-pdf-bookmark="Step 4" data-type="sect3"><div class="sect3" id="ch12_step_4">
+<h3>ステップ4</h3>
+<p>ステップ4では、各UCAについて検討し、UCAがどのように発生しうるかを説明する具体的な因果
+シナリオを構築した。<a data-type="xref" href="#ch12_fig05">図12-5</a>の注釈付き制御
+構造は、STPAによって、システムのギャップや
+脆弱性の発見につながることが多い質問を体系的に
+生成できることを示している。 このケースでは、承認
+プロセスに関する質問（例：審査担当者は承認を与える前に
+何を知る必要があるか？）や、専門家（SME）からのフィードバックに関する質問（例：
+フィードバックが遅れたり不完全だったりした場合はどうなるか？）を投げかけることができる。<a data-type="xref" href="#ch12_fig05">図12-5は</a>、この制御
+構造が、更新の承認という動的なプロセスの様々な側面について
+質問を整理し、投げかけるのにどのように役立つかを示している。</p>
+<figure><div class="figure" id="ch12_fig05">
+<img alt="Diagram illustrating the data update approval process, highlighting questions about the review team’s decision-making and the timing of feedback from SMEs." src="assets/sre2_1205.png"/>
+<h6><span class="label">図12-5. </span>制御構造<span class="label">を用いて </span>Mapsデータ更新承認プロセスに関する質問を生成する</h6>
+</div></figure>
+<p>こうした因果シナリオを策定するにあたり、我々はレビュー
+チームのメンバーと面談し、承認プロセスについて尋ねた。我々は、
+SMEからの明示的な承認なしに、レビューチームがデータ更新の
+公開を承認するような状況があるかどうかを尋ねた。その答えは極めて意外なものだった。 レビューチームには、暗黙のうちに
+確立された手順があった。それは、変更に関するフィードバックを
+24時間以内に収集することを目指すというものだ。この期間中に懸念が
+提起されなければ、変更は承認される。彼らは、この手順が、地図上のデータの
+最新性を向上させなければならないという圧力に応えて、
+時間をかけて形成されてきたと説明した。</p>
+<p>さらに掘り下げていくうちに、レビューチームが
+いくつかの重要な前提に基づいて運営されていたことも判明した。ステップ1で言及された前提の一つは、
+発生した問題はすべて迅速に特定・
+修正できるというものであった。 もう一つは、地図に追加された新しいデータは、おそらくデータ品質の全体的な向上につながるというものであった。これらの前提は、いずれも
+システムの能力と整合していなかったため、ある程度
+誤っていた。製品開発チームもまた、
+ビッグデータの更新に対して行われる妥当性確認や審査の程度について
+誤った前提を抱いており、それにより、当時の防御的なチェック一式が
+問題のあるデータ更新に対処するには十分であると誤って信じていた。</p>
+<p>これらの発見は我々にとって驚きだったが、マップス・インシデントの際に何が起きたのかを説明する助けとなった。STPAを適用したことで、原因となる要因をより詳細に把握することができた。
+地理空間データの専門家は、日本の地物に関する大規模な更新データを
+作成・評価し、その後、承認を得るためにレビューチームに送付した。
+レビューチームは、その更新内容のレビューを支援してもらうため、
+日本の専門家にリクエストを送った。しかし、米国に拠点を置くレビュー担当者が
+リクエストを送ったのは木曜日であり、そのリクエストが日本に届いたのは
+金曜日、たまたま祝日だった。 その専門家は翌週になるまでリクエストに気づかなかった。月曜日の朝に変更内容をレビューした際、
+その専門家は直ちに、この更新を提出すべきではないと返信した。その
+経験上、欠落した接続の自動修復には
+数日かかる可能性があることが分かっていたからだ。これは、データ更新が
+適用された後、接続はすぐに修復されるだろうという、
+レビューチームと地理空間データ専門家の当初の想定と
+真っ向から矛盾していた。</p>
+<p>しかし、米国ではすでに24時間が経過しており、
+レビューチームは更新を承認していた。日本の専門家からの
+フィードバックがレビューチームに届く頃には、
+地理空間データ専門家はすでに変更の提出を開始しており、
+システムはしばらくの間「ハザード状態」にあった。</p>
+<p>これは明らかに望ましくない結果であり、後から振り返れば、
+この意思決定がいかに欠陥があったかは容易に理解できる。しかし、これまで誰も
+こうした事柄を文書化したことはなかった。STPAの実施を決定するまで、
+こうした質問が投げかけられたことは一度もなかったのだ。ソフトウェアの堅牢性とレジリエンスを
+可能な限り高める必要があることは明らかだが、人間の意思決定プロセスが安全でない限り、
+我々は大きな欠点に置かれることになる。 レビュー
+プロセスから着手し、それを強化するいくつかの方法を特定できた。これらを、STPAによって実施された他のすべてのシステム改善
+（例：データの非一貫性に対する監視およびアラート機能の実装）に加えることで、分析前よりもはるかに安全な全体的なシステム設計が実現した<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="Maps data updates approval" data-startref="stpa_gmi_procdesc" data-tertiary="STPA process description" data-type="indexterm" id="id1977"></a><a data-primary="Google" data-secondary="Google Maps data updates incident" data-startref="gogmap_appstpa" data-tertiary="applying STPA" data-type="indexterm" id="id1978"></a>。</p>
+</div></section>
+<section data-pdf-bookmark="Results and return on investment" data-type="sect3"><div class="sect3" id="ch12_results_and_return_on_investment">
+<h3>結果と投資対効果</h3>
+<p>STPAプロセス全体は、<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="Maps data updates approval" data-tertiary="return on investment" data-type="indexterm" id="id1979"></a><a data-primary="Google" data-secondary="Google Maps data updates incident" data-tertiary="return on investment" data-type="indexterm" id="id1980"></a> 2名のエンジニアによって実施された。彼らは専門家の支援を受けながら、5週間にわたり分析作業にパートタイムで取り組んだ。我々は30以上の主要なソフトウェアサブシステムを分析し、
+12以上の異なるエンジニアチーム間のやり取りを調査した。STPAにより、システムの不備を示す56の因果
+シナリオが特定された。 我々はこれらのギャップを
+過去の事象、特に数ヶ月前に日本で発生した
+Mapsのインシデントと比較した。STPAは、事後分析で発見された欠陥のほぼすべてを特定した。STPAが新たに発見した欠陥は、
+少なくとも他の4件の重大なインシデント（およびその他多くの
+中程度または軽微なインシデント）を引き起こす可能性があった。</p>
+<p>STPAは極めて多くのシナリオを特定したため、Mapsのデータ更新承認プロセスを改善するための提言も、事後分析から得られたわずか7件に対し、34件と大幅に増えた。これにより、製品開発者は
+シナリオ空間のより広範な部分をカバーする効果的な解決策を
+設計することができた。対照的に、事後分析で特定された比較的少数の欠陥に対処するために同程度の労力を費やしていたならば、
+STPAで特定されたシナリオの多くは未解決のまま残っていた可能性がある。</p>
+<p class="pagebreak-before less_space">比較的少ない投資に対して、その投資対効果は絶大だった。これは
+また、私たちがこれまで実施したSTPAプロジェクト<em>の中でも最も進捗が遅かったものの</em>ひとつでもあった。というのも、
+進めながら手法を学ばなければならなかったからだ。それ以来、STPAの経験を積み、プロセスを効率化することで、
+さらに優れた投資対効果を得られるようになった。
+さらに重要なのは、複雑な<a data-primary="hazard analysis" data-secondary="STPA" data-startref="hazana_stpa" data-type="indexterm" id="id1981"></a>ソフトウェアシステムにおける設計上の欠陥を、
+インシデントにつながる前に、先手を打って特定し、是正できるようになったことだ。</p>
+</div></section>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="CAST: A New Method for Postmortems" data-type="sect1"><div class="sect1" id="ch12_cast_a_new_method_for_postmortems">
+<h1>CAST：事後分析のための新しいメソッド</h1>
+<p>事後分析は<a data-primary="postmortems" data-seealso="CAST (Causal Analysis based on Systems Theory)" data-type="indexterm" id="id1982"></a><a data-primary="CAST (Causal Analysis based on Systems Theory)" data-secondary="postmortems" data-type="indexterm" id="id1983"></a>かねてよりGoogleのSRE文化の中核をなしてきた。<sup><a data-type="noteref" href="ch12.html#id1984" id="id1984-marker" translate="no">3</a></sup> 事後分析を行うソフトウェア企業であれば、インシデントから学ぶ
+機会は豊富にある。技術と人間の両方が関わるシステムにおいては、
+インシデントにつながる原因は極めて
+複雑さを持つものになり得る。多くの企業が事後分析に多大な時間と労力を
+費やしているにもかかわらず、インシデントは発生し続けている。これにより、
+根本的な原因に対処することなく、個々の症状にばかり対処し続けている
+ような感覚が生じかねない。</p>
+<p>この状況は、技術的な能力不足や
+深く掘り下げようとする意欲の欠如に起因するものではない。むしろ、
+「事象の連鎖モデル」のような不適切な
+事故因果関係モデルの使用に起因している。もし
+インシデントが、ある事象が別の事象へと
+直線的な連鎖でつながることで発生すると考えるならば、分析は
+なぜその連鎖が止められなかったのかを特定することにのみ焦点が当たり、
+事象として表現できない他の原因を無視することになる。 不適切な事故因果モデルは分析を
+制限し、ひいては学習を妨げる。その結果、インシデントの
+真の原因ではなく、症状のみに対処する改善計画を
+信頼性を持って策定してしまう可能性がある。</p>
+<p>前述したように、STAMP因果関係モデルは、
+現代のソフトウェアエコシステムのような極めて複雑なシステムにより適している。
+CASTは、STAMPに基づいた
+事後分析（ポストモーテム）手法である。これは、
+ポストモーテム分析の目的を、失敗の特定から、
+システム全体としてなぜインシデントの発生を
+防げなかったのかという探求へとリフォーカスするものである。</p>
+<p>このセクションでは、別の
+Google Mapsのインシデントに対するCASTのアプリケーションについて説明する。</p>
+<section class="pagebreak-before less_space" data-pdf-bookmark="The Case of the Misnamed Cities" data-type="sect2"><div class="sect2" id="ch12_the_case_of_the_misnamed_cities">
+<h2>都市名の誤表示事件</h2>
+<p>2024年のある日、<a data-primary="Google" data-secondary="Google Maps misnamed cities incident" data-type="indexterm" id="id1985"></a><a data-primary="CAST (Causal Analysis based on Systems Theory)" data-secondary="Google Maps misnamed cities incident" data-type="indexterm" id="id1986"></a>では、Google マップ上で米国の都市名が
+誤って表示され、追加のテキストが付加されているというユーザからの報告が相次いだ。例えば、
+単に「ルイビル」や「インディアナポリス」と表示される代わりに、ユーザには
+「ルイビル／ジェファーソン郡メトロ政府（残）」や
+「インディアナポリス市（残）」と表示されていた。</p>
+<p>SREがこのインシデントに対応し、すべてが解決した後、
+エンジニアたちは事後分析を行った。前回のケーススタディで述べたように、Google マップは
+社内の地理空間データ専門家が、社内外のあらゆるソースから
+流入するデータをインポート前に評価することで、
+正確性を維持している。事後分析の発見では、「(balance)」というタグは
+米国国勢調査局のデータセットからインポートされたものだった。
+Mapsにインポートした米国国勢調査局のデータセットに由来することが判明した。<a data-type="xref" href="#ch12_fig06">図12-6は、</a>この事後分析で使用された従来の事象連鎖モデルを
+図式化したもので、インシデントに至るまでの経緯と
+その後の経過を示している。</p>
+<figure><div class="figure" id="ch12_fig06">
+<img alt="Diagram showing the chain-of-events model for the misnamed cities incident, highlighting steps before and after the dataset import from the US Census Bureau to Google Maps." src="assets/sre2_1206.png"/>
+<h6><span class="label">図12-6. </span>都市名の誤表記インシデントの発生<span class="label">順序 </span></h6>
+</div></figure>
+<p>事後分析では、個々の事象について詳細に説明されている：</p>
+<ul>
+<li>
+<p>国勢調査局は、米国の都市名を含む新しいデータセットを公開した。</p>
+</li>
+<li>
+<p>地理空間データの専門家が、そのデータセットを評価し、
+
+<span class="keep-together">公開を</span>承認した<span class="keep-together">。</span></p>
+</li>
+<li>
+<p>ユーザから都市名の誤りが報告され始め、これがインシデント
+対応の引き金となった。</p>
+</li>
+<li>
+<p>データセット全体のロールバックを開始した。</p>
+</li>
+<li>
+<p>名称が誤っていた都市は、最終的にすべて修正された。</p>
+</li>
+</ul>
+<p><a data-primary="Google" data-secondary="Google Maps misnamed cities incident" data-tertiary="root causes" data-type="indexterm" id="gogmci_rtcs"></a><a data-primary="CAST (Causal Analysis based on Systems Theory)" data-secondary="Google Maps misnamed cities incident" data-tertiary="root causes" data-type="indexterm" id="cast_gmmnci_rtcs"></a> 2つの根本原因が特定された。1つ目は、不完全な
+データサンプリングである。データ量が膨大であったため、完全な手動レビューは
+不可能だったため、地理空間データ専門家は、現地の専門知識を持つ4つの州（WA、CA、TX、および
+NY）に
+レビューを限定した。 このサンプルには、<a data-type="xref" href="#ch12_fig07">図12-7に</a>示すように、都市名が誤っている
+6つの州（MT、KS、IN、KY、TN、GA）はいずれも含まれていなかった。</p>
+<figure><div class="figure" id="ch12_fig07">
+<img alt="Map highlighting the six states with misnamed cities in orange (MT, KS, IN, KY, TN, GA) and the four states sampled for evaluation in blue (WA, CA, TX, NY), showing no overlap between the two groups." src="assets/sre2_1207.png"/>
+<h6><span class="label">図 12-7. </span>米国の 50<span class="label">州のうち </span>、6 州に誤った名称の都市が含まれていた（縞模様の陰影部分）。評価のためにサンプリングされた 4 州（実線の陰影部分）は、誤った名称の都市が含まれる州とは一切重複していなかった。[mapchart.net で生成され、CC-BY-SA 4.0 ライセンスの下で提供されている画像を改変]</h6>
+</div></figure>
+<p>事後分析で特定された2つ目の根本原因は、評価ツールの不備であった。
+地理空間データ専門家がデータセットの問題を検出するために使用した
+内部ツールは、誤った都市名を検出するようには設計されていなかった。</p>
+<p>事後分析では、以下の提言がなされた：</p>
+<ul>
+<li>
+<p>評価ツール内で、誤った都市名の検出を
+自動化する。</p>
+</li>
+<li>
+<p>データベースに無効な都市名が保存されるのを防ぐため、
+プログラムによるチェックを実装する。</p>
+</li>
+<li>
+<p>ツール内で特定のチェックを有効にするための明確な手順を作成する。
+例えば、<code translate="no">/</code>や<code translate="no">(</code> などの特殊文字にフラグを立てるなど。</p>
+</li>
+</ul>
+<p>事後分析からの提言は、特定された
+根本原因に直接対処するものであった。しかし、<a data-type="xref" href="#ch12_stpa_maps_data_updates_approval_process">「STPAをマップデータ更新
+承認プロセスに適用する」</a>で説明されたSTPAの例と同様に、
+チームは、さらなる分析を行うことで、事後分析では見出せなかった
+追加の要因や設計改善の機会が特定されるだろうと
+仮定した<a data-primary="Google" data-secondary="Google Maps misnamed cities incident" data-startref="gogmci_rtcs" data-tertiary="root causes" data-type="indexterm" id="id1987"></a><a data-primary="CAST (Causal Analysis based on Systems Theory)" data-secondary="Google Maps misnamed cities incident" data-startref="cast_gmmnci_rtcs" data-tertiary="root causes" data-type="indexterm" id="id1988"></a>。この場合、チームはCAST分析を行うことを決定した。</p>
+</div></section>
+<section data-pdf-bookmark="Applying CAST" data-type="sect2"><div class="sect2" id="id689">
+<h2>CASTの適用</h2>
+<p>このセクションでは、<a data-primary="Google" data-secondary="Google Maps misnamed cities incident" data-tertiary="CAST analysis" data-type="indexterm" id="gogmci_cast"></a><a data-primary="CAST (Causal Analysis based on Systems Theory)" data-secondary="Google Maps misnamed cities incident" data-tertiary="analysis process" data-type="indexterm" id="cast_gmmnci_aproc"></a>誤った名称の都市に関するインシデントをケース
+スタディとして分析し、CASTの各ステップがどのように適用されるかを示す。</p>
+<section data-pdf-bookmark="Step 1: Assemble basic information" data-type="sect3"><div class="sect3" id="ch12_step_1_assemble_basic_information">
+<h3>ステップ1：基本情報の組み立て</h3>
+<p>CASTの最初のステップは、分析の範囲を定めるために、
+インシデントに関する基本情報を収集することだ。STPAと同様に、
+2つの主要な成果物がある：</p>
+<dl>
+<dt>損失</dt>
+<dd>
+<p>インシデント中に発生した許容できない結果</p>
+</dd>
+<dt>ハザード</dt>
+<dd>
+<p>最悪のケースにおいて損失につながる可能性のある
+システムの状態</p>
+</dd>
+</dl>
+<p>このステップでは、インシデントの出来事に関する初期の時系列タイムラインを作成し、
+それを基盤として、出来事に関する一般的な質問を行う。
+責任の所在を特定することは避ける。</p>
+<p>事後分析と同様に、CAST
+分析では、主要なインシデントイベントのタイムラインと、以下のような
+いくつかの初期質問が生成された：</p>
+<ul>
+<li>
+<p>なぜ4つの状態のみを評価したのか、またそれらはどのように選定されたのか？</p>
+</li>
+<li>
+<p>なぜこの問題は社内で検出されなかったのか？</p>
+</li>
+<li>
+<p>対応担当者の信頼性は、誤った都市名がすべて
+修正されたことについてどの程度高かったか？</p>
+</li>
+</ul>
+<p>より詳細な質問は、後の
+段階で策定された。</p>
+<p>このインシデントにおけるハザードは、前述のSTPAの
+例と同じであった：</p>
+<blockquote>
+<p>公開された地図は実世界と非一貫性がある。</p></blockquote>
+<p>しかし、後で見るように、このインシデントの因果要因は異なっていた。</p>
+</div></section>
+<section data-pdf-bookmark="Step 2: Model the control structure" data-type="sect3"><div class="sect3" id="ch12_step_2_model_the_control_structure">
+<h3>ステップ2：統制構造のモデル化</h3>
+<p>これまで見てきたように、STAMPは複雑なインシデントを、
+不適切な統制構造の結果として捉える。CASTでは、インシデント発生時のシステムの統制
+構造をモデル化し、統制担当者の
+責任に焦点を当てる。これらの
+責任における混乱や非一貫性は、しばしば重要な原因要因を示唆している。</p>
+<p>都市名の誤表記インシデント発生時の制御構造を
+<a data-type="xref" href="#ch12_fig08">図12-8</a>に示す。</p>
+<figure><div class="figure" id="ch12_fig08">
+<img alt="Diagram illustrating the control structure during the misnamed cities incident, showing hierarchical relationships and control–feedback loops among the Dataset Import Team, Engineering, Geospatial Data Specialists, and Maps Database." src="assets/sre2_1208.png"/>
+<h6><span class="label">図12-8. </span>都市名の誤表記インシデント発生時の制御<span class="label">構造 </span></h6>
+</div></figure>
+<p>STPAの例では、関連する統制構造の一部、すなわち
+単一の統制・フィードバックループを示した。ここでは、完全な統制
+構造が複数の統制・フィードバックループと、多くの場合、
+複数の階層レベルから構成されていることがわかる。統制構造では、
+上位に行くほど権限が強くなるため、データセットインポートチームとエンジニアリング担当の統制者が
+最も大きな権限を持っている。</p>
+<p>CASTでは、インシデントに関連する各
+コントローラーの責任を明確に定義することが重要だ。以下に、「都市名の誤表記」インシデントにおけるその例を示す：</p>
+<dl>
+<dt>地図データベース</dt>
+<dd>
+<p>実世界をモデル化した Google マップが、制御対象の
+プロセスとして機能する。本分析では主に、なぜこのモデルが
+誤った都市名で更新され、危険な状態を招いたのかを調査した。この
+目的のため、Maps データベースには、その基盤となる保存メカニズムにかかわらず、
+関連するすべての都市データが含まれているものとみなす。</p>
+</dd>
+<dt>地理空間データ専門家</dt>
+<dd>
+<p>地理空間データ専門家のチームは、Mapsデータベースへのインポート前に、
+評価ポリシーとツールを用いて、候補データセットの問題を特定し、
+報告する責任を負っている。</p>
+</dd>
+<dt>データセットインポートチーム</dt>
+<dd>
+<p>データセットインポートチームは、インポートポリシーの策定を担当する。
+同チームはツールを管理し、地理空間データ専門家による評価に基づいて
+データセットのインポートを認可する。</p>
+</dd>
+<dt>エンジニアリング</dt>
+<dd>
+<p>エンジニアは、データ取り込み
+インフラの管理およびデータセットの復元を担当する。彼らは、インシデント発生中、
+データセットインポートチームに対し、データ修正について助言を行った。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Step 3: Analyze contributions of each controller" data-type="sect3"><div class="sect3" id="ch12_step_3_analyze_contributions_of_each_controller">
+<h3>ステップ3：各コントローラーの関与を分析する</h3>
+<p>我々は、人間であれソフトウェアであれ、各コントローラーが
+そのように振る舞ったことにはそれなりの理由があったと仮定する。これにより、学習の妨げとなる
+後知恵バイアスや責任追及を避けることができる。ナンシー・レベソンが言った有名な言葉にあるように、「責任追及は
+安全の敵である」。<sup><a data-type="noteref" href="ch12.html#id1989" id="id1989-marker" translate="no">4</a></sup> 人間の制御担当者を非難したり、ミスを避けるよう指示したり、あるいは他の人と入れ替えたりすることは、将来のインシデントを防ぐための効果的な方法ではない。当初の決定を
+妥当なものに見せかけたのと同じシステムが、他の誰かを
+同じ選択へと導く可能性が高いからだ。</p>
+<p>安全でない振る舞いの背後にある因果要因を理解することで、
+より効果的な提言を作成できる。「指示通りに
+行動せよ」と単に指示するのではなく、制御
+構造――ひいてはシステムそのもの――を再設計し、彼らがより安全な意思決定を下せるよう支援できるのだ。</p>
+<p>個々のオペレーター分析の第一段階では、
+オペレーターの責任範囲と、その行動または
+不作為がインシデントにどのように寄与したかを検証することで、何が起きたかを明らかにする。その寄与については、
+「～すべきだった」や「～しなかった」といった、後知恵バイアスを招く主観的または批判的な言葉を避け、
+中立的に記述する。</p>
+<p>分析の第2部では、なぜその振る舞いが
+生じたのかを説明し、メンタルモデルのギャップやその他の文脈的な
+要因に焦点を当てる。システムに関する誤った認識など、
+メンタルモデルのギャップは、安全でない意思決定につながる。これらのモデルは、
+フィードバックの遅れ、インセンティブの不整合、
+不十分なトレーニング、限られたリソース、あるいは相反する目標といった文脈的要因によって
+形作られることが多い。</p>
+<p>制御者がソフトウェアである場合、その振る舞いを説明するには、
+ソフトウェアの設計と、その設計がどのように安全な振る舞いを
+保証するかという設計者の仮定を検証する必要がある。
+後になってみれば、それらの仮定は誤っていたことが判明した。</p>
+<p>「都市名の誤表示」インシデントに関するCAST分析は、事後検証よりも
+因果要因についてより包括的な説明を提供した。以下のサイドバーは、データセットインポートチームに対する個別の
+コントローラー分析から得られた発見の一部を示している。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="ch12_sidebar_02">
+<h1>本インシデントにおけるデータセットインポートチームの関与
+<span class="keep-together">およびその要因</span></h1>
+<p><strong>何が起きたか</strong></p>
+<p>責任範囲：</p>
+<ul>
+<li>
+<p>優先順位付け、
+ポリシー設定、認可を含む、データセットのインポートプロセス全体を管理する。</p>
+</li>
+<li>
+<p>地理空間データ専門家を監督し、データやツールに関する
+問題が特定され、対処されるようにする。</p>
+</li>
+<li>
+<p>インポート後のレビューを監督し、エスカレーションに対応する。</p>
+</li>
+</ul>
+<p>インシデントへの関与：</p>
+<ul>
+<li>
+<p>主に米国国勢調査データセットにおける
+大規模な問題の検出に焦点を当てたデータインポートポリシーを策定した</p>
+</li>
+<li>
+<p>名称が誤っている都市を含む米国国勢調査データセットをインポートした</p>
+</li>
+</ul>
+<p><strong>なぜ？（原因要因）</strong></p>
+<p>メンタルモデルの乖離：</p>
+<ul>
+<li>
+<p>地理空間データの専門家たちが
+米国国勢調査のデータセットを評価する際に従ったインポート方針は有効であると見なされていた</p>
+</li>
+<li>
+<p>データセットはインポートできる状態にあると考えた</p>
+</li>
+</ul>
+<p>状況的要因：</p>
+<ul>
+<li>
+<p>米国国勢調査局は信頼できるデータソースであり、この確信は
+チームが過去のデータセットのインポートに成功したことでさらに強まった。</p>
+</li>
+<li>
+<p>問題が一様分布していたという過去の事例に基づき、
+チームは少数のサンプルでも
+代表的標本であると仮定した。その結果、都市名の誤記がある
+6つの州すべてを抽出対象から外すサンプリング計画が策定された。これにより、データセット全体に
+問題がないという誤った結論に至った。</p>
+</li>
+<li>
+<p>インポート方針の評価ツールは、大規模なデータ
+の問題のみを検出し、小規模でありながら影響の大きい問題を
+見落としていた。</p>
+</li>
+</ul>
+</div></aside>
+<p>インシデント発生当時のデータセットインポートチームの信念や前提に関する
+発見に注目してほしい。この情報は事後検証には含まれていなかったが、
+学習や、組織的な問題を真に解決するための提言を行う上で
+極めて重要である。事後検証で特定されなかったその他の
+要因には以下が含まれる：</p>
+<ul>
+<li>
+<p>インポートポリシーには、オプションのツールに関する一元化された文書化が欠けており、
+地理空間データの専門家がそれらをいつ使用すべきか判断するのが
+困難だった。特殊文字の問題を検出できたはずのツールの存在を
+彼らは知らなかった。そのツールの使用はポリシーに含まれていなかったためである。</p>
+</li>
+<li>
+<p>名称に「(balanced)」を含む都市に対するツール検索機能の不足により、
+インシデント対応中にその場しのぎのスクリプトを作成せざるを得なかった。</p>
+</li>
+</ul>
+<p>CASTは指導可能かつ再現性のあるメソッドであり、多くの人々が
+このメソッドを用いて、従来の事後分析では見落とされがちな
+原因要因を特定することに成功している。これらの原因要因は
+従来の事後分析でも発見できた可能性はあるが、その発見は
+事後分析作成者の蓄積された経験に大きく依存している。</p>
+</div></section>
+<section data-pdf-bookmark="Step 4: Identify control structure flaws" data-type="sect3"><div class="sect3" id="ch12_step_4_identify_control_structure_flaws">
+<h3>ステップ4：制御構造の欠陥を特定する</h3>
+<p>CASTの次のステップは、制御構造全体を分析することだ。
+このステップの目的は、<em>すべての</em>制御担当者の振る舞いに影響を与え、
+最終的にシステムを危険状態に陥らせ、損失を招いた
+<em>体系的な要因を</em>特定することにある。これにより、個々の制御担当者の
+不適切な振る舞いにとどまらない、より強力な提言が導き出される。この分析
+ステップは、体系的な要因の一般的な分類に基づいて進めることができる。<sup><a data-type="noteref" href="ch12.html#id1990" id="id1990-marker" translate="no">5</a></sup><a data-type="xref" href="#ch12_table_02">表12-2には</a>、これらの
+要因の一部とその説明がリストされている。</p>
+<table id="ch12_table_02">
+<caption><span class="label">表12-2. </span>体系的な要因の一般的な分類<span class="label">例 </span></caption>
+<thead>
+<tr>
+<th>体系的な要因</th>
+<th>説明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>安全文化</p></td>
+<td><p>このインシデントの一因となった意思決定に影響を与えた、経営陣の根底にある価値観や文化的前提を検証する。</p></td>
+</tr>
+<tr>
+<td><p>コミュニケーションと連携</p></td>
+<td><p>システム構成要素間の連携およびコミュニケーションの仕組みが、いかにして非一貫性、不十分な、あるいは欠落した対応につながったかを分析する。</p></td>
+</tr>
+<tr>
+<td><p>変更管理</p></td>
+<td><p>計画的な変更に関する既存の方針が、なぜ本インシデントの防止に効果を発揮しなかったのかを調査する。</p></td>
+</tr>
+<tr>
+<td><p>安全情報システム</p></td>
+<td><p>管制官が、その職務遂行に必要な安全上重要な情報を、完全かつ容易に入手できる状態で保有していたかどうかを判断する。</p></td>
+</tr>
+<tr>
+<td><p>環境の変化</p></td>
+<td><p>本インシデントの一因となった、管理されていない環境の変化を評価する。</p></td>
+</tr>
+</tbody>
+</table>
+<p><a data-type="xref" href="#ch12_fig09">図12-9は</a>、階層化されたインシデントモデルを示しており、
+インシデントの発生における体系的要因の決定的な影響を強調している。
+本質的に、インシデントは有害事象から始まり、その周囲を
+これらの事象を引き起こしたすべてのコントローラ（人間およびソフトウェアの両方）の
+振る舞いが取り囲んでいる。外側へ進むと、次の層には
+これらのコントローラの振る舞いを形作った因果要因が含まれる。最後に、
+最外層には、これらの因果要因が存在するための
+条件を作り出すシステム的要因が明らかになる。</p>
+<figure><div class="figure" id="ch12_fig09">
+<img alt="Diagram showing a layered incident model where adverse events are surrounded by controllers' behaviors, influenced by causal factors, with systemic factors forming the outer layer." src="assets/sre2_1209.png"/>
+<h6><span class="label">図12-9. </span>インシデントの階層<span class="label">モデル </span>（Leveson, 
+<span class="plain">『Engineering a Safer World</span>』, 30より改変）</h6>
+</div></figure>
+<p>これまでのCAST分析は、この階層モデルに従い、
+インシデント事象から始まり、個々のコントローラーの振る舞いへと進んできた。しかし、
+各コントローラーを個別に分析するだけでは不十分である。それによって、
+システムの一部分における安全でない振る舞いがインシデントを引き起こすのを
+防ぐことはできるかもしれないが、システム的要因はすべての
+コントローラーの振る舞いに同時に悪影響を及ぼす可能性がある。</p>
+<p class="pagebreak-before less_space">こうしたシステム的な要因を特定することで、因果関係についてより広い視野を得られ、
+分析対象となっている単一のインシデントだけでなく、将来発生しうる一連の
+インシデントを未然に防ぐ、より効果的な対策を実装することができる。 例えば、単一の
+原因要因――バグが発生したコードベースの部分における技術的負債の
+削減など――を修正しただけでは、製品の安定性よりも開発スピードを
+優先するという体系的な要因には対処できない。このような体系的な要因は、
+組織全体にわたる他の安全性を損なう振る舞い、例えば表面的な設計レビューや
+テストの怠慢といった形で現れる可能性がある。</p>
+<p>CASTが体系的な要因に焦点を当てているからこそ、複雑な構成要素間の
+やり取りによって生じる新たな欠陥の発見に特に
+適している。事後分析では多くの場合、一連の出来事の連鎖を追跡するため、
+CASTが明らかにすることを目的としている最上位レベルの体系的な要因を
+特定することはめったにない。</p>
+<p>誤って命名された都市に関するCASTの分析では、いくつかの体系的な
+要因が特定されたが、中でも環境の変化が最も重要であった。</p>
+<p>インシデントは、多くの場合、変更後に発生する。このケースにおいて、主要な
+体系的要因は、チームが数年にわたり受け取った外部データセットの規模が、
+計画外かつ徐々に拡大したことだった。データセットが
+拡大するにつれ、それまでそれらを効果的に処理していた
+制御構造は、よりリスクの高い状態へと移行し、
+既存のすべての制御の有効性を徐々に低下させ、
+システム全体に波及効果をもたらした。<a data-type="xref" href="#ch12_fig10">図12-10</a>はこの
+効果を示している。</p>
+<figure><div class="figure" id="ch12_fig10">
+<img alt="Diagram showing how increased dataset sizes lead to data problems and ineffective import policies, impacting the dataset import team, geospatial data specialists, and engineering, with connections to a maps database." src="assets/sre2_1210.png"/>
+<h6><span class="label">図12-10. </span>環境の漸進的な変化（データセットサイズの増加）が、<span class="label">いかにして </span>制御構造の有効性を低下させ、安全でない振る舞いの発生を許したか</h6>
+</div></figure>
+<p class="pagebreak-before less_space">既存の統制が機能しなくなった例を2つ挙げる：</p>
+<ul>
+<li>
+<p>データセットの拡大は、明確なサンプリング規則を欠いていた地理空間データ専門家のインポート
+ポリシーを上回った。大規模な米国国勢調査データセットは
+完全に評価できず、その結果、確立された
+手順からの逸脱や、エラーが発生しやすい手動検査への依存を招いた。</p>
+</li>
+<li>
+<p>地理空間データ専門家の評価ツールに対する要件が時代遅れだったため、
+インポート方針の実行中に増大するデータセットを効果的に処理できなかった。
+米国国勢調査データを州レベルのデータセットに分割した結果、
+大規模な回帰分析用に設計されたツールが、各データを誤って「小規模」と
+分類してしまった。「大規模」と分類されていれば、
+並列評価がトリガーされ、都市名の問題を
+検出できた可能性がある。</p>
+</li>
+</ul>
+<p>時間の経過とともに、システム設計が
+あらゆるサイズのデータセットに対応できるという仮定は、誤りであることが判明した。統制の劣化を防ぐためには、システム
+とその環境が変化するにつれて、設計上の
+仮定を継続的に監視し、見直さなければならない。</p>
+</div></section>
+<section data-pdf-bookmark="Step 5: Create an improvement plan" data-type="sect3"><div class="sect3" id="ch12_step_5_create_an_improvement_plan">
+<h3>ステップ5：改善計画の作成</h3>
+<p>インシデントの因果的要因および体系的要因を包括的に理解した上で、
+構成要素レベルと制御構造レベルの両方において、安全な振る舞いのための
+推奨事項を策定することが目的である。このアプローチには、
+いくつかの主な利点がある：</p>
+<ul>
+<li>
+<p>特定されたすべての要因は、提言によって対処されている。</p>
+</li>
+<li>
+<p>実装された推奨事項から、
+原因となる要因や体系的な要因に至るまで、明確なトレーサビリティが確立されている。</p>
+</li>
+<li>
+<p>推奨事項は、対処対象となる要因の緊急度や、
+コストなどの他の基準に基づいて優先順位付けが可能だ。</p>
+</li>
+</ul>
+<p>外部データセットのサイズ拡大によって引き起こされる一連のインシデントを
+防止するため、CASTの提言は個々の振る舞いではなく、データセットインポート
+システム全体（制御構造）に焦点を当てた。
+したがって、CASTの提言は事後検証の提言よりも数が多く、影響力も
+大きかった。また、各提言は、それが対処する原因要因および体系的要因に
+まで遡ることができた。提言には以下が含まれていた：</p>
+<ul>
+<li>
+<p>データインポート方針を再設計し、増加するデータ量を管理するために、
+無作為抽出ではなく、チャーン率／変更率に基づく構造化サンプリングを
+採用する。これには、これらの率を決定するメソッドを確立する必要がある。</p>
+</li>
+<li>
+<p>頻繁にレンダリングされる地図エンティティ（都市だけでなく）に対して個別のプローブアラートを作成し、
+通常は安定しているデータにおける変更を迅速に通知できるようにする。</p>
+</li>
+<li>
+<p>データプロバイダー（例：米国国勢調査局）に対し、
+誤ったデータを通知し、修正を推奨する方針を実施する。これには初期コストがかかるものの、
+米国国勢調査データセットのような定期的なインポートにおける
+データ品質とカバレッジが向上し、これらの公開データセットを利用するすべての<a data-primary="Google" data-secondary="Google Maps misnamed cities incident" data-startref="gogmci_cast" data-tertiary="CAST analysis" data-type="indexterm" id="id1991"></a><a data-primary="CAST (Causal Analysis based on Systems Theory)" data-secondary="Google Maps misnamed cities incident" data-startref="cast_gmmnci_aproc" data-tertiary="analysis process" data-type="indexterm" id="id1992"></a>ユーザに利点をもたらす。</p>
+</li>
+</ul>
+</div></section>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Why Systems Theory and Safety Engineering 
+Matters for SRE" data-type="sect1"><div class="sect1" id="ch12_why_systems_theory_and_safety_engineering_matters_for_sre">
+<h1><span class="keep-together">SREにとって</span>システム理論と安全工学が
+<span class="keep-together">重要な</span>理由</h1>
+<p>すべてのSREが学ぶように、<a data-primary="systems theory" data-type="indexterm" id="id1993"></a><a data-primary="safety engineering" data-type="indexterm" id="id1994"></a>は、直近の重大なインシデントの対応次第でその真価が決まる。これに伴う帰結として、「何も故障しないことを保証する」ことの価値について語ることは難しい。
+成功しているSREチームは、純粋に事後対応的な
+取り組みを避ける。我々は、何かが起こってから初めて仕事をするようなことはしない。
+同時に、信頼性を測る指標――例えば、
+顧客へのサービス停止時間の累計や、ある期間中にエラーを
+受信したユニークユーザ数など――があり、これらはユーザの視点からシステムの信頼性を大まかに把握できる。こうした信頼性指標の
+目標を達成した際、最も答えにくい
+質問の一つが、「単に運が良かっただけではないと、どうして分かるのか？」というものだ。
+SREが行うエンジニアリング作業を、
+ビジネスが重視する成果にどう結びつけることができるだろうか。SREとして、私たちは常に
+運の利点を受けることを歓迎する。しかし、「希望は戦略ではない」ということも理解している。私たちは
+慎重かつ影響力のあるエンジニアリングに多大な労力を費やし、
+問題がユーザに届くのを未然に防ぐようシステムを設計し、
+可能な限り、問題そのものが発生しないようにしている。</p>
+<p>本番システムにおける安全工学――あるいは「予防的信頼性工学」とも呼べる――の実践上の課題は、
+その途方もない複雑さにある。 SREが関与する段階になると、そのシステムには
+数十人から数千人ものエンジニアが、
+あらゆる部分で作業している可能性が高い。設計は絶えず更新されている。運用
+環境は変化し、進化し続けている。製品がリリースされ、顧客は
+予想外の方法でそれらを利用し、エンジニアはすべてを
+可能な限り迅速に再デプロイしている。</p>
+<section data-pdf-bookmark="Why STPA?" data-type="sect2"><div class="sect2" id="ch12_why_stpa">
+<h2>なぜSTPAなのか？</h2>
+<p>もし未来へ旅して、システムが経験しうる様々な種類のインシデントを調査し、その後現在に戻って
+それらの失敗を未然に防ぐことができたらどうだろうか。明確に定義された一連の想定される失敗シナリオがあれば、
+システムの再設計によってそのほとんどを排除できるだろう。 残った
+インシデントは、制御不能な状況により避けられない可能性が高いが、それらが引き起こす被害を最小限に抑えるための効果的な緩和策を設計できるだろう。さらに、人間や
+自動化システムが、そのコンテキストにおいて
+どのような緩和策が必要かを正確に認識できるよう支援するフィードバック経路も整備できる。もしシステムが何らかの
+形で失敗し始めた場合でも、その後のすべての対応が、その失敗による影響を最小限に抑えるよう設計されることを
+保証できるのだ。 何を監視すべきか、どのアラートをどの閾値で発動させるべきか、そして
+システムがどのように動作すべきかという仮定を検証するために
+どのテストを実行すべきかを、正確に把握できるだろう。</p>
+<p>これらすべては、実現不可能なSFのように聞こえるかもしれない。しかし、
+これはSTPAを用いた徹底的な<a data-primary="hazard analysis" data-secondary="STPA" data-tertiary="advantages" data-type="indexterm" id="haza_stpa_advs"></a><a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="advantages" data-type="indexterm" id="stpa_advant"></a>ハザード分析によって得られる結果に
+近いものだ。
+完璧なメソッドなど存在しないが、STPAは他のメソッド、特に複雑な
+システム間のやり取りを伴うものよりも、はるかに多くの
+システムの欠陥を特定できることが分かっている。</p>
+<p>ハザード分析は、SREがシステムの信頼性を設計するために
+用いる他のテクニックに存在するギャップを埋めるものだ。これは、
+それらのテクニックの代替ではなく、有用な
+補完手段である。実際、
+これらを組み合わせて使用することは極めて強力だ。 例えば、
+レジリエンステスト（<a data-type="xref" href="ch10.html#ch10_training_and_practice">DiRT</a>：<a data-primary="DiRT (Disaster Resilience Testing)" data-type="indexterm" id="id1995"></a> ）<a data-type="xref" href="ch10.html#ch10_training_and_practice">（「トレーニングと開発」</a>を参照）を例に挙げよう。適切に設計されたテストは、
+障害発生時にシステムがどのように反応するかについて、実用的な
+情報を提供する。SREは、
+「データベースは常に利用可能である」や「クォータ
+マネージャーがダウンした際、システムはフェイルオープンする」といった
+仮定が破られた場合の波及効果を把握できる。</p>
+<p>DiRTテストの有効性に対する最初の制約は、私たちの想像力だ。
+テスト可能なシナリオを考案し、どれを実行すべきかを判断することは、
+科学というよりむしろ芸術に近い。多くの場合、テストが有用だったと気づくのは、
+深刻なインシデントが発生した後――つまり、システムがどう振る舞うべきかという
+私たちの仮定が、予想外の形で裏切られた事態の後である。
+もちろん、「DiRTテストを実行するのに最適な時期は
+インシデントが発生する前であり、次善の時期は今この瞬間だ」という
+古くからの格言は依然として真実だ。しかし、STPAのようなハザード分析テクニックを用いれば、<em>
+システム設計における前提条件を明らかにし</em>、実際に
+インシデントが発生することなく、DiRTテストを設計・実行するために
+必要なすべての情報を得ることができる。 STPAは、多段階のアクション、複数のコントローラ間の連携、
+フィードバックによる起動、<em>n次間接</em>効果など、
+失敗につながる可能性のある複雑なシーケンスを実行するために必要な詳細情報を生成する。この豊富な
+データセットにより、DiRTテスト設計における自由な想像のプロセスが、
+より厳密かつ包括的なものに置き換えられる。</p>
+<p>SREの分野にハザード解析を取り入れるもう一つの理由は、
+他のほとんどのテクニックが、システムが構築された後（あるいは少なくとも開発プロセスが終了した後）でなければ適用できないという点だ。 設計文書に対してDiRTテストを行ったり、
+設計に対してフォールトインジェクションを実行したりする
+方法はない。対照的に、STPAであれば、紙上に存在する設計に対して
+実行することができ、システムを制御構造としてモデル化し、完全に実装されたシステムの場合と同様に、
+安全でない振る舞いを探し出すことができる。</p>
+<p>設計段階で問題を検出することの費用対効果<a data-primary="cost-effectiveness, incident hazard analysis" data-type="indexterm" id="id1996"></a> は
+明らかであり、データによっても十分に裏付けられている。プロジェクトの運用段階——つまり
+システムがすでに本番環境で稼働している段階——で設計上の欠陥を特定し
+修正するコストは、要件定義段階や設計段階に比べて
+桁違いに高くなる。 例えば、
+エンジニアチームが1か月を費やして理解し、修正し、
+本番システムにデプロイする必要があるような欠陥でも、設計文書であれば
+たった1人のエンジニアが1日の午後で修正できるかもしれない。しかし、SREには、
+経験に頼って問題を見つける以外に、設計文書に適用できるツールがほとんどない。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="id1997">
+<h1>設計文書における問題発見能力のレプリケーション</h1>
+<p>あるGoogle社員は、次のようなエピソードを語っている：</p>
+<blockquote>
+<p>Google DocsのSREチームのリーダーとして、私は設計において
+並外れた先見性を持つシニアエンジニアと協力していた。チームで大規模な
+新しい設計を行うたびに、彼らはこの人物をレビュー
+プロセスに参加させるよう依頼していた。 そのエンジニアは、必ずと言っていいほど、設計上の重大な弱点を
+見抜いた。要件が見落とされている場合や、
+容易な緩和策では対処できない形で設計が失敗するケースを、見抜くことができたのだ。この
+スキルは貴重で非常に求められており、そのエンジニアには
+他のSREたちにそのスキルを教えるよう絶えず依頼されていた。彼らは
+設計ドキュメントの読み取り会や
+トレーニングを通じて、何度も何度も試みた。結局、誰もそのレベルに近づくことはできなかった。 一方、STPAは
+誰でも習得できるものだ。これは再現可能なメソッドであり、
+組織全体に教え、レプリケーションを行うことができる。Googleでは、エンジニアにSTPAのメソッドを教えた後、彼らが
+正式な分析を行っていない時でさえ、システム思考を用いて
+設計上の問題点を発見していることが分かっている。</p></blockquote>
+</div></aside>
+<p>ほとんどのSREテクニックにおけるもう一つの側面として、あまりにも自明であるために見過ごされがちなのは、従来のテクニック<em>はいずれも失敗を起点としている</em>という点だ。
+「Wheel of Misfortune」トレーニング、フォールトインジェクション、DiRTテスト――これらはすべて、
+何かが故障したり、異常状態になったりすることから始まる。これはあまりにも
+自明なため、指摘する価値すらないように思える。しかし、もし本当に
+システムが故障しうるあらゆる方法を予測したいのであれば、
+どの構成要素も故障していないにもかかわらず、システムが依然として
+目標を達成できないシナリオも考慮に入れなければならない。Google Mapsのインシデントは、まさにこのように展開したのだ。 特定の構成要素の障害が問題を引き起こしたわけではない――
+更新作業を行った担当者は確立された手順に従い、ソフトウェアも
+正常に動作していたにもかかわらず、インシデントは発生してしまったのだ。STPAのような優れたトップダウン型の
+ハザード分析テクニックを用いれば、構成要素が設計通りに動作しているにもかかわらず、
+やり取りの結果として損失を招くようなケースを特定できる。</p>
+<p>最後に、SREには<a data-primary="human actions, hazard analysis" data-type="indexterm" id="humact_hazana"></a>な人間の行動を分析するテクニックが必要だ。
+人間はシステムの中で最も複雑な構成要素の一つである。
+設計者として、私たちはしばしば人間をシステムの周辺に追いやろうとする。事後分析において、人間による
+手動操作を自動化に置き換えるというアクションアイテムが見られるのはよくあることだ。しかし、私たちのシステム設計において、人間を
+ループから完全に除去した例は一つもない――少なくとも、現時点では！ 長年にわたり
+手動介入の自動化を進めてきた成熟した本番システムにおいて、
+残された人間の行動はすべて、
+高度に抽象化されたもの（例：エンジニアが高レベルな設定に微調整を加え、それが変換・展開されてシステム全体で実行される複雑な
+一連のアクションとなる）か、例外的なもの（例：
+システムが異常状態にあるため、システム機能を復旧させるために
+人間を介入させる）のいずれかだ。 どちらの場合も、人間には多大なプレッシャーがかかる：</p>
+<ul>
+<li>
+<p>通常のケース（高レベルな設定の変更）では、
+一見些細な変更から生じる複雑な<em>n 次</em>影響について、
+人々に推論するよう求めている。システム設計は、彼らの行動がどれほど成功するかに
+深く関わっている。</p>
+</li>
+<li>
+<p>例外的なケース（人間が異常なシステム状態を修正しなければならない場合）では、
+システムを復旧させる方法を素早く考えるよう求めている。ここでも、システム設計は、
+彼らがどれだけ成功するかに大きく関わってくる。</p>
+</li>
+</ul>
+<p>可観測性が<a data-primary="human actions, hazard analysis" data-startref="humact_hazana" data-type="indexterm" id="id1998"></a>の優れたシステム設計の重要な要素であることはわかっている。
+依然として難しいのは、システムを安全に運用するために人間が
+正確に何を知る必要があるかを特定することだ。STPAを用いれば、人々が安全な
+意思決定を下すためにシステムの状態について何を知る必要があるかを、体系的に探求できる。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="id1999">
+<h1>「当然」と思われる質問がなぜなされないのか？</h1>
+<p>我々はSTPAを用いて、Googleのリモートプロシージャコール（RPC）<a data-primary="Remote Procedure Calls" data-see="RPCs" data-type="indexterm" id="id2000"></a><a data-primary="RPCs (Remote Procedure Calls)" data-secondary="STPA analysis" data-type="indexterm" id="id2001"></a>システムに
+大幅な変更を加える設計を分析した。この変更は、まだ
+実装されていなかった。新しい設計の目標の一つは、
+すべての言語ランタイム間、および別々の
+内部本番環境間の相互運用性を可能にすることだった。 分析の初期段階で、我々は
+重要な質問を突き止めた。「システムが相互運用性を
+維持できない状態になった場合、どうすべきか？」 例えば、
+ランタイムライブラリの変更やネットワークの変更により、
+相互運用可能なメッシュの一部が遮断されてしまう可能性がある。 当初の設計では、この
+状態への対応が考慮されていなかった。STPAプロセスを進める中で、完全な相互運用性を
+回復させるために、どのような可観測性チャネルとヘッジ措置が必要かという
+質問を提起した。今こうして読み取っていると自明に思えるかもしれないが、
+この質問はそれまでの設計プロセスでは
+提起されていなかったのだ。</p>
+</div></aside>
+<p>STPAは問題を極めて明白にするため、STPAがなければ
+簡単に発見できたはずだと感じられることさえある。しかし、苦労して得た本番環境実験での
+経験から、私たちは毎日、<a data-primary="hazard analysis" data-secondary="STPA" data-startref="haza_stpa_advs" data-tertiary="advantages" data-type="indexterm" id="id2002"></a><a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="advantages" data-startref="stpa_advant" data-type="indexterm" id="id2003"></a>なシステムをデプロイしているが、そこでは
+明らかな質問が問われていないことがわかっている。</p>
+</div></section>
+<section data-pdf-bookmark="Why CAST?" data-type="sect2"><div class="sect2" id="ch12_why_cast">
+<h2>なぜCASTなのか？</h2>
+<p>事後的な<a data-primary="CAST (Causal Analysis based on Systems Theory)" data-secondary="advantages" data-type="indexterm" id="castadvant"></a><a data-primary="accident analysis" data-secondary="CAST, advantages" data-type="indexterm" id="accana_cast_advant"></a> CASTは、従来の安全が極めて重要な
+業界において、重大なインシデント後の学習効果を最大化することが実証されているが、これを
+我々の極めて複雑なソフトウェアシステムに適用することは、当初は困難だった。
+社内評価を行った当時、ソフトウェア集約型システムへの適用に関する
+外部文献はほとんど存在しなかった。そのため、他のドメインでの成功事例があるにもかかわらず、
+我々は特化した指針を得ることができなかった。</p>
+<p>しかし、CASTを用いていくつかの
+インシデントを分析する経験を積んだ結果、この手法は、当社のような
+複雑なソフトウェアシステムにおける予期せぬ振る舞いの根底にある
+因果要因を明らかにするのに非常に適していると結論づけた。CASTによる
+発見は、2つの根本的な違いにより、従来の事後分析よりも一貫して
+包括的である。</p>
+<p>第一に、線形因果関係に基づく従来の事後分析は、
+イベントの連鎖や根本原因に焦点を当てた表面的な分析にとどまる。一方、
+STAMP因果モデルを基盤とするCASTは、これを超えて、
+意思決定を形作り、それらのイベントにつながった
+因果的・体系的な要因を検証する。</p>
+<p>第二に、体系的な要因に焦点を当てているため、CASTに基づく
+改善計画は、発見の体系的かつ組織的な
+性質を直接反映している。制御構造の最上層における意思決定、すなわち
+経営陣やリーダーシップによる高レベルの
+設計や方針決定に対処する提言が見られることは珍しくない。これらは、
+システムの振る舞いを制御する上で最大の効果をもたらす。
+その例としては、次のようなものが挙げられる：</p>
+<ul>
+<li>
+<p>内部プロセスの全面的な見直し。例えば、「都市名の誤表記」
+というインシデントでは、既存のデータセット評価
+プロセスの全面的な再設計が必要となった。その他の例としては、エンドツーエンドの開発
+ライフサイクルの見直し、SREチームと製品開発チームの
+連携方法の改善、あるいは採用基準の見直しなどが挙げられる。</p>
+</li>
+<li>
+<p>チームの再編成と責任範囲の明確化。例えば、CAST調査では、
+過去の社内再編後に責任の割り当てが不適切であったり、
+十分に果たされていなかったりすることが明らかになることがある。</p>
+</li>
+<li>
+<p>インシデント後の改善計画が全社的にどの程度の影響を与え、どの程度完了しているかを
+測定すること。例えば、改善策が実際に実装されているか、またそれらが
+効果的であるかを測定したい場合がある。</p>
+</li>
+</ul>
+<p>対照的に、線形因果関係に基づく従来の事後分析では、
+個々の事象の症状に対処することに狭く焦点を当てた
+提言がしばしば生み出される。こうした局所的な改善は必要ではあるが、
+根本的なシステム的要因に対処できていないため、
+それだけでは不十分である。このような事後分析の提言の
+例としては、通常次のようなものが挙げられる：</p>
+<ul>
+<li>
+<p>バグの再発を防ぐために不足しているテストを追加する――しかし、そもそも
+そのバグを許してしまった開発プラクティスについてはどうなのか？</p>
+</li>
+<li>
+<p>サービスの可用性と
+
+<span class="keep-together">対応</span>を確保するために<span class="keep-together">、</span>オンコールサポートを新しいチームに移管する<span class="keep-together">――しかし、</span>
+人員不足のチームがビジネスに不可欠なサービスを継承してしまうことを許してしまう
+会社全体のサポートモデルについてはどうなのか？</p>
+</li>
+<li>
+<p>APIの遅延を増加させたパフォーマンスの悪化を修正する――しかし、
+公開APIのリリースにおいてパフォーマンス目標を徹底できなかった
+本番環境への適合性評価についてはどうなのか？</p>
+</li>
+</ul>
+<p>インシデント事後分析では、テーブルの表面にこぼれた液体や
+割れたガラスを点検することができる。焦点は、散らかった状態をクリーニングすること（事象を
+修正すること）と、その特定の場所に新しい保護コーティングを施し、
+同じ事態が二度と起こらないことを願うことにある。</p>
+<p>CASTは、表面のこぼれた液体や割れたガラスに気づくだけでなく、
+テーブルの下を覗き込み、その構造的な
+土台を検証するよう迫る。CASTはこう問う。「なぜテーブルはぐらつくのか？なぜ
+支持脚（制御構造）の位置がずれていたのか？なぜこぼれが避けられないような
+テーブルを設計してしまったのか？」</p>
+<p>要するに、事後検証（<a data-primary="CAST (Causal Analysis based on Systems Theory)" data-secondary="advantages" data-startref="castadvant" data-type="indexterm" id="id2004"></a><a data-primary="accident analysis" data-secondary="CAST, advantages" data-startref="accana_cast_advant" data-type="indexterm" id="id2005"></a>）はたいてい、ぐらつくテーブルの症状だけを修正するに留まるが、CASTは
+次のテーブルのために、より良い設計を保証するのだ。</p>
+</div></section>
+<section data-pdf-bookmark="Contrasting Traditional SRE Methods with STPA/CAST" data-type="sect2"><div class="sect2" id="ch12_contrasting_traditional_sre_methods_with_stpa_cast">
+<h2>従来のSREメソッドとSTPA/CASTの対比</h2>
+<p><a data-primary="safety engineering" data-secondary="compared to SRE methods" data-type="indexterm" id="id2006"></a><a data-primary="CAST (Causal Analysis based on Systems Theory)" data-secondary="compared to SRE methods" data-type="indexterm" id="id2007"></a><a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="compared to SRE methods" data-type="indexterm" id="id2008"></a>このセクションの締めくくりとして、<a data-type="xref" href="#ch12_table_03">表12-3では</a>、我々の経験に基づき、
+安全工学、STPA、およびCASTが従来のSRE
+メソッドとどのように異なるかを要約した。</p>
+<table id="ch12_table_03">
+<caption><span class="label">表 12-3. 従来の </span>SRE メソッドと安全工学（STPA/CAST）の比較</caption>
+<thead>
+<tr>
+<th>従来のSREメソッド</th>
+<th>安全工学（STPA/CAST）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>インシデントは避けられないものである。発生時に迅速に検知し、影響を緩和できるよう、監視、ツール、およびトレーニングに投資する。</p></td>
+<td><p>STPAを活用してシステムの欠陥を特定し、インシデントを未然に防ぐとともに、最も深刻な欠陥を優先的に修正する。</p></td>
+</tr>
+<tr>
+<td><p>事後分析を行い、発見をフォローアップする。多くの場合、我々は「対症療法」（事後対応）に終始している。</p></td>
+<td><p>システムを全体として捉え、インシデントにつながる可能性のある根本原因を特定し、発生する前に修正する（予防的対応）。</p></td>
+</tr>
+<tr>
+<td><p>実績のあるベストプラクティスや運用原則に従ってシステムを設計する。これらは経験上、インシデントを削減することが分かっている。</p></td>
+<td><p>設計に対してハザード分析を行い、システムの安全な振る舞いを確保するために対処すべき要件の欠落やギャップを特定する。</p></td>
+</tr>
+<tr>
+<td><p>ボトムアップで問題を特定し、個別の事象を用いてシステム全体にわたる問題の一般的な分類を特定する。</p></td>
+<td><p>トップダウンで問題を特定する。システムが正しく動作するために満たすべき条件から始め、それが満たされていないシステムの振る舞いのあらゆる側面を発見する。</p></td>
+</tr>
+<tr>
+<td><p>事後分析で特定されたすべての根本原因に対処する。うまくいけば、これでインシデントの再発を防ぐのに十分である。</p></td>
+<td><p>CASTを適用し、インシデントにおける意思決定に寄与した因果的要因および体系的要因を特定する。これらの要因に対処することで、一連のインシデントを未然に防ぐことができる。</p></td>
+</tr>
+<tr>
+<td><p>非難を伴わない事後検証の文化は、心理的安全性を確立し、それによって学習効果を最大化する。</p></td>
+<td><p>非難せず、かつ分析的な<em>効果的な</em>事後検証の文化を実装する。個人の行動を批判せず、CASTを用いてその意思決定に影響を与えた要因を特定する。</p></td>
+</tr>
+</tbody>
+</table>
+</div></section>
+</div></section>
+<section class="pagebreak-before less_space" data-pdf-bookmark="Driving Adoption of STPA and CAST" data-type="sect1"><div class="sect1" id="ch12_driving_adoption_of_stpa_and_cast">
+<h1>STPAとCASTの導入推進</h1>
+<p>このセクションでは、先見的なSTPAと事後的なCASTをGoogleのSREに導入する過程で
+得られた教訓をいくつか紹介する。これは単なるテクニックの導入にとどまらず、
+システム思考への根本的な転換を伴うものであり、多くの場合、エンジニアが
+本番システムや設計を見る視点さえも変えることになる――たとえ彼らが単一の分析にのみ参加したとしても。</p>
+<section data-pdf-bookmark="Introducing STPA to Your Organization" data-type="sect2"><div class="sect2" id="ch12_introducing_stpa_to_your_organization">
+<h2>組織へのSTPAの導入</h2>
+<p>Googleは<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="introducing to an organization" data-type="indexterm" id="id2009"></a>、限られた
+範囲であっても、STPAの適用から大きな利点を得ている。日本でのインシデント後のGoogle Mapsの分析は、
+数ある成功事例の一つだ。GoogleでSTPAを導入して以来、我々は
+認知度の向上、トレーニングの構築、支援者の確保に取り組み、STPAが
+ソフトウェアのインシデントを先回りして予測するための効果的なツールであり、
+高い投資対効果をもたらすことを人々に納得させてきた。 また、他業界や学界の推進者たちから、
+STPA導入における課題や効果的な戦略についても学んできた。</p>
+<p>組織内でSTPAを提案する際の最大の課題の一つは、
+その価値がすぐには明確にならず、理解しにくい点にある。STPAの価値は
+多様で微妙なニュアンスを含んでいる――システム思考から得られる新たな視点、
+より深い理解を可能にするソフトウェアシステムの新しいモデル手法、
+未知の未知の領域を徹底的に探求するメソッドなどが含まれる。 リソースや資金の意思決定に関与し、
+特定の計画期間中に多くのプロジェクト提案を目にする人にとって、
+STPAに関する15分間のプレゼンテーションは、当初はまるで
+「特効薬」のように聞こえ、懐疑的な反応を招く可能性がある。我々は、STPAの推進者が組織に導入を説得するために何年も費やしたという
+業界の事例を数多く目にしてきた――これは決して孤立した課題ではない。</p>
+<p><a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="introducing to an organization" data-tertiary="cost effectiveness" data-type="indexterm" id="stpa_intorg_cst"></a>から始めると、STPA導入の重要なセールスポイントの一つは、
+設計段階でSTPAを適用することで得られる莫大な投資対効果だ。リーダーたちは一様に、インシデントからの学習には
+本質的に多額のコストがかかることを認識している。そのコストは2つの形で現れる：
+直接的な影響コスト（収益の損失、顧客信頼の毀損、規制上のリスク）と、機能
+開発から事後検証・是正措置の実装へとエンジニアリングリソースが振り向けられることで生じる、往々にしてより大きな機会費用である。 これは
+インシデントの隠れたコストを如実に示している。すなわち、設計上の欠陥によるコストは
+時間の経過とともに指数関数的に増加するのだ。<a data-type="xref" href="#ch12_fig11">図12-11はこの</a>
+原則を視覚的に裏付けており、欠陥の発見が開発サイクルの後半にずれ込むにつれて、修正に伴う機会費用が
+どのように定性的に増加するかを示している。</p>
+<figure><div class="figure" id="ch12_fig11">
+<img alt="Diagram illustrating how the cost and complexity of fixing design flaws increase as they are discovered later in the development cycle, emphasizing higher opportunity costs in production." src="assets/sre2_1211.png"/>
+<h6><span class="label">図12-11. インシデントの </span>隠れた<span class="label">コスト </span>（大まかな概算。2018年のSEIレポート「システムアーキテクチャ仮想統合イニシアチブのROI分析」のデータに基づき、ジョン・トーマスの「システム安全性とSTPA」講義資料[2021]をGoogle向けに改変したもの）</h6>
+</div></figure>
+<p>そこで課題となるのは、事後分析によってシステム設計に
+ギャップや欠陥があることが判明した場合、その知見を製品ライフサイクルの
+より早い段階に持ち込み、コストが最小限の時点で対応できるようにできるかということだ。あるいは少なくとも、その知見を前倒しして
+サービス停止が発生する前に把握し、危機対応モードでの
+開発を回避できるようにできるだろうか。</p>
+<p>STPAを活用して設計段階でインシデントを予測することで、
+機会費用を最小限に抑えることができる。この概念は<a data-type="xref" href="#ch12_fig12">図12-12に</a>
+定性的に示されている。 設計段階でSTPAを適用するための
+限界投資（わずかに増加した機会
+コスト）が、長期的には大幅なROIをもたらすことを、経営陣に実証できる。将来の
+インシデントコストを未然に防ぐことで、本来なら事後対応の修正に
+費やされていたエンジニアリングリソースを、直ちに中核機能の
+開発へと振り向けることができる。結局のところ、STPAによって<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="introducing to an organization" data-startref="stpa_intorg_cst" data-tertiary="cost effectiveness" data-type="indexterm" id="id2010"></a>、より少ないインシデントと引き換えに
+より多くの機能を実現できるのだ。</p>
+<figure><div class="figure" id="ch12_fig12">
+<img alt="Diagram illustrating how STPA shifts the discovery of design flaws to earlier stages in the software lifecycle, reducing the opportunity cost of production fixes." src="assets/sre2_1212.png"/>
+<h6><span class="label">図12-12. </span>設計上の欠陥の発見をソフトウェアライフサイクルの最も早い段階に移す<span class="label">ことで </span>、STPAは本番環境での修正に伴う機会費用を最小限に抑える</h6>
+</div></figure>
+<p><a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="introducing to an organization" data-tertiary="individual contributors" data-type="indexterm" id="id2011"></a>での経験では、ボトムアップでの成功も収めている。
+STPAの価値を認識し、
+試してみる意欲があり、後にその有効性を同僚や
+上司に広めてくれる個々の開発者たちと協力することでだ。STPAを売り込み、その
+仕組みを説明しようとするよりも、成功した分析結果や、
+これまで誰も発見していなかった重要な発見を提示する方が、より大きな成果を上げている。 このプレゼンテーションが
+与えた影響を受けて、私たちはこう付け加える。「ところで、これは
+複雑なシステムのやり取りに起因するインシデントを予測するのに
+非常に優れた新しいテクニックを使って発見したものだ。」 STPAの評判が広がり、
+分析が成功するチームが増えるにつれ、STPAへの需要が高まれば、
+スポンサーを発見するのも容易になる。組織内でSTPAの導入を始める際は、
+イノベーター、つまりその価値や可能性を即座に理解し、
+さらに詳しく学びたい、あるいは自チームのシステムで試してみたいと考える人々を見極めることだ。</p>
+<p>STPAについて他の人と話す中で、STPAが機能しない理由や実用的でない理由について
+何か聞いたり読んだりしたことがある人に出くわすだろう。確かに
+学習曲線はあり、ソフトウェアシステムにSTPAを
+うまく適用する方法を学ぶには努力が必要だが、よくある
+誤解にも遭遇することになる。こうした主張を耳にした際には、
+コンテキスト内知識を持っておくと役立つ。 重要なのは、こうした誤解の多くが
+<em>他の業界における事実に</em>基づいているという点だ。航空機や製造設備など、安全が極めて重要なシステムを設計する企業は、しばしば
+法律により、徹底的な安全工学や故障
+解析を行うことが要件となっている。こうした企業には、例えば、1年をかけて
+航空機を徹底的に分析・認証し、その後
+長年にわたり運用し続ける余裕があるのだ。 対照的に、ソフトウェア業界は
+機能開発やリリースのスピードが速いことで悪名高い。幸いなことに、
+ソフトウェア業界に携わる私たちでも、たとえ簡略化した形であっても、
+STPAを適用することで多大な
+利点を得ることができる。この
+背景を踏まえ、<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="introducing to an organization" data-tertiary="countering misconceptions" data-type="indexterm" id="stpa_intorg_misconcpt"></a> に関するいくつかの誤解と、それに対する
+明確化を以下に示す：</p>
+<dl>
+<dt>誤解：STPAプロジェクトの要件は、多数のエンジニアによる数週間から数か月にわたる投資である。</dt>
+<dd>
+<p>この誤解は、STPAがもともと航空宇宙や原子力産業などの安全クリティカルなシステムに適用されていたことに起因している可能性が高い。設計上の欠陥が人命の損失につながる恐れのあるこれらの産業では、安全解析に対する厳格な要件があり、数ヶ月にわたる徹底的な解析も正当化される。こうした要件の範囲外では、STPAプロジェクトの期間は主に範囲と専門家の確保状況によって決まる。 重要度の低いソフトウェアやヒューマンシステムの場合、分析の範囲を絞り込むことで、STPAの実行に必要な時間を短縮できる。例えば、最も重要なUCAのみに優先順位を付けるといった方法だ。Googleでは、数名のSTPA専門家へのトレーニングへの投資と、経験による効率性向上のおかげで、SMEを1～2名のみ配置し、1週間未満で限定的な範囲のSTPAを成功裏に完了させている。</p>
+</dd>
+<dt>誤解：STPAでは、新たな設計上の欠陥は特定できない。</dt>
+<dd>
+<p>STPAを実施すると、分析に関与していない分野の専門家が
+結果を見て、特定された設計上の欠陥は
+「明らかだ」と指摘することがよくある。これもまた、後知恵バイアスの一例だ。我々の経験によれば、
+SMEがSTPAに参加し、制御・フィードバックループを用いて
+システムをモデル化すると、それまで気づかなかった設計上の問題を
+頻繁に発見する。この手法が有効である理由は、主に2つある。
+第一に、この手法は焦点をデータフロー（システムが目標を達成するために
+何を行うか）から、不十分な制御（インシデントを防ぐためにシステムが
+何を行っていないか）へと移す。これは、データがシステム内をどのように
+流れるかにのみ焦点を当てる従来の分析とは対照的であり、有益だ。 第二に、
+STPAは、ソフトウェアの部分のみに焦点を当てる従来の分析とは対照的に、
+<em>人とソフトウェア</em>のやり取りの分析を可能にする。こうしたヒューマンファクター分析は、
+新たな設計上の欠陥を発見する重要なソースとなっている。</p>
+</dd>
+<dt>誤解：STPAを実行すると、膨大な数の問題や脆弱性のリストが出来上がってしまう。バックログは既に把握している事項の修正で埋まっているため、これらすべての問題に対処することを正当化するのは困難か、あるいは不可能だ。</dt>
+<dd>
+<p>繰り返しになるが、必ずしも網羅的なSTPAを実施する必要はない。発見されるのはほんの数件に留まるかもしれないが、それらの発見には重大なリスクが潜んでいる可能性があるのだ！ しかし、ここにはもっと微妙な論点がある。仮に、結果として長大な発見リストが出来上がったとしよう。これほど多くの脆弱性が並んでいるのを見ると恐ろしく感じるかもしれないが、それは同時に非常に強力な意味を持つ。これまで緩和のために多大なリソースを費やしてきた既知のリスクが、新たに発見されたリスクに比べれば取るに足らないものであることに気づくかもしれないからだ。さらに大きな影響があるのは、STPAの結果から、単一の対策で脆弱性のクラス全体を解消できるパターンがしばしば見つかる点だ。</p>
+<p>さらに、設計段階でSTPAを適用することで、解決が比較的容易な設計上の欠陥のリストが得られる。場合によっては、設計文書や図表にわずかな修正を加えるだけで済むこともある。この段階でこうした簡単な修正を行うことは、よりコストのかかるインシデント対応や事後是正措置に比べ、エンジニアリングリソースを最も経済的に活用することになる。</p>
+<p>最後に、分析の核心的な目的について考えてみよう。その目的は、システムに関する知見を最大化することか、それとも単に必要となる是正措置の数を最小限に抑えることか。もし目的が知見の獲得であるならば、原因となる要因とそれに関連する必要な是正措置の包括的なリストが期待される。さらに、必要な是正措置のすべてが即座の対応を要するわけではない。中には短期間で成果が得られるものもあれば、長期的なプロジェクトとなるものもある。したがって、STPAの成果物は、計画を整理し、リソースを配分する上で有用である。</p>
+</dd>
+<dt>誤解：STPAを用いた分析を主導するには、長年にわたる正式なトレーニングが必要だ。</dt>
+<dd>
+<p>1つのチュートリアルや講義だけで、最大限に効率的かつ効果的なSTPAプロセスの運用方法を習得することは確かにできないが、STPAを初めて適用する取り組みからも、十分な利点を得ることができる。 本章の前半で説明した「Mapsデータの更新承認に関するSTPA」は、私たちが実施した初期のSTPAの一例だ。分析を担当したGoogle社員はSTPAの経験がほとんどなく、経験豊富なチームであればより短時間で済んだかもしれないが、それでも分析は成功した。 STPAを学び始めた初期段階では、方法論を正しく実践していることを確認するために、専門家の指導（例：<a href="https://home.stamp-institute.com">STAMP Instituteの</a>コースや認定資格）を求めることが重要だ。我々の場合、この初期の成功が、他の分野でもSTPAプロジェクトを継続する原動力となった。これらの初期の分析以来、我々は独自にSTPAを実行できるだけの経験を積み、効率性と<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="introducing to an organization" data-startref="stpa_intorg_misconcpt" data-tertiary="countering misconceptions" data-type="indexterm" id="id2012"></a>有効性を継続的に向上させている。</p>
+</dd>
+</dl>
+<p><a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="introducing to an organization" data-tertiary="selecting system to analyze" data-type="indexterm" id="id2013"></a> に関する一般的な摩擦点やSTPAへの反論をいくつか見てきたし、
+反論の準備も整った。これで、実際に
+試してみて、他者を説得するのに役立つような
+結果が得られることを期待できる。留意すべき重要な点が2つある。それは、
+分析対象のシステムを賢く選び、そして「すぐに失敗すること」だ。</p>
+<p>初めてのSTPA分析において、システムと範囲を適切に選ぶことは、
+影響のある結果が得られるか、それとも挫折に終わるかの分かれ目となる。当社の経験に基づいた
+いくつかの提案を以下に示す：</p>
+<ul>
+<li>
+<p>STPA（あるいはリスク分析全般）の結果が
+自明になってしまうほど単純で、かつ／または十分に理解されているシステムは
+選んではならない。</p>
+</li>
+<li>
+<p>その代わりに、過去に予期せぬ
+振る舞いや想定外の複雑なやり取りを示しており、今後も
+同様の現象が起こりそうなシステムを選べ――STPAは、この種の複雑さの分析に特に優れている。</p>
+</li>
+<li>
+<p>影響を最大化するには、懸念されるシステム領域を特定する。
+運用上のリスクの高い段階など、重大な結果を招く可能性のある問題がある領域、あるいは
+「未知の未知」が多く存在すると疑われるシステムを選ぶ。</p>
+</li>
+<li>
+<p>自動化された制御装置と人間とのやり取りを含むシステムを選ぼう。
+これによって、興味深い結果が得られることが多い。</p>
+</li>
+<li>
+<p>必要に応じて、構想段階や初期設計段階にあるシステムを選定する。
+STPAは、システムが構築される前に安全上のリスクや設計上の問題を特定するための
+強力なツールであり、設計文書の文や二文を変更するだけで
+インシデントを排除できた場合、大きなインパクトを与えることになる！</p>
+</li>
+</ul>
+<p>STPAを始める際は、<a data-primary="STPA (System-Theoretic Process Analysis)" data-secondary="introducing to an organization" data-tertiary="principle of fail fast" data-type="indexterm" id="id2014"></a>の原則である「早く失敗する（fail fast）」ことも念頭に置いておく。
+まずは小規模に、限定的な分析と2～3人の参加者から始める。もし
+最初の分析で興味深い結果が得られなければ、すぐに
+別の分析を実行できる。経験を積み、
+新しいリスクやシステムの脆弱性を継続的に発見できるようになれば、
+より大規模な分析を開始してもよい。 10人以上のエンジニアを動員して最初のSTPAを数週間かけて実行し、
+結局ほとんど成果が出ないよりは、
+1～2日で「すぐに失敗する」ほうがましだ。そのような
+経験は、STPAの導入を大幅に遅らせる恐れがある。</p>
+</div></section>
+<section data-pdf-bookmark="Adopting CAST: Overcoming Tradition" data-type="sect2"><div class="sect2" id="ch12_adopting_cast_overcoming_tradition">
+<h2>CASTの導入：従来の慣習を乗り越える</h2>
+<p>従来の事後分析に比べてCASTが<a data-primary="CAST (Causal Analysis based on Systems Theory)" data-secondary="introducing to an organization, demonstrating methods" data-type="indexterm" id="cast_introrg_demonst"></a>な価値を持つことが明らかになった以上、
+次のステップは組織内にCASTを導入することだ。これは、事後分析の長い伝統を持つ企業においては困難を伴う可能性があり、
+また新しい分析パラダイムを採用する際の組織的なコストも要因となる。</p>
+<p>CASTの早期導入を促進する一つの方法は、
+「影響」「拡張性」「効率性」という3つの主要分野において、このメソッドの価値を実証することだ。</p>
+<section data-pdf-bookmark="Impact" data-type="sect3"><div class="sect3" id="ch12_impact">
+<h3>影響</h3>
+<p>CASTが、線形因果関係に基づく従来の事後分析よりも
+より大きな改善をもたらすことを実証する主な方法は2つある：</p>
+<dl>
+<dt>具体的なエンジニアリングプロジェクト</dt>
+<dd>
+<p>CAST分析により、システムリスクを低減するための実行可能な
+エンジニアリングプロジェクトが特定される。提言の実装には、リーダーシップの賛同と
+リソースが不可欠であり、洞察は
+行動が伴わなければ無意味だからだ。</p>
+</dd>
+<dt>並列比較</dt>
+<dd>
+<p>CASTと事後分析の結果を比較すると、
+CASTの方がより深い洞察を明らかにし、より
+影響力のある提言を生み出す能力があることが浮き彫りになる。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Scalability" data-type="sect3"><div class="sect3" id="ch12_scalability">
+<h3>拡張性</h3>
+<p>リーダーたちはしばしば、CASTが複雑な
+社会技術システムに対して十分な拡張性を持っているかどうかを疑問視する。我々は、
+数百ものソフトウェアおよび
+人的構成要素が関与するインシデントにCASTを適用し、その拡張性を実証してきた。我々は、
+裏付けとなる証拠として、こうした成功した分析事例のポートフォリオを保持している。</p>
+</div></section>
+<section data-pdf-bookmark="Efficiency" data-type="sect3"><div class="sect3" id="ch12_efficiency">
+<h3>効率性</h3>
+<p>経営陣はまた、CASTがペースの速い環境において
+迅速に実行できるかどうかも知りたがっている。CASTは従来の
+事後分析よりも時間がかかる場合があるが、我々は発見や提言を
+作成され次第共有することで、この課題を緩和している。これにより、
+最終報告書を待たずに迅速な知見が得られる。また、CASTと事後分析に
+必要な工数に関する記述統計を提供し、時間の経過に伴う両手法の
+投資対効果を明らかにしている。</p>
+<p>前述の「誤表記された都市」インシデントに対するCAST分析では、
+CASTは時間的なコストは高いものの、従来の事後分析よりもはるかに
+多くの発見が得られることが示された（<a data-type="xref" href="#ch12_table_04">表12-4</a>参照）。さらに、CASTから得られる発見は、
+ソフトウェア構成要素のみを調査した場合よりも範囲が広い。 CASTは
+インシデントの一因となった、はるかに根深い体系的な問題を特定し、システム全体の欠陥や<a data-primary="CAST (Causal Analysis based on Systems Theory)" data-secondary="introducing to an organization, demonstrating methods" data-startref="cast_introrg_demonst" data-type="indexterm" id="id2015"></a> 長期的な
+問題を見極めることを可能にした。</p>
+<table id="ch12_table_04">
+<caption><span class="label">表12-4. C </span>ASTと<span class="label">事後分析のリソースコストと </span>利点の比較</caption>
+<thead>
+<tr>
+<th></th>
+<th>事後分析</th>
+<th>CAST</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p><strong>人数</strong></p></td>
+<td><p>3</p></td>
+<td><p>5</p></td>
+</tr>
+<tr>
+<td><p><strong>合計時間</strong></p></td>
+<td><p>16</p></td>
+<td><p>81</p></td>
+</tr>
+<tr>
+<td><p><strong>発見数</strong></p></td>
+<td><p>6</p></td>
+<td><p>7</p></td>
+</tr>
+<tr>
+<td><p><strong>勧告の数</strong></p></td>
+<td><p>8</p></td>
+<td><p>22</p></td>
+</tr>
+</tbody>
+</table>
+</div></section>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Conclusion" data-type="sect1"><div class="sect1" id="ch12_conclusion">
+<h1>結論</h1>
+<p>この章では、将来を見据えたSTPAと事後的な
+CASTがどのように機能するか、そしてSREがなぜこれらに関心を持つべきかについて概要を述べた。実世界の実例を通じてこれらのメソッドがもたらす影響を示し、
+組織内でSTPAとCASTを導入する際の課題のいくつかや、
+それらに対処する方法についても論じた。 1つの章だけで
+STPAやCASTの実行方法を教えることはできないが、
+知識を深め、さらには
+認定資格を取得するのに役立つオンラインリソースは数多く存在する。詳細については、
+<a href="https://oreil.ly/V6OrQ">MIT Partnership for Systems
+Approaches to Safety and Securityを</a>参照のこと。</p>
+<p class="pagebreak-before less_space">STPAとCASTには、サイト信頼性
+エンジニアリングを変革する可能性が秘められている。ベン・トレイナー・スロスが<a href="https://sre.google/prodcast/#season3-episode3">
+<em>『The Prodcast</em>』の
+シーズン3、エピソード3で</a>論じたように、STPAは予防的な信頼性確保を純粋な
+エンジニアリングへと転換する：</p>
+<blockquote>「発生する前に、これから起こるすべての障害を
+予測して伝え、その中からどれを
+修正し、どれをそのまま容認するかを
+決める」という考え方は、一種の
+エンジニアリング上の選択として、実に興味深いものだ！</blockquote>
+<p>STPAやCASTについてさらに学び、実際に試してみることをお勧めする。たとえ
+小規模な取り組みからでも、システムの複雑さに基づいて理解を深め、
+システムの問題が
+<span class="keep-together">インシデント</span>を引き起こす前に修正する機会を得ることで、
+大きな影響をもたらすことができる。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id1944"><sup><a href="ch12.html#id1944-marker">1</a></sup> Sidney Dekker,<em>『「ヒューマンエラー」を理解するためのフィールドガイド』</em>第3版（Ashgate, 2014）。</p><p data-type="footnote" id="id1946"><sup><a href="ch12.html#id1946-marker">2</a></sup> ナンシー・G・レベソン、 <a href="https://oreil.ly/PSOfw"><em>『CASTハンドブック：インシデントと事故からより多くを学ぶ方法』</em></a>、2019年。</p><p data-type="footnote" id="id1984"><sup><a href="ch12.html#id1984-marker">3</a></sup> ベッツィ・ベイヤーほか、『<em>サイト・信頼性エンジニアリング：Googleが本番システムを運用する方法</em>』、第1版（O’Reilly、2016年）、169頁。</p><p data-type="footnote" id="id1989"><sup><a href="ch12.html#id1989-marker">4</a></sup> ナンシー・G・レベソン、『<em>より安全な世界を築く：安全へのシステム思考の応用</em>』（MITプレス、2011年）、18頁。</p><p data-type="footnote" id="id1990"><sup><a href="ch12.html#id1990-marker">5</a></sup> ナンシー・G・レヴェソン、<em>『システム安全工学の導入部』</em>（MITプレス、2023年）、79頁。</p></div></div></section></body></html>

@@ -1,0 +1,65 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>SLOの策定における数学的アプローチ</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Appendix E. The Mathematics of Composing SLOs" data-type="appendix" epub:type="appendix"><div class="appendix" id="appe">
+<h1><span class="label">付録E. </span>SLOの構成における数学的<span class="label">アプローチ </span></h1>
+<p>SLOを策定する際、<a data-primary="SLOs (service level objectives)" data-secondary="composition strategies" data-tertiary="serial dependencies" data-type="indexterm" id="id2966"></a>では、統計モデルを用いて、
+依存関係の可用性に基づいて、サービスの
+可能な限り最高の可用性を算出することができる。このモデルは、
+依存関係を呼び出すために使用されるアーキテクチャパターンによって決定される。</p>
+<section data-pdf-bookmark="Serial Dependencies" data-type="sect1"><div class="sect1" id="appn_observability_and_monitoring_appendix_x_serial_dependencies">
+<h1>直列依存関係</h1>
+<p>直列依存関係チェーンでは、シーケンス内の<em>すべての</em>呼び出しが
+成功した場合にのみ、リクエストは成功する。</p>
+<p>サービス A がサービス B を呼び出し、続いてサービス C を呼び出すと仮定する。
+これらの可用性 SLO は、失敗確率として表すことができる：</p>
+<ul>
+<li>
+<p>サービスBの可用性は80%であるため、その失敗確率は：</p>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>p</mi><mrow><mi>f</mi><mi>a</mi><mi>i</mi><mi>l</mi><mo stretchy="false">(</mo><mi>B</mi><mo stretchy="false">)</mo></mrow></msub><mo>=</mo><mn>1</mn><mo>−</mo><mn>0.80</mn><mo>=</mo><mn>0.2</mn></mrow></math>
+</div>
+</li>
+<li>
+<p>サービスCの可用性は90%であるため、その失敗確率は：</p>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>p</mi><mrow><mi>f</mi><mi>a</mi><mi>i</mi><mi>l</mi><mo stretchy="false">(</mo><mi>C</mi><mo stretchy="false">)</mo></mrow></msub><mo>=</mo><mn>1</mn><mo>−</mo><mn>0.90</mn><mo>=</mo><mn>0.1</mn></mrow></math>
+</div>
+</li>
+</ul>
+<p>各失敗が統計的に独立していると仮定すると、
+サービスAへの呼び出しが成功する確率は、
+その依存関係の成功確率の積となる：</p>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>P</mi><mo stretchy="false">P</mo><msub><mi>A</mi><mrow><mi>s</mi><mi>u</mi><mi>c</mi><mi>c</mi><mi>e</mi><mi>s</mi><mi>s</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><mi>P</mi><mo stretchy="false">(</mo><msub><mi>B</mi><mrow><mi>s</mi><mi>u</mi><mi>c</mi><mi>c</mi><mi>e</mi><mi>s</mi><mi>s</mi></mrow></msub><mo stretchy="false">)</mo><mo>×</mo><mi>P</mi><mo stretchy="false">(</mo><msub><mi>C</mi><mrow><mi>s</mi><mi>u</mi><mi>c</mi><mi>c</mi><mi>e</mi><mi>s</mi><mi>s</mi></mrow></msub><mo stretchy="false">)</mo></mrow></math>
+</div>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>P</mi><mo stretchy="false">(</mo><msub><mi>A</mi><mrow><mi>s</mi><mi>u</mi><mi>c</mi><mi>c</mi><mi>e</mi><mi>s</mi><mi>s</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mrow><mi>f</mi><mi>a</mi><mi>i</mi><mi>l</mi><mo stretchy="false">(</mo><mi>B</mi><mo stretchy="false">)</mo></mrow></msub><mo stretchy="false">)</mo><mo>×</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mrow><mi>f</mi><mi>a</mi><mi>i</mi><mi>l</mi><mo stretchy="false">(</mo><mi>C</mi><mo stretchy="false">)</mo></mrow></msub><mo stretchy="false">)</mo></mrow></math>
+</div>
+<p>数値を代入すると：</p>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>P</mi><mo stretchy="false">(</mo><msub><mi>A</mi><mrow><mi>s</mi><mi>u</mi><mi>c</mi><mi>c</mi><mi>e</mi><mi>s</mi><mi>s</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mn>0.2</mn><mo stretchy="false">)</mo><mo>×</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mn>0.1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>0.8</mn><mo>×</mo><mn>0.9</mn><mo>=</mo><mn>0.72</mn></mrow></math>
+</div>
+<p>つまり、サービスAの最高可用性は72%となる。</p>
+</div></section>
+<section data-pdf-bookmark="Parallel Dependencies (with Hedging)" data-type="sect1"><div class="sect1" id="parallel-dependencies-with-hedging">
+<h1>並列依存関係（ヘッジ付き）</h1>
+<p>並列ヘッジ<a data-primary="SLOs (service level objectives)" data-secondary="composition strategies" data-tertiary="parallel dependencies" data-type="indexterm" id="id2967"></a>パターンでは、<em>すべての</em>並列
+呼び出しが失敗した場合にのみ、リクエストは失敗する。</p>
+<p>同じサービスBとCを用いる。サービスAが失敗する確率は、
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>p</mi><mrow><mi>f</mi><mi>a</mi><mi>i</mi><mi>l</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">)</mo></mrow></msub></mrow></math>は、BとCの両方が失敗する確率である。
+故障が独立していると仮定すれば、
+それぞれの失敗確率を掛け合わせることでこれを計算できる：</p>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>p</mi><mrow><mi>f</mi><mi>a</mi><mi>i</mi><mi>l</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">)</mo></mrow></msub><mo>=</mo><msub><mi>p</mi><mrow><mi>f</mi><mi>a</mi><mi>i</mi><mi>l</mi><mo stretchy="false">(</mo><mi>B</mi><mo stretchy="false">)</mo></mrow></msub><mo>×</mo><msub><mi>p</mi><mrow><mi>f</mi><mi>a</mi><mi>i</mi><mi>l</mi><mo stretchy="false">(</mo><mi>C</mi><mo stretchy="false">)</mo></mrow></msub></mrow></math>
+</div>
+<p>数値を代入すると：</p>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>p</mi><mrow><mi>f</mi><mi>a</mi><mi>i</mi><mi>l</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">)</mo></mrow></msub><mo>=</mo><mn>0.2</mn><mo>×</mo><mn>0.1</mn><mo>=</mo><mn>0.02</mn></mrow></math>
+</div>
+<p>これにより、サービスAの失敗確率はわずか2%となる。その結果、
+サービスAの可用性は次のようになる：</p>
+<div data-type="equation">
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>P</mi><mo stretchy="false">(</mo><msub><mi>A</mi><mrow><mi>s</mi><mi>u</mi><mi>c</mi><mi>c</mi><mi>e</mi><mi>s</mi><mi>s</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mrow><mi>f</mi><mi>a</mi><mi>i</mi><mi>l</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">)</mo></mrow></msub><mo>=</mo><mn>1</mn><mo>−</mo><mn>0.02</mn><mo>=</mo><mn>0.98</mn></mrow></math>
+</div>
+<p>このアーキテクチャでは、サービスAは98%の可用性を実現できる。</p>
+</div></section>
+</div></section></body></html>

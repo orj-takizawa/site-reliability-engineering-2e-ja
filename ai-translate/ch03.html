@@ -1,0 +1,607 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>生産の動向</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Chapter 3. Trends in Production" data-type="chapter" epub:type="chapter"><div class="chapter" id="ch03">
+<h1><span class="label">第3章 </span>生産の<span class="label">動向 </span></h1><div data-type="note"><p>この作品はAIを使って翻訳されている。ご意見、ご感想をお待ちしている：<a href="mailto:translation-feedback@oreilly.com">translation-feedback@oreilly.com</a></p></div>
+<p class="byline">デレク・レムンド、ギャレット・プラスキー、ローマン・サイベル著<br/>
+<span class="keep-together">デイヴィッド・グリッツァンティ、ファラズ・カーン、ニック・ソーダ、オレグ・クリュート、</span>
+<span class="keep-together">ペレイラ・ブラガ、</span>ピム・ヴァン・ペルト、
+<span class="keep-together">サウラブ・ファルタネ、</span>
+<span class="keep-together">ギャレット・ホルタウス、カーメラ・キニート</span></p>
+<p>2016年に本書の第1版が刊行された当時、Googleの
+本番環境インフラは他の
+企業とは大きく異なっていた。我々はGoogleにおける本番環境の分析を行い、業界全体に見られる動向について論じた。それ以来、
+コンテナ化の普及、ユーザー中心の
+可観測性、ユニバーサルな本番環境プラットフォームといった概念が、
+現代のソフトウェアを大規模に運用するための
+最低限の要件に、広範かつ根本的な変化をもたらした。</p>
+<p>Googleの創業時期とその後の成長速度が、
+同社を、その後広く採用されるようになった、あるいは少なくとも
+有用なメソッドとして受け入れられるようになった多くの技術や
+パターンの開発における先駆者へと導いたのかもしれない。しかし、この劇的な変化の多くは、
+業界や世界中の無数のエンジニアたちの努力によるものである。
+この進化を、私たちがどこまで進んできたかの節目として、
+また、これからどこへ向かうかの先駆けとして認識しておく価値がある。</p>
+<section data-pdf-bookmark="The Cloud Computing Era" data-type="sect1"><div class="sect1" id="ch03_the_cloud_computing_era">
+<h1>クラウドコンピューティングの時代</h1>
+<p>クラウドコンピューティングは<a data-primary="cloud computing" data-type="indexterm" id="cldcomp"></a> 今後も定着していく。それだけは確実だ。 移行を完了した
+組織にとって、クラウドコンピューティングは、サーバ調達のリードタイム、
+現地で利用可能なエネルギー、限られたハードウェア
+リソースをめぐるゼロサム交渉といった従来の
+頭痛の種を解消した。しかし、物理的な制約から論理的な制約への
+この移行は万能薬ではない。むしろ、キャパシティプランニングを財務
+エンジニアリングへと転換すること、マネージド
+サービスによる抽象化境界の上方シフト、そして共有状態の必要性など、
+新たな運用上の課題をもたらす。</p>
+<p>パブリッククラウドの弾力性により、組織は
+これまで不可能だった速度でスケールできるようになったが、このパラダイムシフトを
+成功裏に乗り切るには、単にワークロードを移行するだけでは不十分だ。
+変動コストと外部化されたコントロールプレーンの世界に、中核となるSREツールキットを
+適応させる必要がある。Googleは、今日我々が知るようなクラウド
+コンピューティングよりも前から存在していたが、同社は当初から
+クラウドコンピューティングの考え方を持ち合わせていたと言えるだろう。</p>
+<p>大規模で分散したシステムを管理する上での課題は、
+業界や業種を問わず共通している。ただし、障害モードは変化しており、
+局所的なハードウェア障害から、共有状態やグローバルなコントロールプレーンにおける
+複雑で突発的な障害へと移行している。それにもかかわらず、
+信頼性が高く拡張性のあるシステムを確保するというSREの中核的な使命<a data-primary="cloud computing" data-startref="cldcomp" data-type="indexterm" id="id1103"></a>は変わらない。</p>
+<section data-pdf-bookmark="Capacity Management 2.0" data-type="sect2"><div class="sect2" id="ch03_capacity_management_2_0">
+<h2>キャパシティ管理 2.0</h2>
+<p><a data-primary="cloud computing" data-secondary="capacity management" data-type="indexterm" id="id1104"></a><a data-primary="capacity management" data-type="indexterm" id="id1105"></a><a data-primary="financial management, capacity planning" data-type="indexterm" id="id1106"></a>のキャパシティ計画の本質は、ハードウェア調達という
+ウォーターフォール型のアプローチから、継続的な財務設計の取り組みへと進化してきた。長期的な
+計画はもはや物理的な納期に関するものではなく、賢明な
+支出に関するものとなっている。つまり、年間の残りの51週間において遊休の資本
+支出（CapEx）<a data-primary="CapEx (capital expenditure)" data-type="indexterm" id="id1107"></a> を抱えるのではなく、既知の需要の急増（ブラックフライデーや
+サイバーマンデーなど）に対してジャスト・イン・タイム（JIT）の弾力性を確保することだ。</p>
+<p>慎重な管理がなされなければ、組織は単に
+予測可能な設備投資（CapEx）を、変動の激しい<a data-primary="operating expenditure (OpEx)" data-type="indexterm" id="id1108"></a><a data-primary="OpEx (operating expenditure)" data-type="indexterm" id="id1109"></a>運営費
+（OpEx）と交換したに過ぎないことに気づくことが多い。これが<a data-primary="FinOps (financial operations)" data-type="indexterm" id="id1110"></a> FinOpsの台頭につながり、<sup><a data-type="noteref" href="ch03.html#id1111" id="id1111-marker" translate="no">1</a></sup> 信頼性、
+容量、コストの交点に、自動化や
+顧客中心の監視といったSREの概念を適用する手法である。このフレームワークの中で、SREは
+コストと可用性の明確なトレードオフを通じて容量を管理し、
+長期契約の安定性と、大幅な割引があるものの本質的に一時的な
+スポットインスタンスの性質とのバランスを取る。</p>
+</div></section>
+<section data-pdf-bookmark="Managed Services and Open Standards" data-type="sect2"><div class="sect2" id="ch03_managed_services_and_open_standards">
+<h2>マネージドサービスとオープンスタンダード</h2>
+<p><a data-primary="cloud computing" data-secondary="managed services" data-type="indexterm" id="id1112"></a><a data-primary="managed services" data-type="indexterm" id="id1113"></a> インフラストラクチャ・アズ・ア・サービス（IaaS）、プラットフォーム・アズ・ア・サービス（PaaS）、ファンクション・アズ・ア・サービス（FaaS）、データベース・アズ・ア・サービス（DBaaS）などのサービスを含む（ただしこれらに限定されない）マネージドサービスの普及により、抽象化の境界はより上位へとシフトした。
+SREは現在、ディスクファームウェア、ハイパーバイザのパッチ適用、あるいはベースとなるデータベース
+エンジンといったインフラストラクチャのプリミティブの運用ライフサイクルを、
+クラウドプロバイダーに委譲することができる。これにより、チームは
+エンジニアリングの取り組みを、より高次元の信頼性に関する課題、アーキテクチャの
+堅牢性、そして自社のビジネスロジックに特有の複雑な障害モードに再集中させることができる。</p>
+<p>この加速は、Kubernetesや
+OpenTelemetryといった<a data-primary="cloud computing" data-secondary="open standards" data-type="indexterm" id="cldcmp_opstnd"></a><a data-primary="open standards" data-type="indexterm" id="opstnds"></a>のオープン標準によって後押しされており、これらは業界を「一度書いて
+どこでも実行できる」という理想に近づけた。これらの標準に準拠することで、SREは
+ベンダロックインのリスクの一部を緩和し、コストや
+信頼性の要件<a data-primary="cloud computing" data-secondary="open standards" data-startref="cldcmp_opstnd" data-type="indexterm" id="id1114"></a><a data-primary="open standards" data-startref="opstnds" data-type="indexterm" id="id1115"></a>が変化するにつれて、プロバイダーや製品間でワークロードを移行する
+柔軟性を維持できる。</p>
+</div></section>
+<section data-pdf-bookmark="Shared State" data-type="sect2"><div class="sect2" id="ch03_shared_state">
+<h2>共有状態</h2>
+<p>クラウドネイティブ<a data-primary="cloud computing" data-secondary="shared state" data-type="indexterm" id="id1116"></a><a data-primary="shared state" data-type="indexterm" id="id1117"></a><a data-primary="troubleshooting" data-secondary="shared state" data-type="indexterm" id="id1118"></a> では、トラブルシューティングに新たな思考モデル、すなわち「共有
+状態」が必要となる。サービス<a data-primary="services" data-secondary="shared state" data-type="indexterm" id="id1119"></a> が障害を起こした際、真っ先に問われるのはもはや
+「コードのどこが変わったのか？」だけではなく、「相手側の問題か、それとも自分側の問題か？」となる。この変化に対応するには、
+組織がベンダをパートナーとして扱い、
+サービスレベル契約（SLA）を単なる出発点と捉える必要がある。
+成功するパートナーシップでは、組織とクラウドプロバイダー間の
+共有コンテキストに依存し、統合された運用を優先する。この
+パートナーシップの具体的な内容は様々だが、顧客固有の
+サービスヘルスダッシュボードや統合されたテレメトリを通じた
+共有状態は、急増しているトレンドのほんの一部に過ぎない。クラウドプロバイダーのコントロールプレーンは
+事実上、組織自身の
+インフラストラクチャの延長となり、従来のベンダ関係では
+不要だった透明性と状態の共有が、より重要になる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Infrastructure Trends" data-type="sect1"><div class="sect1" id="ch03_infrastructure_trends">
+<h1>インフラの動向</h1>
+<p>10年前、<a data-primary="infrastructure" data-secondary="trends" data-type="indexterm" id="infrstr_trnds"></a>の本番環境は「仮想マシン優先」の世界だった。
+業界では<a data-primary="VMs (virtual machines)" data-type="indexterm" id="id1120"></a><a data-primary="virtual machines (VMs)" data-type="indexterm" id="id1121"></a>コンテナの検討が始まっていたものの、
+コンピューティングの主要な単位は依然として仮想マシン（VM）であり、
+多くの場合、寿命の長い「ペット」のような存在として管理されていた。<sup><a data-type="noteref" href="ch03.html#id1122" id="id1122-marker" translate="no">2</a></sup> インフラストラクチャは
+堅固な要塞のような存在だった。プロビジョニングは、
+個別の仮想マシンの集合体に順序をもたらそうとする、
+複雑な構成管理スクリプトを通じて行われていた。信頼性は本質的に、
+これらの仮想マシンと、それらを接続するパイプ――手動での調整を必要とする
+静的なファイアウォールやロードバランサ――の健全性に
+結びついていた。</p>
+<p>2016年の典型的なエンタープライズ環境を考えてみよう。アプリケーションは
+特定の仮想マシン群上で動作し、ストレージはローカルに接続されるか、あるいは
+複雑なストレージエリアネットワーク（SAN）を介してマッピングされていた。これらはベンダ固有の独自サブシステムであり、機能的な
+重複が限られ、本番システム全体に対する包括的な
+責任感に欠ける傾向のある、特殊化された役割によって運用されていた。 ネットワーク、ストレージ、あるいは
+コンピューティングに関する問題には、必要な
+スキルを持つ担当者による専任の対応が求められた。基盤となるハードウェアが故障すれば、いわゆる「要塞」は
+崩れ去った。運用エンジニアの主な戦いは、
+設定のドリフトや、長期稼働するステートフルなインスタンスの脆弱性に対するものであり、可観測性の低い環境下での障害の把握やトラブルシューティングには、
+かなり基本的なツールしか利用できなかった。</p>
+<p>過去10年間は、<em>サーバ中心の</em>
+<em>アーキテクチャからワークロード中心のアーキテクチャへの</em>根本的な移行期であった。クラウドコンピューティングの台頭が、この移行を可能にした――あるいは、必然化したと見る向きもあるだろう。 我々は
+「要塞モデル」から、より流動的で分解されたシステムへと移行し、本番環境の標準的な単位は
+仮想マシンからコンテナ化されたマイクロサービスや
+一時的な関数へと移行した。これは単なるパッケージの変更ではなく、
+信頼性の単位そのものの転換であった。</p>
+<p>この10年間で、3つの重要なアーキテクチャの分離が見られた：</p>
+<dl>
+<dt>コンピュート抽象化</dt>
+<dd>
+<p>オーケストレーター<a data-primary="compute abstraction" data-type="indexterm" id="id1123"></a> は、焦点を「サーバが
+どこにあるか」から「ワークロードに何が必要か」へと移した。インフラは
+（一見）弾力的なリソースプールとなった。例えば、現代のストリーミング
+サービスは、もはやビデオエンコーダーサーバを管理するのではなく、
+エンコーディングタスクのプールを管理している。このタスクは、作業が完了したり需要が
+低下したりした瞬間に、手動の介入なしに縮小したり、さらには消滅したりする数千もの一時的なコンテナに分散される。</p>
+</dd>
+<dt>ストレージとコンピュートの分離</dt>
+<dd>
+<p>処理能力と
+データ永続性との間の結びつき<a data-primary="storage-compute separation" data-type="indexterm" id="id1124"></a> は断たれた。従来のモノリシックデータベースは、
+データがそれをクエリするエンジンとは独立して存在するアーキテクチャの
+普及に伴い、分散型で大域的一貫性のあるシステムに
+ますます置き換えられている。現代のデータウェアハウスはその好例だ： 数秒でペタバイト規模のデータをスキャンできるよう
+コンピューティングリソースをスケールアップし、その後、
+データを費用対効果高く基盤となるオブジェクトストレージ層に
+保存したまま、リソースを完全にシャットダウンできる。この分離により、
+以前の本番システムを悩ませていた「事前割り当てのオーバーヘッド」が除去された。
+かつては、エンジニアが特定のアプリケーション向けに
+ストレージ容量を積極的に計画し、サービス全体を
+麻痺させる可能性のある利用率の低さや容量不足のシナリオと
+格闘しなければならなかったのだ。</p>
+</dd>
+<dt>ソフトウェア定義の接続性</dt>
+<dd>
+<p>ネットワークの<a data-primary="software-defined connectivity" data-type="indexterm" id="id1125"></a>は、静的な
+IPベースのルーティングから、ID駆動型かつソフトウェア定義のデータプレーンへと進化した。
+カーネルレベルの拡張性の進歩により、オペレーティングシステムはブラックボックスから、計測可能な環境へと変貌を遂げた。 大規模な
+プラットフォームでは現在、これらの進歩を活用して、ホストの特権
+実行レイヤー内で直接、高度なパケット
+フィルタリングと可観測性を実現している。これにより、より迅速かつ安全なデプロイメントサイクルが可能となり、
+従来のネットワークスタックに伴うオーバーヘッドや、
+ベンダやOSレベルのパッチへの依存関係を回避しつつ、一元的な制御を実現している。ネットワークは
+もはや単なる「配管」ではなく、アプリケーションそのものの、能動的で可観測性があり、
+ポリシーを強制するレイヤーとなっている。</p>
+</dd>
+</dl>
+<p>今後数年間を見据えると、アプリケーションとその実行環境の
+さらなる分離が進むと予想される。業界は
+ユニバーサルランタイムへと向かっている。これは、大規模なデータセンターから個人用デバイス、
+<span class="keep-together">リソースの限られた</span>エッジハードウェアに至るまで、あらゆる実行環境で動作可能な、移植性が高く、サンドボックス化され、高効率性を持つコードである。この実行モデルは、最小限のフットプリントで分離された実行環境を実現する標準化されたインタフェースに依存しており、コンテナの原則と利点を拡張している。</p>
+<p>この技術的変革は、2つの新たな制約によって形作られている：</p>
+<dl>
+<dt>デジタル主権</dt>
+<dd>
+<p>ワークロード<a data-primary="digital sovereignty" data-type="indexterm" id="id1126"></a>は、ますます
+<em>ジオパトリエーション（geopatriation）</em>の対象となっている。これは、複雑な規制やデータ居住要件を満たすために、地域
+ゾーン間でシステムを動的に<a data-primary="geopatriation" data-type="indexterm" id="id1127"></a>でパーティション分割するものである。SREにとって、
+これは、単一のサービスが10の異なる法域に存在し、それぞれが独自の
+コンプライアンスおよびデータ居住要件を持つ、断片化されたグローバルな環境を管理することを意味する。</p>
+</dd>
+<dt>自律的な自己最適化</dt>
+<dd>
+<p><a data-primary="autonomous self-optimization" data-type="indexterm" id="id1128"></a>では、リソースを意識したシステムへの移行が始まっていることが見て取れ、将来の本番システムでは、推論制御ループを活用して
+高レベルの意図を解釈するようになると期待される。 SREが意識的に
+スケーリングポリシーを調整する代わりに、システムがアプリケーションのパフォーマンスと、
+エネルギーの可用性やその他のユニットエコノミクスといったリアルタイムの変数とのバランスを調整するようになる。
+システムは、緊急性の低いバックグラウンドタスクをリソースが豊富なデータセンターへ自動的に移行したり、
+特定の財務予算内に収まるようパフォーマンスを調整したりするかもしれない。</p>
+</dd>
+</dl>
+<p>次世代のSREにとって、「<a data-primary="infrastructure" data-secondary="trends" data-startref="infrstr_trnds" data-type="indexterm" id="id1129"></a>」という課題は、リソース
+割り当てからポリシーガバナンスへと移行する。その役割はもはや、
+要塞を守り抜くことではなく、自己最適化型で地理的に分散したシステムが
+自らの
+均衡を維持できるようにするための、高レベルの制約を定義することにある。</p>
+</div></section>
+<section data-pdf-bookmark="The Evolution of Production Platforms" data-type="sect1"><div class="sect1" id="ch03_the_evolution_of_production_platforms">
+<h1>本番プラットフォームの進化</h1>
+<p>以前は、開発と本番環境の間のインタフェース<a data-primary="production platforms" data-secondary="evolution" data-type="indexterm" id="id1130"></a><a data-primary="platforms" data-seealso="production platforms" data-type="indexterm" id="id1131"></a>は、主に
+人間を介したゲートによって定義されていた。本番環境は保護された領域であり、
+主にチケットベースのリクエストや手動での引き継ぎを通じてアクセスされていた。
+プラットフォームが存在したとしても、それは多くの場合、
+特注のスクリプトや静的な文書化が断片的に集まったものに過ぎなかった。2010年のエンジニアにとって、
+サービスのプロビジョニングとは、多くの場合、サービス
+デスクのキューにリクエストを登録し、専門の運用チームが
+ハードウェアの仮想スライスを手動で設定するまで、数日――あるいは数週間――待つことを意味していた。</p>
+<p>当時、プラットフォームとは、開発者が
+機能を本番環境に展開するために利用できる製品ではなかった。それは、物理的な
+ランブックや深刻な運用上の摩擦を伴う、複雑で時間のかかるプロセスだった。 運用に重点を置いた役割を担う人々は、
+しばしば「人間の架け橋」として機能し、標準化されたツールの不足を
+手作業で補い、ソフトウェアが本番環境への移行を
+無事に乗り切れるようにしていた。これにより、「混乱の壁」が生まれた。
+開発者はコードを理解し、運用担当者は環境を理解していたが、
+システムの正常性について統一された見解を
+どちらの側も持っていなかったのだ。</p>
+<section data-pdf-bookmark="The Rise of the Self-Service Ecosystem (2016–2026)" data-type="sect2"><div class="sect2" id="ch03_the_rise_of_the_self_service_ecosystem_2016_2026">
+<h2>セルフサービス・エコシステムの台頭（2016年～2026年）</h2>
+<p>その後の10年間で、プラットフォームは
+（コンパイル済み）コードや設定指示といった入力を
+受け取り、それらを本番環境に配置できる製品として
+利用できる包括的なシステムへと変換を遂げた。 システムの複雑さが増すにつれ、すべての
+開発者がインフラストラクチャ・スタック全体に精通していなければならないとすれば、「構築した者が運用する」という
+考え方は持続不可能であることが明らかになった。この高まる認知的負荷に対処するため、組織は
+社内向け開発者プラットフォームへの移行を進めた。</p>
+<p>この変化は、いわゆる「<em>ゴールデンパス</em>」への<a data-primary="production platforms" data-secondary="evolution" data-tertiary="golden path" data-type="indexterm" id="id1132"></a><a data-primary="golden path workflows" data-type="indexterm" id="id1133"></a>な移行を意味していた。ゴールデンパスとは、基盤となる複雑さを抽象化しつつ、
+組み込みの安全性、固有のドキュメント、そしてタイプミスやスペルミスといった
+意図しないエラーに対する堅牢性を提供する、標準化され
+自動化されたワークフローのことだ。 チケットの代わりに、
+開発者の主なインタフェースは、セルフサービスポータルや一連の
+統一されたAPIとなった。自動販売機を想像してみてほしい。
+開発者はあらかじめ設定されたテンプレート（オペレーティングシステム、Web
+サーバー、実行環境、アプリケーションフレームワーク、データベース）を選択すると、
+プラットフォームは、デフォルトで監視、セキュリティログ、バックアップポリシーが
+組み込まれた、本番環境対応のインスタンスを提供する。</p>
+<p>この時代は、ガバナンスの単位における転換点を画した。我々は、
+個々の人間の行動を監査することから、体系的なガードレールの構築へと移行したのだ。
+運用担当者の役割は、今日私たちがSREと呼ぶ役割へと変容し、
+その範囲はプラットフォームアーキテクチャへと再定義され、
+信頼性とセキュリティを共有基盤に直接組み込むことに重点が置かれるようになった。
+こうした運用上の課題を<em>「シフト・レフト」</em>することで、プラットフォームは
+開発者が壊滅的な失敗のリスクを高めることなく、
+より迅速に開発を進められるようにした。信頼性はもはやリリースサイクルの
+最後に確認されるものではなく、プラットフォーム自体の基本的な特性となった。</p>
+</div></section>
+<section data-pdf-bookmark="The Trend Toward Intent-Based Coordination Systems" data-type="sect2"><div class="sect2" id="ch03_trend_towards_intent_based_coordination_systems">
+<h2>意図ベースの調整システムへの潮流</h2>
+<p><a data-primary="production platforms" data-secondary="evolution" data-tertiary="intent-based coordination" data-type="indexterm" id="prodplat_evolv_inbsd"></a> 本書の出版から数年後という
+近い将来を見据えると、プラットフォームを単なる「自動販売機」のような
+サービスの集合体から、より統合された調整レイヤーへと進化させるための
+初期の動きが見て取れる。業界では、意図ベースのパターンによる実験が
+始まっており、そこでは重点が特定の実装の詳細の選択から、
+望ましい状態の宣言へと移行している。 この
+モデルでは、個々のスケーリングポリシーや
+データベースの種類を手動で設定する代わりに、エンジニアは、
+特定のリージョンにおける遅延の目標値や厳格な予算制約といった、
+より広範な目標を定義できるようになる。
+その後、プラットフォームは、ティアの選択、リソースの分離、
+ワークロードの移行、パフォーマンスのスロットリングといったメカニズムを通じて、
+これらの目標と利用可能な
+インフラストラクチャとの整合を図る。</p>
+<p class="less_space pagebreak-before">この移行は現在、3つの新たな重点分野によって
+形作られつつある：</p>
+<dl>
+<dt>適応型シグナルフィルタリング</dt>
+<dd>
+<p><a data-primary="adaptive signal filtering" data-type="indexterm" id="id1134"></a>現代のテレメトリがもたらす圧倒的なノイズに対処するため、
+静的なダッシュボードから、コンテキスト認識型デバッガーや分析
+ツールのように、現在の運用コンテキストに基づいて情報を優先順位付けする
+インタフェースへの移行が進んでいる。その目的は、その瞬間の
+人間の意思決定に必要な、システム状態の最も重要なシグナルのみを
+抽出することで、診断にかかる時間をさらに短縮することにある。</p>
+</dd>
+<dt>組み込みの規制ロジック</dt>
+<dd>
+<p><a data-primary="embedded regulatory logic" data-type="indexterm" id="id1135"></a><a data-primary="regulations" data-secondary="embedded regulatory logic" data-type="indexterm" id="id1136"></a>グローバルな状況が細分化されるにつれ、将来の
+プラットフォームでは、コンプライアンスやデータ居住地の
+規則をデプロイメントワークフローに直接組み込むことが期待されている。これにより、法的および
+地理的な制約は、後付けの要素ではなく、システムの意図の
+基礎となる部分として扱われることになる。</p>
+</dd>
+<dt>リソースおよび持続可能性の制約</dt>
+<dd>
+<p><a data-primary="resource constraints, platform evolution" data-type="indexterm" id="id1137"></a><a data-primary="sustainability constraints" data-type="indexterm" id="id1138"></a>（カーボン・インテリジェント）は、
+炭素強度、エネルギーコスト、および利用可能性が
+主要な技術的制約として扱われる新たなトレンドである。これは、将来、プラットフォームが
+エネルギーの利用可能性や地域ごとの電力コストの変動に基づいて、
+ワークロードの再調整を支援する可能性があることを示唆している。</p>
+</dd>
+</dl>
+<p>これは、SREの役割が、まもなく「ゴールデンパス」の構築から、
+プラットフォームの意思決定を導く制約条件や目的関数の定義へと、
+つまりは高レベルのポリシーガバナンスへと進化する可能性を示唆している。この観点では、成功とは個々の構成要素の
+稼働時間というよりも、ますます<a data-primary="production platforms" data-secondary="evolution" data-startref="prodplat_evolv_inbsd" data-tertiary="intent-based coordination" data-type="indexterm" id="id1139"></a>変動の激しいグローバル環境において、
+パフォーマンス、コスト、および
+コンプライアンスのバランスを取りながら、安定した均衡を維持するプラットフォームの能力にかかっている。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="From Components to Context" data-type="sect1"><div class="sect1" id="ch03_from_components_to_context">
+<h1>構成要素からコンテキストへ</h1>
+<p>インフラストラクチャを<a data-primary="cloud computing" data-secondary="shift of infrastructure to" data-type="indexterm" id="id1140"></a>のパブリッククラウドプロバイダーに委譲することは、当然ながら
+システムの診断対象範囲を変える。基盤となる
+プリミティブがもはや企業の所有物でなくなると、
+可観測性の焦点は、個々の構成要素の内部的な健全性から
+分散型サービス間の観測可能なやり取りへと移行する。成功している
+組織はこの変化を認識し、可観測性ツールやプロセス、さらには
+文化に対する考え方を転換している。</p>
+<section data-pdf-bookmark="The Mythical Single Pane of Glass" data-type="sect2"><div class="sect2" id="ch03_the_mythical_single_pane_of_glass">
+<h2>神話的な「シングル・ペイン・オブ・グラス」</h2>
+<p><a data-primary="cloud computing" data-secondary="open standards" data-type="indexterm" id="id1141"></a><a data-primary="open data standards" data-type="indexterm" id="id1142"></a>「シングル・ペイン・オブ・グラス」――つまり、すべてを統括する単一のツール――は、依然として
+ほとんどの組織にとって手の届かない存在だ。現実には、マルチベンダーかつ
+マルチクラウドの環境では、複数の特殊化されたビューが必要となる。 トレンドは
+単一のツールの発見から、OpenTelemetryのようなオープンデータ標準の
+採用へとシフトしている。これにより、あらゆる種類のテレメトリが、
+コンテキストを失うことなく様々な「パネ・オブ・グラス」間を流れることが可能になる。しかし、これらの標準はまだ比較的新しく、
+この問題解決を容易にしているとはいえ、プラットフォーム間のコンテキストの喪失は
+依然として残っている。</p>
+</div></section>
+<section data-pdf-bookmark="Distributed Tracing as a Critical Primitive" data-type="sect2"><div class="sect2" id="ch03_distributed_tracing_as_a_critical_primitive">
+<h2>重要なプリミティブとしての分散トレーシング</h2>
+<p>クラウドネイティブの<a data-primary="cloud computing" data-secondary="distributed request tracing" data-type="indexterm" id="id1143"></a><a data-primary="distributed request tracing" data-type="indexterm" id="id1144"></a><a data-primary="observability" data-secondary="distributed request tracing" data-type="indexterm" id="id1145"></a> 環境では、単純な3層アプリケーションであっても、
+1つのリクエストが十数もの異なるサービス境界を横断することがある。その結果、
+分散リクエストトレースは、高度な機能というよりも、
+基礎的な要件になりつつある。このような分散システムにおいて、
+リクエストの失敗を引き起こした原因を特定することは、トレースやコンテキストの伝播がなければ、
+はるかに困難になる。</p>
+</div></section>
+<section data-pdf-bookmark="Quality over Quantity" data-type="sect2"><div class="sect2" id="ch03_quality_over_quantity">
+<h2>量より品質</h2>
+<p>クラウド規模でのデータ取り込み<a data-primary="observability" data-secondary="system health" data-type="indexterm" id="id1146"></a><a data-primary="SLOs (service level objectives)" data-secondary="system health" data-type="indexterm" id="id1147"></a><a data-primary="system health" data-type="indexterm" id="id1148"></a>が容易になったことで、ある一般的な落とし穴が生じている。それは、
+メトリックの量が増えれば増えるほど、より良い結果が得られるという
+思い込みだ。本番システムが複雑化するにつれ、多くの点で、
+それらを監視するシステムも同様に複雑化せざるを得ない。 エンジニアは、システムを
+より包括的に理解することに注力していなければ、膨大な
+シグナルの海で迷子になりがちだ。したがって、現代の可観測性戦略では、システムの正常性を示す主要なシグナルとしてSLOを優先し、
+目標値の違反を診断するために必要な場合にのみ、より詳細なメトリックを
+掘り下げる。</p>
+<p>現代の可観測性プラットフォームは、
+クラウドコンピューティングがインフラのスケーリング問題を解決したのと同様に、
+スループットやストレージの課題に対処してきたが、<a data-primary="high-cardinality data" data-type="indexterm" id="id1149"></a><a data-primary="observability" data-secondary="high-cardinality data" data-type="indexterm" id="id1150"></a>の高カーディナリティデータ
+の管理<sup><a data-type="noteref" href="ch03.html#id1151" id="id1151-marker" translate="no">3</a></sup> の管理は依然として重要な課題である。
+時系列データベース（TSDB）のスケーリングは容易になったが、管理されていない
+カーディナリティは、多大なコストを伴う予期せぬ事態、誤解、および／または
+ユーザ体験の低下を招く恐れがあり、これらのプラットフォームへの継続的な投資が必要となる。</p>
+</div></section>
+<section data-pdf-bookmark="Democratization of Access" data-type="sect2"><div class="sect2" id="ch03_democratization_of_access">
+<h2>アクセスの民主化</h2>
+<p>今日では、開発者、プロダクトマネージャー、さらにはビジネスアナリストまでもが、
+同じテレメトリデータを活用して、<a data-primary="observability" data-secondary="value of open approach to" data-type="indexterm" id="id1152"></a><a data-primary="cloud computing" data-secondary="observability, value of open approach to" data-type="indexterm" id="id1153"></a>に基づいた意思決定を行える。
+セルフサービス型プラットフォームやクラウドコンピューティングの普及に大きく支えられ、
+可観測性はまさに「民主化」の時代を迎えていると言ってもよいだろう。
+一方で、テレメトリデータへのアクセスをサイロ化することは、
+従来の社会技術的な規範から派生した、依然として根強いアンチパターンであり続けている。 可観測性データの周りに築かれた
+サイロは情報の非対称性を生み出し、それは通常、
+チームのパフォーマンス低下につながる。リスク回避的なセキュリティポリシーが
+過去にこうした境界を必要としていたかもしれないが、現代の
+ID認識型アクセス制御が普及したことで、セキュリティを損なうことなく、
+可視性に対するよりオープンなアプローチが可能になっている。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Organizations Rethinking Reliability" data-type="sect1"><div class="sect1" id="ch03_organizations_rethinking_reliability">
+<h1>信頼性を再考する組織</h1>
+<p>何十年もの間、<a data-primary="metrics" data-secondary="defining reliability" data-type="indexterm" id="met_defrel"></a>従来の
+企業における信頼性の重心が置かれていたのは、インフラそのものだった。当時主流だった哲学は
+単純明快だった。サーバが稼働し、ネットワーク回線が詰まっておらず、
+データベースが応答していれば、システムは信頼できるとされた。我々は
+ハードウェア層に大規模な冗長性を組み込み、「5
+ナイン」と呼ばれる構成要素の可用性に執着し、個々の
+機器の稼働時間によって成功を定義していた。</p>
+<p>これまでのセクションで考察したように、このインフラ中心の視点は、
+良くて時代遅れであり、最悪の場合は積極的に有害である。企業組織は、
+基盤となるインフラのレジリエンスだけに焦点を当てることから脱却し、
+実際のユーザ体験の品質を測定する方向へと
+急速にシフトしている。 これは単なる言葉の調整ではなく、現代の分散アーキテクチャの複雑さ
+（多くの場合、恣意的な設計上の決定だけでなく、インターネット規模の影響によるもの）
+によって駆動される実用的な
+必要性であり、もはや例外ではなく標準となっている。
+過去10年間、この進化を求める声は受け入れられてきた。</p>
+<p>この視点の転換は、組織が信頼性を定義するために用いる
+メトリックの厳格な再評価を必要としている。歴史的に見て、
+エンタープライズにおける信頼性に関する議論は、事業継続および災害復旧
+（BC/DR）の分野<a data-primary="business continuity and disaster recovery (BC/DR) programs" data-type="indexterm" id="id1154"></a><a data-primary="BC/DR (business continuity and disaster recovery) programs" data-type="indexterm" id="id1155"></a>から継承された2つの頭字語によって
+支配されてきた：</p>
+<dl>
+<dt>復旧時間目標（RTO）</dt>
+<dd>
+<p>失敗後、システムをどのくらいの速さで<a data-primary="Recovery Time Objectives (RTOs)" data-type="indexterm" id="id1156"></a><a data-primary="RTOs (Recovery Time Objectives)" data-type="indexterm" id="id1157"></a>復旧させなければならないか？</p>
+</dd>
+<dt>復旧時点目標（RPO）</dt>
+<dd>
+<p><a data-primary="Recovery Point Objectives (RPOs)" data-type="indexterm" id="id1158"></a><a data-primary="RPOs" data-see="Recovery Point Objectives" data-type="indexterm" id="id1159"></a>失敗時に許容できる
+データ損失の量はどれくらいか？</p>
+</dd>
+</dl>
+<p>RTOとRPOは、壊滅的なシナリオにおいては極めて重要なメトリックだ――もしデータセンター全体が
+全焼した場合、RPOを把握しておくことは絶対不可欠である。
+しかし、現代のソフトウェアシステムにおける運用信頼性の主要なメトリックとして、
+RTOとRPOはますます不十分になりつつある。これらの従来の
+メトリックは、二値的な障害状態を前提としている。つまり、システムは「稼働中」か
+「ダウン」かのいずれかであり、「ダウン」は復旧を要する災害である。 現代の
+分散システムが二値的な形で失敗することはめったにない。それらは
+「<em>グレー失敗</em>」に悩まされる。つまり、一時的な<a data-primary="binary failures" data-type="indexterm" id="id1160"></a><a data-primary="gray failures" data-type="indexterm" id="id1161"></a>の低下、高パーセンタイルの遅延の急上昇、
+あるいは特定の機能のみが損なわれる「ブラウンアウト」などだ。RTOには、
+ユーザの10％に対して処理速度が30％低下しているようなシステムを
+表現する語彙がない。</p>
+<p>こうした従来のアプローチは、予防的ではなく事後対応的だ。RTOは
+災害が発生して初めて動き始めるストップウォッチのようなものだ。それは
+組織の「消火活動」の巧拙を測るに過ぎない。現代のSREは、
+「左へシフト」することを目指し、エラーバジェットを用いて、リスクが
+復旧を必要とするインシデントになる前に管理しようとする。そのためには、
+ユーザの意図から切り離されたメトリックに頼るわけにはいかない。 RTOやRPOはビジネスにとっての
+集計メトリックとしては機能するが、ユーザの
+暗黙的・明示的な期待に応えているかどうかについては、ほとんど洞察を与えてくれない。これらは多くの場合、
+プロダクト、エンジニアリング、運用チームの共同の取り組みを通じてではなく、
+過去の経緯や組織内の政治的な事情によって決定されてしまう。</p>
+<p>この移行は困難を伴う。SREには、ビジネスドメインを深く理解し、
+プロダクトオーナーとのコラボレーションを通じてユーザにとって
+何が本当に重要かを特定し、より洗練度の高い
+計測システムを導入することが求められる。しかし、その見返りは計り知れない。信頼性
+メトリックをインフラのレジリエンスではなくユーザ体験に
+合わせることで、SRE
+チームはインフラの防衛にとどまらず、それらのシステムが提供すべき
+ビジネス価値の防衛へと踏み出すことができる。 組織は
+この現実に気づき始めており、その傾向は加速している。SLOを
+測定し、報告する能力は、<a data-primary="metrics" data-secondary="defining reliability" data-startref="met_defrel" data-type="indexterm" id="id1162"></a>現代のプロダクションプラットフォームで
+期待される基本的な要件となっている。</p>
+</div></section>
+<section data-pdf-bookmark="Google’s Production Environment" data-type="sect1"><div class="sect1" id="ch03_google_s_production_environment">
+<h1>Googleの本番環境</h1>
+<p>Googleの<a data-primary="infrastructure" data-secondary="Google production infrastructure" data-type="indexterm" id="infrs"></a><a data-primary="Google" data-secondary="production infrastructure" data-type="indexterm" id="gogl_infrastr"></a>本番環境が当初設計された際、それは
+従来のハードウェア管理から根本的に逸脱したものであった。この環境では、膨大な
+数の異種混在マシンを、単一の統合されたコンピューティングリソースプールとして扱う。<a data-type="xref" href="#ch03_fig01">図3-1に</a>示すように、この倉庫規模の
+コンピュータ<a data-primary="Borg (cluster operating system)" data-type="indexterm" id="id1163"></a><a data-primary="cluster operating systems, Borg" data-type="indexterm" id="id1164"></a>の中核をなす<em>のはBorgであり</em>、<sup><a data-type="noteref" href="ch03.html#id1165" id="id1165-marker" translate="no">4</a></sup> 個々のマシンを抽象化する
+クラスタオペレーティング
+システムである。特定のタスク専用の
+ハードウェアの代わりに、Borgは複数の
+<em>タスク</em>で構成される<em>ジョブを</em>管理し、スケジューリング、リソース割り当て、および障害復旧を
+自動的に行う。</p>
+<p>この抽象化はストレージやネットワークにも拡張されており、<a data-primary="Colossus (cluster-level file system)" data-type="indexterm" id="id1166"></a><a data-primary="cluster-level file systems, Colossus" data-type="indexterm" id="id1167"></a> のようなシステムでは
+<em>Colossus</em><sup><a data-type="noteref" href="ch03.html#id1168" id="id1168-marker" translate="no">5</a></sup> （クラスタレベルのファイルシステム）<a data-primary="Spanner (globally consistent database)" data-type="indexterm" id="id1169"></a><a data-primary="databases, Spanner" data-type="indexterm" id="id1170"></a>や<em>Spanner</em><sup><a data-type="noteref" href="ch03.html#id1171" id="id1171-marker" translate="no">6</a></sup> （グローバルに大域的一貫性のある
+データベース）といったシステムが、物理ディスクの失敗や地球規模の
+ネットワークを跨ぐデータレプリケーションといった基盤となる複雑さをマスキングする
+高レベルなAPIを提供している。<a data-primary="Bigtable (distributed storage system)" data-type="indexterm" id="id1172"></a><a data-primary="storage systems" data-type="indexterm" id="id1173"></a> 構造化データを大規模に処理するため、Googleは
+<em>Bigtable</em>、<sup><a data-type="noteref" href="ch03.html#id1174" id="id1174-marker" translate="no">7</a></sup> 分散型の
+多次元ソートマップを採用している。これは、数千台の汎用サーバにまたがり、
+ペタバイト規模のデータを低遅延で処理するように設計されている。大規模で不変性の
+あるバイナリオブジェクトについては、エンジニアは<a data-primary="Blobstore" data-type="indexterm" id="id1175"></a><em>Blobstore</em>を利用している。これは、クラスターのストレージ
+層の基盤となる効率性を活用することで、画像や
+動画などの非構造化データを保存・検索するための簡素化された
+インタフェースを提供する。</p>
+<figure><div class="figure" id="ch03_fig01">
+<img alt="Diagram illustrating the core components of the Google storage stack, showing how Blobstore, Spanner, and Bigtable interact with Colossus for byte storage." src="assets/sre2_0301.png"/>
+<h6><span class="label">図3-1. </span>Googleストレージスタックの<span class="label">主要 </span>構成要素</h6>
+</div></figure>
+<p class="fix_tracking">この流動的な環境を運用するため、SREは、洗練された
+ネットワークスタックによって統合された堅牢な
+サービス指向アーキテクチャ<a data-primary="service-oriented architecture" data-type="indexterm" id="id1176"></a> に依存している。タスクはいつでもマシン間で移動する可能性があるため、
+コミュニケーションは<a data-primary="gRPC (language-agnostic data exchange)" data-type="indexterm" id="id1177"></a><a data-primary="Protocol Buffers, language-agnostic data exchange" data-type="indexterm" id="id1178"></a> で標準化されている。 <a href="https://grpc.io"><em>gRPC</em></a>
+および <a href="https://protobuf.dev"><em>Protocol Buffers</em></a>を通じて標準化されており、
+効率的で言語に依存しないデータ交換が保証されている。大規模な環境でもパフォーマンスを維持するため<a data-primary="Global Software Load Balancer (GSLB)" data-type="indexterm" id="id1179"></a><a data-primary="GSLB (Global Software Load Balancer)" data-type="indexterm" id="id1180"></a> 、
+<em>Global Software Load Balancer</em>(GSLB)<sup><a data-type="noteref" href="ch03.html#id1181" id="id1181-marker" translate="no">8</a></sup> は、トラフィックを
+3つのレベル（地理的DNS、サービスレベル、リモートプロシージャコール（RPC）レベル）にわたって誘導し、ユーザのリクエストが利用可能な最も近いデータセンターで処理されるようにすると同時に、
+単一のクラスターが過負荷になるのを防ぐ。</p>
+<p>このインフラは、<em>Piper</em>によってサポートされている<a data-primary="Piper" data-type="indexterm" id="id1182"></a>、<sup><a data-type="noteref" href="ch03.html#id1183" id="id1183-marker" translate="no">9</a></sup> 「モノリポ」型のソースコード
+バージョン管理システムであるPiperによってサポートされている。9
+エンジニアは共有コードベースで作業を行い、そこでのあらゆる変更は
+デプロイ前に厳格な自動テストとピアレビューを経る。
+インフラストラクチャおよびサービスの構成ファイルは、
+「コードとしてのインフラ」の理念に基づき、
+サービスのソースコードと共にPiperに保存される。<sup><a data-type="noteref" href="ch03.html#id1184" id="id1184-marker" translate="no">10</a></sup></p>
+<p class="pagebreak-before less_space"><a data-primary="continuous integration pipelines" data-type="indexterm" id="id1185"></a> の継続的インテグレーションパイプラインは、本番クラスタの膨大な演算能力を
+活用してテストを実行し、多くの場合、
+「プッシュ・オン・グリーン」によるデプロイを可能にする。この標準化された開発
+ライフサイクルと、<em>Monarch</em>による詳細な可観測性<a data-primary="Monarch" data-type="indexterm" id="id1186"></a>を組み合わせることで、<sup><a data-type="noteref" href="ch03.html#id1187" id="id1187-marker" translate="no">11</a></sup> 地球規模の
+監視システムであるMonarchによる詳細な可観測性 xml-ph-0001@deepl.internal を活用することで、SREは数千ものサービスを高い
+信頼性で管理でき、個々のハードウェア失敗を緊急事態ではなく
+日常的な事象として扱うことができる。</p>
+<p>Googleの本番
+インフラストラクチャに関する
+より詳細な議論については、<a href="https://sre.google/sre-book/production-environment">本書第1版の第2章を</a>参照のこと。ここでは、
+本章を通じて説明してきたトレンドを例示するケーススタディとして、
+Googleの本番環境がどのように進化してきたかに焦点を当てる。過去10年間で
+業界全体がクラウドコンピューティングやコンテナオーケストレーションを
+急速に採用する中、Google自身の本番環境もまた、
+並行して有機的な進化を遂げてきた。 業界全体のトレンドの多く――
+社内開発者プラットフォームの台頭からデジタル
+主権への要求に至るまで――は、<a data-primary="Google" data-secondary="production infrastructure" data-startref="gogl_infrastr" data-type="indexterm" id="id1188"></a><a data-primary="infrastructure" data-secondary="Google production infrastructure" data-startref="infrs" data-type="indexterm" id="id1189"></a> Googleの規模における
+オペレーティングシステムの現実の変化に直接反映されている。</p>
+<section data-pdf-bookmark="Platformization" data-type="sect2"><div class="sect2" id="ch03_platformization">
+<h2>プラットフォーム化</h2>
+<p><a data-primary="Google" data-secondary="production infrastructure" data-tertiary="platformization" data-type="indexterm" id="id1190"></a><a data-primary="platformization" data-type="indexterm" id="id1191"></a>業界がセルフサービス型エコシステム（<a data-type="xref" href="ch18.html#ch18">第18章</a>）へと移行するにつれ、Googleもまた、製品ごとに異なる特注の
+アーキテクチャから大きく距離を置くようになった。現在、Googleの本番環境の大部分は標準化されたプラットフォーム上で稼働している。
+多種多様で相互に連携していないシステム群を管理する上での限界を
+克服するため、Googleの<a data-primary="P2020 Google platform program" data-type="indexterm" id="id1192"></a>は、<em>P2020</em>を導入した。これは、
+サイロ化された異なる運用を標準化された
+取り組みへと統合することを目的としたプラットフォームプログラムである。 CI/CDや
+可観測性といった重要な機能に対して一貫した水準の標準を
+適用することで、P2020は共通のパターンを作成し、SREが
+従来よりもはるかに多くのシステムをサポートできるようにしている。</p>
+<p>これらの標準と密接に連携しているのが、<a data-primary="developer platform, Boq" data-type="indexterm" id="id1193"></a><a data-primary="Boq (developer platform)" data-type="indexterm" id="id1194"></a><em>のBoq</em>のようなプラットフォームであり、
+これはBorgアプリケーションの設定とデプロイを自動化する
+包括的な社内開発者プラットフォームとして機能する。 Boqは、
+サービスの設計、開発、
+テスト、本番環境でのメンテナンスを含む、エンドツーエンドのサーバライフサイクルをカバーしている。サービスの開発方法について厳格な
+適合要件を課すことで、確立されたベスト
+プラクティスを厳格に遵守しつつ、開発を大幅に
+加速させる。</p>
+<p>gRPCやProtocol Buffersは依然として、
+これらの分散型マイクロサービスの基盤となる
+インフラストラクチャであるが、Boqや
+P2020のようなプラットフォームは、オーバーロード管理、再試行、キャッシュといった一般的な運用上の課題に対するフックを提供することで、この複雑さを抽象化し、
+信頼性を損なうことなく開発者がより迅速に作業を進められる
+「ゴールデンパス」を提供する。</p>
+</div></section>
+<section data-pdf-bookmark="Digital Sovereignty and Embedded Compliance" data-type="sect2"><div class="sect2" id="ch03_digital_sovereignty_and_embedded_compliance">
+<h2>デジタル主権と組み込み型コンプライアンス</h2>
+<p>業界全体で進む<a data-primary="geopatriation" data-secondary="digital sovereignty" data-type="indexterm" id="id1195"></a><a data-primary="regulations" data-secondary="digital sovereignty" data-type="indexterm" id="id1196"></a><a data-primary="digital sovereignty" data-type="indexterm" id="id1197"></a><a data-primary="compliance, trends" data-type="indexterm" id="id1198"></a>の地理的帰属および厳格なコンプライアンス遵守への傾向（一般データ保護規則（GDPR）、
+デジタルサービス法（DSA）、デジタル市場法（DMA）、そして進化し続ける
+<a href="https://oreil.ly/7thtc">ソブリンクラウド要件など</a>、業界全体で広がる<a data-primary="sovereign cloud requirements" data-type="indexterm" id="id1199"></a>の地理的帰属と厳格な規制
+遵守への傾向により、 Googleが本番環境を管理する方法に
+大幅な変更が求められている。これらの規制は、厳格な
+物理的および論理的なデータ分離だけでなく、強化された監査
+機能や厳格なコンテンツモデレーション制御も要求している。これを管理するため、
+コンプライアンスはデプロイメントパイプラインの初期段階に直接組み込まれた。</p>
+<p>運用チームは現在、法的および地理的な制約が
+システムの基本的な意図として扱われることを確実にするため、ポリシー・アズ・コードや可観測性
+ツールに大きく依存している。ポリシー・アズ・コードの仕組みは
+インフラストラクチャ定義を自動的に検証し、可観測性
+ツールはポリシーフレームワークへの準拠状況を監視する。これらの適応は
+極めて重要であり、Googleがコンプライアンスを実証しつつ、
+サービス全体にわたってユーザーの信頼とデータの完全性を維持することを可能にしている。</p>
+<p>同時に、従来のネットワーク境界の解消により、
+アイデンティティが主要なセキュリティ境界として定着し、Googleの
+<a href="https://oreil.ly/jh61E">「BeyondCorp」シリーズで</a>説明されているように、システム全体でゼロトラストアーキテクチャが広く採用されるようになった。</p>
+</div></section>
+<section data-pdf-bookmark="The AI Infrastructure Explosion" data-type="sect2"><div class="sect2" id="ch03_the_ai_infrastructure_explosion">
+<h2>AIインフラの爆発的拡大</h2>
+<p>おそらく、現代の運用環境における最も<a data-primary="AI (artificial intelligence)" data-secondary="integration into infrastructure" data-type="indexterm" id="ai_intinf"></a><a data-primary="infrastructure" data-secondary="AI integration" data-type="indexterm" id="infrst_integr"></a><a data-primary="production infrastructure" data-secondary="AI integration" data-type="indexterm" id="prodinf_aiintgrt"></a> 劇的な変化は、人工知能（<a data-type="xref" href="ch20.html#ch20">第20章</a>）の
+広範な統合である。生成AIの
+前例のない普及に牽引され、Googleのインフラは
+比類のない需要に対応しており、2026年半ば時点で、GoogleのすべてのAIプラットフォーム全体で
+月間3.2クアドリリオンを超えるAIトークンを処理している。 AIアクセラレータの使用量は
+24ヶ月間で15倍に急増し、データセンターはTPUやGPUの急速な
+複数世代にわたるライフサイクルに適応すると同時に、
+ニューラル・プロセッシング・ユニット（NPU）を用いたエッジコンピューティングへの
+戦略的転換に備えることを余儀なくされている。<sup><a data-type="noteref" href="ch03.html#id1200" id="id1200-marker" translate="no">12</a></sup></p>
+<p>もちろん、AIは単なる<em>インフラ上の</em>ワークロードにとどまらない。
+もはや<em>インフラの</em>運用者となっている（<a data-type="xref" href="ch21.html#ch21">第21章</a>）。Googleは
+MLモデルを活用し、大規模な
+テレメトリ分析を通じてハードウェアの故障を予測し、ハードウェアリソースの割り当てを最適化し、
+ゼロデイ攻撃を検知している。一方、DeepMindのAIは、データセンターの冷却装置やサーバのファン速度を継続的にファインチューニングし、エネルギーの効率性を最適化している<sup><a data-type="noteref" href="ch03.html#id1201" id="id1201-marker" translate="no">13</a></sup>
+、
+カーボンフットプリントを
+削減している。<sup><a data-type="noteref" href="ch03.html#id1202" id="id1202-marker" translate="no">14</a></sup></p>
+<p>Googleの本番環境では、社内でAIを活用するだけでなく、
+「<a data-primary="AI (artificial intelligence)" data-secondary="production pipeline, stages" data-type="indexterm" id="ai_prodpip_stgs"></a><a data-primary="production pipeline, AI" data-type="indexterm" id="id1203"></a>」AI本番パイプラインを通じて、AI/MLモデルの開発、デプロイ、管理も
+サポートしている。このパイプラインは、効率性と
+AIを活用したサービスの提供に不可欠だ。その構成段階は以下の通りである：</p>
+<dl>
+<dt>データの取り込みとプロセス</dt>
+<dd>
+<p>堅牢な<a data-primary="data ingestion" data-type="indexterm" id="id1204"></a><a data-primary="data processing" data-type="indexterm" id="id1205"></a> パイプラインは、MLトレーニングのために多様なデータセットを収集、
+クリーニング、変換する。データ品質と量は
+極めて重要であり、ペタバイト規模の情報に対して高度な妥当性確認、重複排除、および特徴量
+エンジニアリングが必要となる。</p>
+</dd>
+<dt>モデルのトレーニングと実験</dt>
+<dd>
+<p><a data-primary="model training" data-type="indexterm" id="id1206"></a> の分散
+コンピューティングを活用し、この段階ではTensorFlowやJAXといったフレームワークを用いて
+複雑なMLモデルのトレーニングを行う。これには、反復的なハイパーパラメータの調整、
+ニューラルアーキテクチャ検索（例：
+<a href="https://oreil.ly/ZEc6E">AutoML</a>）、およびA/Bテストが含まれ、デプロイ前に
+パフォーマンスを最適化する。</p>
+</dd>
+<dt>モデルのデプロイとサービング</dt>
+<dd>
+<p>学習済みの<a data-primary="model deployment" data-type="indexterm" id="id1207"></a><a data-primary="deployments" data-secondary="models" data-type="indexterm" id="id1208"></a> モデルは、
+大規模かつ低遅延の予測を実現するための効率的なインフラを用いてデプロイされる。主な
+実践手法には、モデルのバージョン管理、ライブA/Bテスト、およびカナリア
+デプロイメントが含まれ、信頼性を確保し、サービスへの影響を最小限に抑える。</p>
+</dd>
+<dt>可観測性とメンテナンス</dt>
+<dd>
+<p>デプロイされたAIモデルに対する継続的な<a data-primary="observability" data-type="indexterm" id="id1209"></a><a data-primary="maintenance" data-type="indexterm" id="id1210"></a> 監視により、
+データドリフトやモデルの劣化といった異常を検出する。自動化された
+システムがアラートを発し、再学習をトリガーすることで、継続的な精度と
+適応性を確保する。</p>
+</dd>
+</dl>
+<p>これらの段階は、<a data-primary="AI (artificial intelligence)" data-secondary="integration into infrastructure" data-startref="ai_intinf" data-type="indexterm" id="id1211"></a><a data-primary="infrastructure" data-secondary="AI integration" data-startref="infrst_integr" data-type="indexterm" id="id1212"></a><a data-primary="production infrastructure" data-secondary="AI integration" data-startref="prodinf_aiintgrt" data-type="indexterm" id="id1213"></a> の運用基盤を構成しており、GoogleがAIを実験段階から本番環境対応まで
+確実にスケールアップすることを可能にしている。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Conclusion" data-type="sect1"><div class="sect1" id="ch03_conclusion">
+<h1>結論</h1>
+<p>本章で論じたトレンドは、技術の進化を
+加速させる一因となっている。インテントベースの制御ループであれ、
+社内開発者プラットフォームであれ、広範な可観測性であれ、あるいは
+予防的な信頼性危険性管理であれ、本番環境はわずか10年前とは
+大きく様変わりしている。一部の組織はまだその道のりを
+始めたばかりだが、より多くの組織がすでにこれらのトレンドを取り入れることで、
+本番環境を進化させている。</p>
+<p>独自でありながらも類似した課題に直面し、多くの組織は
+最終的に、規模、複雑さ、そして絶え間ない変化という要求に対応するために、
+共通のパターンに収束していった。 進化（および本番環境のダウン）と同様に、この現象を単一の要因に帰属表示することは難しいが、確かに、
+本書の第1版のような要素が重要な役割を果たしたことは間違いない。この
+収束、そして最終的には本書こそが、SREの2番目の
+10年間の物語である。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id1111"><sup><a href="ch03.html#id1111-marker">1</a></sup> FinOpsとは、テクノロジー、経理、ビジネスを統合する運用フレームワークであり、文化的な変革である。</p><p data-type="footnote" id="id1122"><sup><a href="ch03.html#id1122-marker">2</a></sup> Betsy Beyer ほか、<a href="https://oreil.ly/ftqYs">「Invent More, Toil Less」</a>、<em>;login:</em>41、no. 3 (2016): 44–48 を参照。</p><p data-type="footnote" id="id1151"><sup><a href="ch03.html#id1151-marker">3</a></sup> 可観測性において、高カーディナリティデータとは、一意な値の数が多く、場合によっては無制限になる可能性のあるフィールドを指す。例えば、個別のユーザIDやリクエストIDなどがこれにあたる。</p><p data-type="footnote" id="id1165"><sup><a href="ch03.html#id1165-marker">4</a></sup> Abhishek Verma ら、<a href="https://oreil.ly/eBiRL">「Borg を用いた Google における大規模クラスタ管理」</a>、<em>第 10 回欧州コンピュータシステム会議（EuroSys）論文集</em>、2015 年。</p><p data-type="footnote" id="id1168"><sup><a href="ch03.html#id1168-marker">5</a></sup> Eric Ma、<a href="https://oreil.ly/ZAFf3">「Colossus: Googleの次世代分散ファイルシステム」</a>、<em>SysTutorials</em>、2012年11月29日。</p><p data-type="footnote" id="id1171"><sup><a href="ch03.html#id1171-marker">6</a></sup> James C. Corbett ほか、<a href="https://oreil.ly/eXVRE">「Spanner：Googleのグローバル分散データベース」</a>、<em>ACM Transactions on Computer Systems (TOCS)</em>31、第3号（2013年）：1–22。</p><p data-type="footnote" id="id1174"><sup><a href="ch03.html#id1174-marker">7</a></sup> フェイ・チャンほか、<a href="https://oreil.ly/i9Slo">「Bigtable：構造化データのための分散ストレージシステム」</a>、<em>第7回オペレーティングシステム設計・実装シンポジウム（OSDI）論文集</em>、2006年。</p><p data-type="footnote" id="id1181"><sup><a href="ch03.html#id1181-marker">8</a></sup> Danielle E. Eisenbud ほか、<a href="https://oreil.ly/wUsC7">「Maglev: 高速かつ信頼性の高いソフトウェア・ネットワーク・ロードバランサ」</a>、<em>第13回 USENIX ネットワークシステム設計・実装シンポジウム (NSDI) 論文集</em>、2016年。</p><p data-type="footnote" id="id1183"><sup><a href="ch03.html#id1183-marker">9</a></sup> レイチェル・ポトヴィンおよびジョシュ・レベンバーグ、<a href="https://oreil.ly/4e4Dl">「Googleが数十億行のコードを単一のリポジトリに保存する理由」</a>、<em>『Communications of the ACM</em>』59巻7号（2016年）：78–87頁。</p><p data-type="footnote" id="id1184"><sup><a href="ch03.html#id1184-marker">10</a></sup> キーフ・モリス、 <a class="orm:hideurl" href="https://www.oreilly.com/library/view/infrastructure-as-code/9781098114664/"><em>『コードとしてのインフラ</em></a>、第2版（O’Reilly、2020年）。</p><p data-type="footnote" id="id1187"><sup><a href="ch03.html#id1187-marker">11</a></sup> コリン・アダムスほか、<a href="https://oreil.ly/j2xq7">「Monarch: Googleの惑星規模のインメモリ時系列データベース」</a>、<em>VLDB Endowmentプロシーディングス</em>、2020年。</p><p data-type="footnote" id="id1200"><sup><a href="ch03.html#id1200-marker">12</a></sup> Parthasarathy RanganathanおよびAmin Vahdat、<a href="https://oreil.ly/DKQX0">「Agile AI アーキテクチャ：インテリジェント時代のための汎用性の高いデータセンター」</a>、<em>Google Cloud ブログ</em>、2025年10月14日。</p><p data-type="footnote" id="id1201"><sup><a href="ch03.html#id1201-marker">13</a></sup> ヴァルン・メーラ、長谷川雷電、<a href="https://oreil.ly/ifQpo">「Googleデータセンターにおけるデマンドレスポンスによる電力網の支援」</a>、<em>Google Cloudブログ</em>、2023年10月4日。</p><p data-type="footnote" id="id1202"><sup><a href="ch03.html#id1202-marker">14</a></sup> アミン・ヴァダット、ジェフ・ディーン、<a href="https://oreil.ly/oMxG9">「GoogleのAIはどれだけのエネルギーを消費するのか？ 実際に計算してみた」</a>、<em>Google Cloudブログ</em>、2025年8月21日。</p></div></div></section></body></html>

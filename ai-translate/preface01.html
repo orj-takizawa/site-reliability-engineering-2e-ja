@@ -1,0 +1,552 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>はじめに</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Preface" data-type="preface" epub:type="preface"><div class="preface" id="preface">
+<h1>はじめに</h1><div data-type="note"><p>この作品はAIを使って翻訳されている。ご意見、ご感想をお待ちしている：<a href="mailto:translation-feedback@oreilly.com">translation-feedback@oreilly.com</a></p></div>
+<p>10年前、『<em>Site Reliability Engineering</em>』の第1版は、
+サイト信頼性エンジニアリング（SRE）とは何か、そしてGoogleにおいて
+サイト信頼性エンジニア（SRE）がどのようにそれを実践しているかを
+解説することを目的としていた。その後、
+この役割はGoogleの枠を超えて広く普及し、我々が
+説明したアプローチは業界で広く受け入れられるようになった。 一方、
+大規模な分散コンピューティングシステムを運用するための基盤技術は、
+はるかに標準化・コモディティ化が進んだ。極めて特殊なニーズがない限り、
+独自の<a href="https://sre.google/sre-book/load-balancing-frontend">
+ロードバランサや</a>
+<a href="https://sre.google/sre-book/managing-critical-state">Paxosを用いた</a>独自の<a href="https://sre.google/sre-book/managing-critical-state">
+分散
+コンセンサスシステムを</a>構築することはまずないだろう。おそらく、
+クラウドプロバイダーからサービスとして購入するか、
+オープンソース
+ソフトウェアのインスタンスを運用しているはずだ。</p>
+<p>さらに、この記事を執筆している現在、AIは私たちの分野をはじめ、
+多くの分野において変化を劇的に
+加速させつつある。私たちには、
+10年後――あるいは、
+おそらく<em>10ヶ月後</em>――の
+本番環境の運用がどのようなものになるかを予測する
+水晶玉などない。<sup><a data-type="noteref" href="preface01.html#id995" id="id995-marker" translate="no">1</a></sup></p>
+<p>しかし、変わっていないものは何か。それは基本だ。SREは依然として、
+大規模な分散<em>コンピューティングサービスの</em> <em>システム信頼性に</em>
+焦点を当てる<em>エンジニア</em>である。</p>
+<p>こうしたトレンドのすべてと、変わっていないとわかっている事柄とが相まって、
+今回の号では、前回あまり詳しく取り上げなかった点――つまり、
+円滑に機能するチームを支える要素、すなわちSREの社会技術的側面――に
+焦点を移すことになった。 その結果、
+私たちの業務の価値を理解すること、
+その価値をどのように提供し、組織内でどのように表現するかについて、
+より多くの内容が盛り込まれている。これは
+10年前も重要だったが、現在ではさらに重要になっている。また、
+初版以来私たちが学んだことの一つは、この
+業務――ソフトウェアのライフサイクル全体を管理すること――がいかに広範に及んでいるか、そして
+どれほど多くの異なる名称で呼ばれているかということだ。私たちは
+<a href="https://sre.google/books"><em>『The Site 信頼性 Workbook』</em></a> では、<a href="https://sre.google/workbook/how-sre-relates">
+DevOps
+とSREの関係</a>について触れたが、その後プラットフォームエンジニアリングという概念が登場し、スタッフ
+エンジニアはしばしば、SREの特徴である深い専門知識と包括的な
+責任を兼ね備えている。しかし、その役割が
+何と呼ばれようと、本書の内容が本番環境に関連する人々にとって
+有益なものとなることを願っている。</p>
+<p>初版では、システムの誕生前後の作業を、
+出産や子育てに例える比喩を用いた。 この
+比喩は今も有効だと考えている。特に現在の状況（<a data-type="xref" href="ch19.html#ch19">第19章参照</a>）においては、システムの「誕生」は容易になったが、「子育て」や「家事」が
+容易になったかどうかは、まだ
+はっきりしないからだ。ソフトウェアエンジニアリングの多くは、「何を無視してよいのか」という質問であり、
+ライフサイクル全体<em>が存在するという</em>事実は無視できない。</p>
+<p>しかし、初版からこの10年間で、ソフトウェアエンジニアリングの
+議論において、もう一つの概念が注目を集めるようになった。<a data-primary="technical debt" data-type="indexterm" id="id996"></a>技術的負債だ。これは、
+ソフトウェアを自己積み重ねしすぎてしまい、
+意図せずして陥ってしまう不穏な状況を表現するために用いる用語であり、
+そこではすべてが困難になってしまう。 抽象化は限界まで
+引き伸ばされ、本番環境へのデプロイは、まるで立方体を
+丸い穴にハンマーで押し込もうとするようなもので、ハンマーが時折跳ね返って
+自分の膝に当たってしまう。結局、すべてを止めて、
+構築したブロックを分割したくなるのだ。</p>
+<p>ここで技術的負債との比較を行うのは、ソフトウェアシステムにおいて
+技術的負債が至る所に存在しているにもかかわらず、しばしば単なる開発者の
+悩みの種として片づけられてしまうからだ。しかし、本番環境を重視する私たちにとって、技術的負債は
+重要な事象、すなわち「信頼性の欠如」を示す先行指標となる。</p>
+<p>金融の世界では、負債は本質的に悪いものではない。それはレバレッジの
+手段だ。成長を加速させ、将来に投資するために資本を借り入れ、
+利息を付けて返済することを受け入れる。ソフトウェアの世界でも、
+私たちは同じことをする。今日の機能リリースを実現するために将来の安定性を犠牲にし、
+市場投入までの時間を優先するために、堅牢なアーキテクチャや、
+より多くの時間と労力を要する包括的なテストを
+犠牲にすることもある。</p>
+<p>しかし、ソフトウェアの負債は、金融の負債と同様に、常に
+利息付きの返済を求められる。</p>
+<p>本番環境において、その利息は複雑さ、摩擦、そして
+脆弱なシステムという形で支払われる。 あらゆる近道は、許容エラーの幅を狭める。もし
+この負債を無視すれば、利息は静かに膨れ上がる。最終的に、放置されれば
+信頼性の破綻に直面することになる。これは単に
+機能提供の遅延にとどまらない。ユーザの信頼を破壊するサービス停止や、
+誰も手をつけようとはせず、ましてや
+デプロイすることさえためらうほど脆弱なコードベースを招くのだ。</p>
+<p>SREは、技術的負債をゼロにするための聖戦ではない。そのような状態は、
+経済的にも愚かであり、実際に役立つシステムにとっては
+現実的に不可能なことだからだ。むしろ、SREとはこのリスク
+ポートフォリオを管理する手法である。私たちはエンジニアであると同時に運用アドバイザーでもあり、
+組織がいつ安全に借入を行い、いつ合意されたリスク上限に従って
+元本を返済すべきかを判断できるよう支援し、返済に投資するために一時的に機能開発を停止させることもある。</p>
+<p>本書では、そのバランスをいかに管理するかについて述べる。初版から10年の間に、
+私たちが運用するシステムの多くや採用するアプローチは変化したが、
+変わらないことがある。信頼性とは、一度達成すればそれで終わりという
+静的な状態ではない。それは、複雑さとビジネスニーズとの間の
+絶え間ない折り合いである。続く各章では、Googleで信頼性の高い
+サービスを提供するために、その複雑さをうまく乗り切るために
+私たちが用いているツール、文化、そして実践について探求する。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="preface_how_to_read_this_book">
+<h1>本書の読み取り方</h1>
+<p>初版と同様、本書はGoogleのサイト信頼性エンジニアリング（SRE）
+組織のメンバーやOB・OGによって書かれた一連のエッセイである。
+今回は、Google Cloudの顧客と協力するGoogleのパートナーチームの
+執筆者も加わり、さらにディズニー、Etsy、Microsoft、Spotifyの
+事例研究まで取り入れることで、視野を広げた。 本書は、
+単一の著者や少数の著者による一般的な書籍というよりは、
+むしろカンファレンスの議事録に近い。各章は、
+一貫性のある全体の一部として読むことを想定しているが、
+特に興味のあるテーマに焦点を当てるだけでも多くの気づきが得られる。他の章やセクションが本文を補足・裏付けしている場合は、
+参照先を明記しているので、必要に応じて
+参照してほしい。</p>
+<p><a href="https://sre.google/books">本書の第1版では</a>
+SREの基礎的な原則、プラクティスについて扱ったが、今版では
+過去10年間にわたり、これらの概念やプラクティスがどのように開発され、成熟してきたかを掘り下げている。さらに、STPAやCAST（<a data-type="xref" href="ch12.html#ch12">第12章</a>）、そしてAIがSREという職業にどのような変化をもたらしているか（<a data-type="xref" data-xrefstyle="select:labelnumber" href="ch19.html#ch19">第19章</a>、<a data-type="xref" data-xrefstyle="select:labelnumber" href="ch20.html#ch20">第20章</a>、<a data-type="xref" data-xrefstyle="select:labelnumber" href="ch22.html#ch22">第22章</a>）といった新しいトピックにも取り組んでいる。 私たちは、
+不変のテーマであり、前版で十分に網羅されていたトピックについては、あまり時間を割かないことにした。その結果、
+第1版と本書では、各章のマッピングが1対1ではないことがわかるだろう。本書を、前版を完全に置き換えるものではなく、
+その補足として捉えるのがよい。</p>
+<p>特定の順序で読み取る必要はないが、少なくとも
+<a data-type="xref" data-xrefstyle="select:labelnumber" href="ch01.html#ch01">第1章</a>、<a data-type="xref" data-xrefstyle="select:labelnumber" href="ch02.html#ch02">第2章</a>、<a data-type="xref" data-xrefstyle="select:labelnumber" href="ch04.html#ch04">第4章</a>から始めることをお勧めする。
+もちろん、最初から最後まで通読することも有用であり、可能だ。各章は
+テーマ別に6つのパートに分類されている<a data-type="xref" data-xrefstyle="part-num-title" href="part01.html#parti">。第I部「SREのコンテキスト」、</a> <a data-type="xref" data-xrefstyle="part-num-title" href="part02.html#partii">第II部「社会技術的基礎」</a>；<a data-type="xref" data-xrefstyle="part-num-title" href="part03.html#partiii">第III部「状況認識と
+<span class="keep-together">継続的な準備態勢</span>」</a>；<a data-type="xref" data-xrefstyle="part-num-title" href="part04.html#partiv">第IV部「インフラ設計」</a>；<a data-type="xref" data-xrefstyle="part-num-title" href="part05.html#partv">第V部「レジリエントな製品と
+<span class="keep-together">創発的信頼性</span>」</a>；<a data-type="xref" data-xrefstyle="part-num-title" href="part06.html#partvi">そして第VI部「展望」。</a>各部には、その部の各章が
+どのような内容であるかを概説した短い導入部が付いている。</p>
+<p>本書が、私たちにとっての編集作業と同じくらい、あるいはそれ以上に、
+読者の皆様にとって有益で興味深いものとなることを願っている。</p>
+<p class="right">— 編集者一同</p>
+</div></aside>
+<section class="pagebreak-before less_space" data-pdf-bookmark="Guidance for Specific Groups of Readers" data-type="sect1"><div class="sect1" id="preface_guidance_for_specific_groups_of_readers">
+<h1>特定の読者層に向けた指針</h1>
+<p>本書の執筆にあたって、対象とする読者の大まかな
+カテゴリーを考えることは有益だった。執筆の指針として、以下の3つのグループを
+特定した：</p>
+<dl>
+<dt>SRE志望者たち</dt>
+<dd>
+<p>SREの主要な概念に不慣れな個人、例えば
+新卒者や、他の分野からSREへ移行しようとしている
+人々</p>
+</dd>
+<dt>実務者</dt>
+<dd>
+<p>SREの分野で積極的に
+実務に携わっている経験豊富な技術エンジニア</p>
+</dd>
+<dt>リーダー</dt>
+<dd>
+<p>SREの戦略的、組織的、およびビジネス上の価値を
+理解する必要がある経営幹部、マネージャー、およびCスイートの担当者</p>
+</dd>
+</dl>
+<p>どのような分類や読み取りガイドも完璧であるとは限らず、また完全に
+網羅的であるわけでもないが、読者がどのカテゴリーに属するかによって、
+特に役立つと思われるコンテンツの分類を以下に示す。</p>
+<section data-pdf-bookmark="Aspiring SREs: Context and Overviews" data-type="sect2"><div class="sect2" id="preface_the_aspiring_sre_context_and_overviews">
+<h2>SREを目指す方：コンテキストと概要</h2>
+<p>SREを目指す方には、以下のリソースをお勧めする：</p>
+<dl>
+<dt><a href="https://sre.google/books">本書の初版</a></dt>
+<dd>
+<p>SREの
+基礎となる原則、プラクティスについて解説する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="foreword01.html#foreword">序文</a></dt>
+<dd>
+<p>本書の背景となる歴史的経緯を解説し、
+過去10年間のSREの歩みを振り返るとともに、
+「デフォルトでの信頼性」といった包括的な概念を紹介する。</p>
+</dd>
+<dt>6つのパートごとの導入部</dt>
+<dd>
+<p>本書の各主要セクションで取り上げられるテーマ、定義、
+および今後登場する技術の概念について、初心者が理解を深められるよう手助けする。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch01.html#ch01">第1章「導入部：
+<span class="keep-together">私たちの活動とその理由のモデル化」</span></a></dt>
+<dd>
+<p>本書で取り上げられるSREの概念の全体像を
+読者が把握できるよう、構造的なロードマップとして機能する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch03.html#ch03">第3章「生産の動向」</a></dt>
+<dd>
+<p>現代の運用環境のパラメータを確立する広範な業界の変化（CapExからOpExへ、仮想マシンから
+コンテナへ、FinOps）に加え、現代の運用エコシステムが
+どのように進化してきたかを解説する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch10.html#ch10">第10章「インシデント管理とオンコール」</a></dt>
+<dd>
+<p>オンコール
+ローテーションの設定、インシデント対応チーム（IRT）の構築、および
+稼働中のサービス停止の緩和について論じる。</p>
+</dd>
+<dt><a href="https://goo.gle/enterprise-roadmap-to-sre">SREに向けたエンタープライズ・ロードマップ</a></dt>
+<dd>
+<p>SRE
+機能を<span class="keep-together">組織</span>に
+統合するための段階的なアプローチを提供する<span class="keep-together">。</span></p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Practitioners: Technical Implementation and Operations" data-type="sect2"><div class="sect2" id="preface_the_practitioner_technical_implementation_and_operations">
+<h2>実務者向け：技術的な実装と運用</h2>
+<p>実務者には、以下のリソースをお勧めする：</p>
+<dl>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch01.html#ch01">第1章「導入部：
+<span class="keep-together">私たちの活動とその理由をモデル化する」</span></a></dt>
+<dd>
+<p>本書で取り上げられるSREの概念の全体像を
+読者が把握できるよう、構造的なロードマップとして機能する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch08.html#ch08">第8章「サービスレベル目標」</a></dt>
+<dd>
+<p>サービスレベル指標（SLI）の定義、エラーバジェットの設定、アラートルールの作成、および
+クライアント側／顧客ごとの監視の実装に関する実践的なアドバイスを提供する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch09.html#ch09">第9章「可観測性と監視」</a></dt>
+<dd>
+<p>可観測性プラットフォームの構築、
+OpenTelemetryの活用、および
+クライアントサイドのテレメトリの計測に関するアーキテクチャ上の指針を提供する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch10.html#ch10">第10章「インシデント管理とオンコール体制」</a></dt>
+<dd>
+<p>オンコール
+ローテーションの設定、IRTの構築、および
+稼働中の障害の緩和について論じる。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch11.html#ch11">第11章「インシデントからの学び」</a></dt>
+<dd>
+<p>「非非難型」の事後分析、
+階層的なレビューの実施、およびシステム思考を
+日常業務に統合するための実践的なプロセスを概説する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch12.html#ch12">第12章「<span class="keep-together">STPAとCASTを用いた</span>SREのための
+安全工学<span class="keep-together">」</span></a></dt>
+<dd>
+<p>STAMP、
+STPA、およびCASTフレームワークを適用し、予防的なリスク分析や複雑な
+根本原因の特定を行う方法を深く掘り下げる。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch13.html#ch13">第13章「自動化とツール」</a></dt>
+<dd>
+<p>自動化をいつ、
+どのように実装するか、技術的負債の評価、そして
+「自動化の皮肉」を回避するための戦術的フレームワークを提供する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch14.html#ch14">第14章「テスト」</a></dt>
+<dd>
+<p>テストを単なるデプロイ前のゲートから、
+プロアクティブな運用戦略へと変革するためのロードマップを提示する。
+これには、本番環境でのテスト、
+フォールトインジェクション、形式手法といった高度なテクニックの活用が含まれる。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch15.html#ch15">第15章「キャパシティプランニング」</a></dt>
+<dd>
+<p>負荷制限、
+障害ドメインの管理、リソースプーリング、およびキャパシティ効率性の
+数学的側面に関する技術的なガイダンスを提供する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch16.html#ch16">第16章「データ管理」</a></dt>
+<dd>
+<p>データレプリケーション、
+差分バックアップと増分バックアップの比較、チェックサム計算、および
+破損データの復元に関する具体的な戦略を詳述する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch17.html#ch17">第17章「レジリエンスを考慮した設計」</a></dt>
+<dd>
+<p>アーキテクチャ上の失敗ドメイン、
+グレースフル・デグラデーション、適応型
+スロットリング、およびフォールバックメカニズムの実装に関する
+技術的な見解を提供する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch18.html#ch18">第18章「SREにおけるプラットフォームエンジニアリング」</a></dt>
+<dd>
+<p>SREにおけるプラットフォームエンジニアリングが、
+インフラの複雑さを「ゴールデンパス」、標準化されたポリシー、
+厳選されたセルフサービス解決策へと移行させることで、
+認知的負荷を軽減し、信頼性を向上させる方法を概説する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch20.html#ch20">第20章「SREがAIをどのように支援するか」</a></dt>
+<dd>
+<p>TPUのキャパシティプランニング、MLのグッドプット、モデル
+認定パイプラインの構築など、ML/AI
+ワークロードの管理における技術的課題に焦点を当てる。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch21.html#ch21">第21章「AIがSREをどのように支えるか」</a></dt>
+<dd>
+<p>自律型エージェントが大規模なシステムの複雑さを
+安全に管理できるようにしつつ、決定論的自動化から
+確率論的な「SRE AI」へと移行するためのフレームワークを提供する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch22.html#ch22">第22章「多様な環境におけるSRE」</a></dt>
+<dd>
+<p>スタートアップで単独で活動するSREや、
+制約の多い環境、レガシー環境、あるいは厳格な
+規制下にある環境で業務を行うエンジニアに向けた、実践的なガイドを提供する。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Leaders: Strategy, Culture, and Organization" data-type="sect2"><div class="sect2" id="preface_the_leader_strategy_culture_and_organization">
+<h2>リーダー向け：戦略、文化、組織</h2>
+<p>リーダーには、以下のリソースをお勧めする：</p>
+<dl>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch01.html#ch01">第1章「導入部：
+<span class="keep-together">私たちの活動とその理由のモデル化」</span></a></dt>
+<dd>
+<p>本書で取り上げるSREの概念の全体像を
+読者が把握できるよう、構造的なロードマップとして機能する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch02.html#ch02">第2章「信頼性の価値」</a></dt>
+<dd>
+<p>SREのビジネスケースに焦点を当て、
+サブリニアなスケーリング、FinOps、そして
+信頼性の低いシステムがもたらす財務的コストや機会費用について解説する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch04.html#ch04">第4章「SREの文化的コンテキスト」</a></dt>
+<dd>
+<p>SREプラクティスの導入を支える
+研究のいくつかについて論じるとともに、心理的安全性や、
+学習と継続的改善を促す創造的な文化をいかに醸成するかについても取り上げる。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch05.html#ch05">第5章「SREの人材採用、トレーニング、および
+<span class="keep-together">キャリア管理」</span></a></dt>
+<dd>
+<p>採用、
+採用パイプラインの作成、オンボーディングプログラムの策定、
+および定着率の管理に関する指針を提供する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch06.html#ch06">第6章「SREのための組織構造」</a></dt>
+<dd>
+<p>チームの戦略的設計
+（集中型対分散型）、成熟度マトリックス、そして
+スコアカードがSREのパフォーマンス管理にどのように活用できるかを探る。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch07.html#ch07">第7章「SREの関与モデル」</a></dt>
+<dd>
+<p>SRE
+チームが製品開発とどのように連携するか、またそれらの
+運用上の境界線をどのように調整するかについての戦略的フレームワークを詳述する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch19.html#ch19">第19章「転換点にあるSRE」</a></dt>
+<dd>
+<p>AIが従来の
+ソフトウェア開発ライフサイクル（SDLC）をどのように圧縮しているか、そしてそれが何を意味するかを考察する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch21.html#ch21">第21章「AIがSREをどのように支援するか」</a></dt>
+<dd>
+<p>AIをワークフローに統合するための戦略的構想を提示し、
+成熟度モデル、ガバナンス、そしてAI導入に必要な
+組織的変革を強調する。</p>
+</dd>
+<dt><a data-type="xref" data-xrefstyle="chap-num-title" href="ch23.html#ch23">第23章「SREの未来」</a></dt>
+<dd>
+<p>プラットフォームへの「シフトダウン」、リスクを先行指標として扱うこと、
+AI時代におけるSREの役割の変容など、
+業界全体の戦略的変化を検証する。</p>
+</dd>
+</dl>
+<p>これらの各対象者に向けた学習パスについて検討を重ねた。ぜひ
+こちらを参照してほしい <a class="bare" href="https://sre.google"><em class="hyperlink">https://sre.google</em></a> にアクセスして確認してほしい。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Conventions Used in This Book" data-type="sect1"><div class="sect1" id="id821">
+<h1>本書で使用されている表記規則</h1>
+<p>本書では、以下の表記規則を採用している：</p>
+<dl>
+<dt><em>イタリック</em></dt>
+<dd>
+<p>新しい用語、URL、メールアドレス、ファイル名、ファイル拡張子を示す</p>
+</dd>
+<dt><code translate="no">Constant width</code></dt>
+<dd>
+<p>プログラムの一覧表示や、段落内で変数名や関数名、データベース、データ型、環境変数、文、キーワードなどのプログラム要素を参照する際に使用される</p>
+</dd>
+</dl>
+<div data-type="tip"><h6>ヒント</h6>
+<p>この要素は、ヒントや提案を表す。</p>
+</div>
+<div data-type="note" epub:type="note"><h6>注</h6>
+<p>この要素は、一般的な注記を表す。</p>
+</div>
+<div data-type="warning" epub:type="warning"><h6>警告</h6>
+<p>この要素は、警告や注意を示す。</p>
+</div>
+</div></section>
+<section data-pdf-bookmark="Using Code Examples" data-type="sect1"><div class="sect1" id="id822">
+<h1>コード例の活用</h1>
+<!--PROD: Please reach out to author to find out if they will be uploading code examples to oreilly.com or their own site (e.g., GitHub). If there is no code download, delete this whole section. If there is, when you email digidist with the link, let them know what you filled in for title_title (should be as close to book title as possible, i.e., learning_python_2e). This info will determine where digidist loads the files.-->
+<p>補足資料（コード例、演習問題など）は、以下のURLからダウンロードできる。 <a class="bare" href="https://sre.google"><em class="hyperlink">https://sre.google</em></a>からダウンロードできる。本書は、クリエイティブ・コモンズ 帰属表示-非営利-改変禁止
+4.0 国際パブリックライセンス（CC BY-NC-ND 4.0）の下で公開されている。</p>
+<p>技術的な質問やコード例の使用に関する問題がある場合は、 <a class="email" href="mailto:support@oreilly.com"><em>support@oreilly.com</em></a>までメールでお問い合わせください。</p>
+<p>本書は、読者の業務を円滑に進めるための手助けとなることを目的としている。一般的には、本書に例題コードが掲載されている場合、読者は自身のプログラムや文書化でそれを使用してもよい。 コードの相当な部分を複製する場合を除き、許可を得るために当方に連絡する必要はない。例えば、本書のコードをいくつか使用したプログラムを作成する場合、許可は必要ない。O’Reilly社の書籍に掲載されている例を販売または配布する場合は、許可が必要となる。本書を引用し、例コードを引用して質問に答える場合は、許可は必要ない。本書の例コードを相当量、製品の文書化に組み込む場合は、許可が必要となる。</p>
+<p>帰属表示の明記は歓迎するが、一般的に要件ではない。帰属表示には通常、タイトル、著者、出版社、およびISBNが含まれる。例：「<em>『Site Reliability Engineering</em>』第2版、ベッツィ・ベイヤー、クリス・ジョーンズ、クリストフ・レン、デビッド・ハスカ、ジェニファー・ペトフ、ナイアル・リチャード・マーフィー編（O’Reilly）。 Copyright 2026 Google LLC および Niall Murphy, 979-8-341-60768-2。」</p>
+<p>コード例の使用がフェアユースの範囲外である、または上記の許可の範囲外であると思われる場合は、 <a class="email" href="mailto:permissions@oreilly.com"><em>permissions@oreilly.com</em></a>までお気軽にお問い合わせください。</p>
+</div></section>
+<section data-pdf-bookmark="O’Reilly Online Learning" data-type="sect1"><div class="sect1" id="id823">
+<h1>O’Reilly Online Learning</h1>
+<div class="ormenabled" data-type="note" epub:type="note"><h6>注</h6>
+<p>40年以上にわたり、<a class="orm:hideurl" href="https://oreilly.com">O’Reilly Mediaは</a>、企業の成功を支援するための技術およびビジネスのトレーニング、知識、洞察を提供してきたプロバイダーである。</p>
+</div>
+<p>当社独自の専門家やイノベーターのネットワークが、書籍、記事、およびオンライン学習プラットフォームを通じて知識と専門性を共有している。O’Reillyのオンライン学習プラットフォームでは、ライブトレーニングコース、詳細な学習パス、インタラクティブなコーディング環境、そしてO’Reillyおよび200社以上の出版社による膨大なテキストや動画のコレクションをオンデマンドで利用できる。詳細については、 <a class="orm:hideurl" href="https://oreilly.com"><em>https://oreilly.com</em></a>を参照のこと。</p>
+</div></section>
+<section data-pdf-bookmark="How to Contact Us" data-type="sect1"><div class="sect1" id="id824">
+<h1>問い合わせ先</h1>
+<p>本書に関するコメントと質問は、出版社までお寄せください：</p>
+<ul class="simplelist">
+<li>O’Reilly Media, Inc.</li>
+<li>141 Stony Circle, Suite 195</li>
+<li>カリフォルニア州サンタローザ 95401</li>
+<li>800-889-8969（米国またはカナダ国内から）</li>
+<li>707-827-7019（国際または市内通話）</li>
+<li>707-829-0104 (FAX)</li>
+<li><a class="email" href="mailto:support@oreilly.com"><em>support@oreilly.com</em></a></li>
+<li><a href="https://oreilly.com/about/contact.html"><em>https://oreilly.com/about/contact.html</em></a></li>
+</ul>
+<p>この本に関するWebページを用意しており、そこでは誤植や追加情報をリストしている。このページには以下のURLからアクセスできる。 <em><a class="bare" href="https://oreil.ly/SRE-2e"><em class="hyperlink">https://oreil.ly/SRE-2e</em></a></em>からアクセスできる。</p>
+<!--Don't forget to update the link above.-->
+<p>当社の書籍やコースに関する最新情報や詳細については、 <em><a class="bare" href="https://oreilly.com"><em class="hyperlink">https://oreilly.com</em></a></em>をご覧ください。</p>
+<p>LinkedInで当社をフォロー： <em><a class="bare" href="https://linkedin.com/company/oreilly"><em class="hyperlink">https://linkedin.com/company/oreilly</em></a></em>。</p>
+<p>YouTubeで視聴する： <em><a class="bare" href="https://youtube.com/oreillymedia"><em class="hyperlink">https://youtube.com/oreillymedia</em></a></em>.</p>
+</div></section>
+<section data-pdf-bookmark="Acknowledgments" data-type="sect1"><div class="sect1" id="preface_acknowledgements">
+<h1>謝辞</h1>
+<p>本書は、著者、テクニカルライター、およびレビューアたちのたゆまぬ努力がなければ
+実現しなかっただろう。マット・ゼレスコ、ケシュ・
+スブラマニアン、そしてジェン・ペトフは、Google内における本書のスポンサーであった。
+彼らがこのプロジェクトを信じ、大規模サービスの運用について我々が学んだことを
+共有してくれたことが、本書の出版に不可欠だった。</p>
+<p>各章では著者やテクニカルライターを個別に謝辞として挙げているが、
+各章に対して、思慮深い意見や議論、レビューを通じて貢献してくれた
+方々にも感謝の意を表したい。章の順序に従って、その人々は以下の通りだ：</p>
+<ul>
+<li>
+<p><a data-type="xref" href="ch01.html#ch01">第1章</a>：JC van Winkel</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch02.html#ch02">第2章</a>：ペレイラ・ブラガ</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch03.html#ch03">第3章</a>：アレックス・マテイ、ベン・アップルトン、JC・ヴァン・ウィンケル、スティーブ・
+マクギー</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch04.html#ch04">第4章</a>：ジェームズ・ブルックバンク、マーカス・ミッチェル、プレストン・
+吉岡、トリシャ・ウィアー</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch05.html#ch05">第5章</a>：アンドルー・ハーヴェイ、アンジェラ・カラム、
+ブラッド・リピンスキー、ダニエル・クロフォード、エド・ドイル、JC・ヴァン・ウィンケル、ジェス・ダー、ジョシュ・
+ケニッツァー、ローラ・バウム、マロリー・リベラ、ピム・ヴァン・ペルト、プレストン・ヨシオカ、
+ローランド・ヘス、トム・クラニッチ</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch06.html#ch06">第6章</a>：ハネス・エダー</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch07.html#ch07">第7章</a>：アンドルー・カルマン、サンジェイ・シャ</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch08.html#ch08">第8章</a>：ロマン・サイベル、ステパン・ダヴィドヴィッチ</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch09.html#ch09">第9章</a>：アラン・アントヌク、アンドレイ・チリラ、ブライス・
+アルノー、ジェイク・フィネガン、ジェームズ・マフィー、ジェフリー・ボーウェイ、ホセ・アンドラーデ、
+Julius・プレンツ、メアリー・コエス、ピーター・バルシガー、ロバート・レーマン、ローワン・クロティ、
+シドネイ・シルバ、ステパン・ダヴィドヴィッチ、スティーブ・マクギー、スジェイ・ソロモン、サミット・
+トゥラダール、タイラー・サンダーソン</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch10.html#ch10">第10章</a>：ニック・ソーダ、トレバー・マットソン＝ハミルトン</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch11.html#ch11">第11章</a>：ニック・ソーダ、トレバー・マットソン＝ハミルトン</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch12.html#ch12">第12章</a>：デビッド・ファーガソン、テオ・クライン</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch13.html#ch13">第13章</a>：ジェシカ・ヘイニー、スティーブン・ライアン</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch14.html#ch14">第14章</a>：アドリアナ・マッジョーレ、アレックス・ペリー、
+アリソン・モリス、アクセル・フレイン、バークレー・オズボーン、ボリス・ボコウスキー、ブライアン・ロディ、
+クリス・ワシック、コリーナ・コルテス、エリック・ミラー、ハリハラスダン・レグハラマン、
+ジェフ・モーグル、キアラン・ブロードフット、リッチ・アリミ、ショーン・フィニー、ステフェン・スモルカ、
+スルチ・プンディル、ティラ・ファン・デル・メルウェ、ティモン・ファン・オーバーヴェルト、ヴィタリー
+シピツィン</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch15.html#ch15">第15章</a>：アンドルー・カルマン、デス・キーン、トム・ケネディ</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch16.html#ch16">第16章</a>：アンドルー・カルマン、カタリン・ニクタール</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch17.html#ch17">第17章</a>：キアラン・ブロードフット</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch18.html#ch18">第18章</a>：ジェームズ・ブルックバンク、サリム・ヴィルジ</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch20.html#ch20">第20章</a>：カール・エヴァンコビッチ、ジェイク・プラサド</p>
+</li>
+<li>
+<p><a data-type="xref" href="ch21.html#ch21">第21章</a>：イオアニス・パパパナギオトゥ</p>
+</li>
+</ul>
+<p>外部のレビューアからいただいた、思慮深く詳細なフィードバックに
+深く感謝する。ダリア・バルテネヴァ、デビッド・ブランク＝エデルマン、
+マット・ブラウン、シルパ・ダガ、クリス・デヴァース、ノア・ギフト、デビッド・ヒクソン、ローラ
+ノーラン、ジョン・オコナー、マット・オルソン、リピ・ディーパクシ・パトナイク、J・ポール・リード、
+ヴィシュウェシュ・ラヴィ・シュリマリ、アンドレア・スパダッチーニ、トッド・アンダーウッド、そしてジェシー・ヴァン・
+ヘルク。また、xkcdのコミック「Is It Worth the Time?」の使用を許可してくれたランドール・マンローにも感謝する。</p>
+<p>特に、シャイラジャ・ヌカラ氏に心からの感謝を捧げたい。同氏は、テクニカルライターたちの時間を惜しみなく
+割いてくれ、彼らの必要かつ貴重な取り組みを
+心から支援してくれた。ヘンリー・フォークナー氏は、
+作業セッションのあらゆる手配を魔法のように「ただ
+うまくいく」ようにする上で、極めて重要な役割を果たした。本書の大部分をタイムリーかつ丁寧に
+校閲してくれたアマンダ・コーリー氏にも大いに感謝する。</p>
+<p>編集者一同は、以下の皆様にも個人的に感謝の意を表したい。</p>
+<p><em>ベッツィ・ベイヤー：</em>このプロジェクトを成功へと導くために、
+素晴らしいメンターシップと現場でのサポートをしてくれたジェンとケッシュに。
+常に私が最善を尽くせるよう励ましてくれたポリー、
+トゥルーディ、グレッグ、メアリーに。
+実存的な幸福を与えてくれたエリオット、ベイヤー家、
+シンプソン家、トッド家、そして私の祖父母に。</p>
+<p><em>クリス・ジョーンズ：</em>長年にわたり共に働き、多くを学ばせてくれた
+すべての人々に<em>。</em>このプロジェクトを
+喜びに満ちたものにしてくれたベッツィ、クリストフ、デビッド、ジェン、そしてナイアルに。そして、サリー、スプラウト、そして私の家族に、すべてに感謝する。</p>
+<p><em>クリストフ・レン：</em>妻のヴェラ、そして息子のサムソン、アダム、ジョシュアへ。
+君たちは私の人生そのものだ。今の私があるのは、母と兄弟姉妹の支えがあったからだ。
+Googleで共に働き、私の学びと成長を支えてくれた素晴らしい仲間全員へ。
+ベッツィー、クリス、デビッド、ジェン、そしてナイアルには、
+このプロジェクトに参加させてくれたことに感謝する。これは信じられないほどの光栄だ。</p>
+<p><em>デビッド・ハスカ：</em>両親へ。そして、私が日々その想像力と
+推論の土台の上に立っているすべてのエンジニアたちへ。共著者たちへ――彼らの経験とスキルが
+この本を現実のものにしてくれた。そして、サービス呼び出し当番であることを、
+ページ通知を受け取って初めて知ったことのあるすべての人へ。</p>
+<p><em>ジェニファー・ペトフ：</em>ベッツィへ――『SRE Book』が、10年にわたる
+コラボレーションと友情の始まりになると、誰が予想できただろうか？ ナイアルへ、
+SREに関する本を書くという彼の情熱的なプロジェクトのプログラムマネージャーとして
+私をチームに迎え入れてくれたことに――それは、Googleでの20年近くの間で
+私が携わった中で最も素晴らしい仕事となった。 この第2版を執筆するために、再びチームが再結集できたこと（しかも
+新しいメンバーも数人加わったこと！）に心から感謝している。私の
+夫スコットへ。私のSREに突き動かされたあらゆる冒険を
+心から支えてくれ、その旅に同行してくれたことに感謝する。</p>
+<p><em>ナイアル・リチャード・マーフィー：</em>レアン、オイシン、フィアクラへ。君たちが、私がこれらすべてを行う理由だ。
+ケイへ、永遠に、そして限りなく。グレイ一家へ（そう、君たち全員だ）。 ポールへ、
+木漏れ日の差し込む林間から。トッドへ、飾らないままに。キアンへ、愛嬌たっぷりで
+Lovableな頑固者よ。私がやっているこの奇妙なもの――それが何であれ――へ。
+以前は聞いたこともなく、今でも完全には
+理解できていないけれど、20年経った今もなお魅力的であり続けるものへ。哀愁を帯びた
+未来へ。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id995"><sup><a href="preface01.html#id995-marker">1</a></sup> ただし、いくつかの考察については<a data-type="xref" href="ch19.html#ch19">第19章を</a>参照のこと！</p></div></div></section></body></html>

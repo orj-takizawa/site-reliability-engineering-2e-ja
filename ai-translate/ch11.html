@@ -1,0 +1,739 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>インシデントから学ぶ</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Chapter 11. Learning from Incidents" data-type="chapter" epub:type="chapter"><div class="chapter" id="ch11">
+<h1><span class="label">第11章 </span>インシデントから<span class="label">学ぶ </span></h1><div data-type="note"><p>この作品はAIを使って翻訳されている。ご意見、ご感想をお待ちしている：<a href="mailto:translation-feedback@oreilly.com">translation-feedback@oreilly.com</a></p></div>
+<p class="byline">ジェームズ・ブルックバンク、ミシェル・ブラッシュ、スー・ルーダー、ティム・ファルゾーン著<br/>
+<span class="keep-together">ガレット・ホルタウスとの</span>共著</p>
+<p>大規模で稼働する信頼性の高いシステムを構築するという目標において、システム停止は
+単に効果的に解決すべき障害にとどまらず、かけがえのない
+学びの機会となる。 10年以上にわたり、Googleにおける
+サイト・リライアビリティ・エンジニアリング（SRE）の実践と文化は、
+実際に発生した、あるいは間一髪で回避されたシステム失敗から、
+継続的かつ反復的な学びを支えてきた。SREのこの根本的な側面は、
+何が起きたかを理解し、システム全体を改善して、
+各失敗から最大限の利点を得るために、責任追及を伴わない
+事後検証、心理的安全性、コラボレーション、そして経営陣の支援を
+重視している。</p>
+<p>この章では、インシデント分析におけるこうした不変の核心的な原則を取り上げ、
+過去10年間にわたって、それらの理解と適用がどのように進化してきたかを
+掘り下げる。我々がどのように実践を洗練させ、
+高度なツールを活用し、人的要素への理解を深めてきたかを知ることで、
+インシデントから学び、より
+レジリエンスがあり堅牢なサービスを構築できるようになったことがわかるだろう。</p>
+<section data-pdf-bookmark="Principles and Practices" data-type="sect1"><div class="sect1" id="ch11_principles_and_practices">
+<h1>原則、プラクティス</h1>
+<p>初代『<a href="https://sre.google/sre-book">SRE Book</a>』および
+<a href="https://sre.google/workbook/postmortem-culture"> <em>『The Site Reliability Workbook』</em>の第10章では、</a>
+Googleに深く根付いた「責任追及をしない」事後検証文化を通じて、<a data-primary="incidents" data-secondary="blameless postmortems" data-type="indexterm" id="id1867"></a><a data-primary="blameless postmortems" data-type="indexterm" id="id1868"></a><a data-primary="learning" data-secondary="incident postmortems" data-type="indexterm" id="id1869"></a>がインシデントから学ぶための
+重要な原則、プラクティスについて解説した。それから10年が経った今も、
+失敗から学ぶ必要性は、レジリエンスの高いシステムを構築・運用する上で
+依然として中心的な位置を占めている。このセクションでは、インシデント分析と事後検証に関する
+そうした基礎的な教訓を、それらを実運用に活かすための実践方法も含めて解説する。 その
+基盤を踏まえ、過去10年間にわたる実践、
+ツール、および理解の進化と進歩を探求し、
+インシデントを貴重な教訓に変えるための我々のアプローチがどのように成熟してきたかを共有する。</p>
+<section data-pdf-bookmark="Foundations" data-type="sect2"><div class="sect2" id="ch11_foundations">
+<h2>基礎</h2>
+<p>本書第1版の<a href="https://sre.google/sre-book/postmortem-culture">第15章</a>では、
+非難しない事後検証文化の
+原理に基づく基礎について解説した。以下の基礎的な概念は、
+現在もなお関連がある：</p>
+<dl>
+<dt>失敗からの学びを優先する</dt>
+<dd>
+<p><a data-primary="incidents" data-secondary="postmortems" data-tertiary="principles" data-type="indexterm" id="id1870"></a><a data-primary="postmortems" data-secondary="incidents" data-tertiary="principles" data-type="indexterm" id="id1871"></a><a data-primary="learning" data-secondary="incident postmortems" data-tertiary="principles" data-type="indexterm" id="id1872"></a> の事後分析の主な目的は、
+組織にフィードフォワードされる重要な教訓を抽出することで、インシデントの価値を最大化することだ。
+影響の大きさ、継続時間、監視の失敗、あるいは連鎖的な
+副作用のいずれに起因するものであれ、是正措置を要するインシデントはすべて、
+学ぶ機会を提供する。この目的のため、事後分析において最も重要な構成要素は
+以下の通りだ：</p>
+<ul>
+<li>
+<p>タイムライン、実施された活動、
+関与した担当者など、インシデントに関する<em>重要な事実</em></p>
+</li>
+<li>
+<p>本インシデントにより、どの顧客、ユーザ、またはシステムが
+パフォーマンスの低下を被ったかを網羅した<em>影響分析</em></p>
+</li>
+<li>
+<p>インシデントを引き起こした
+<em>要因</em>（偏差、活動、またはデータ）</p>
+</li>
+<li>
+<p>事象を、当該分野の専門家による
+<span class="keep-together">分析</span>と統合して<em>導き出された教訓</em></p>
+</li>
+</ul>
+<p>これらを総合することで、インシデントへの予期せぬ投資から得られる
+リターンを最大化し、レジリエンスを向上させるための行動計画の指針となる。</p>
+</dd>
+<dt>非難しない姿勢を重視する</dt>
+<dd>
+<p>Googleの事後分析文化の中核をなす原則は、「非難しない文化」である。
+インシデントの検証では、個人に責任を問うのではなく、
+体系的な原因の理解に焦点を当てることが不可欠だ。このアプローチは、
+心理的安全性と効果的な学習の基盤となる。
+「非難しない文化」に関する詳細な考察については、<a data-type="xref" href="ch04.html#ch04">第4章を</a>参照のこと。</p>
+</dd>
+<dt>コラボレーションとチームワーク</dt>
+<dd>
+<p>複雑なシステムは、大規模で相互依存関係にあるチームによって生み出される。それらが
+予期せぬ形で失敗した際、チームは協力して
+多くの要因を特定し、共同で是正措置を策定しなければならない。事後検証プロセス全体にわたるこのコラボレーションは、将来のレジリエンスを高める原動力となる。
+なぜなら、チームワークそのものが、将来のインシデントにおいてチームのレジリエンスを高めるからである。</p>
+</dd>
+<dt>経営陣の支援、可視化、インセンティブ</dt>
+<dd>
+<p>リーダーは組織の雰囲気と優先順位を決定する。リーダーが
+非難を避け、支援する姿勢を模範として示し、事後検証やインシデントからの学びに関するプログラムの認知度を高めることで、個人やチームは
+日常業務よりもこれらの活動を優先するようになり、その結果、システムの
+レジリエンスが向上する。事後検証の作成や
+優先順位付けされたアクション項目の完了に対して構造的なインセンティブを設けることで、
+この取り組みの影響力と重要性がさらに際立つ。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Operationalizing the Principles" data-type="sect2"><div class="sect2" id="ch11_operationalizing_the_principles">
+<h2>原則の実践</h2>
+<p><em>『Site Reliability Workbook』では</em>、
+非難しない事後分析<a data-primary="incidents" data-secondary="postmortems" data-tertiary="operationalizing the principles" data-type="indexterm" id="id1873"></a><a data-primary="postmortems" data-secondary="incidents" data-tertiary="operationalizing the principles" data-type="indexterm" id="id1874"></a><a data-primary="learning" data-secondary="incident postmortems" data-tertiary="operationalizing the principles" data-type="indexterm" id="id1875"></a>および学習文化を
+実践に移すための具体的な活動や振る舞いを強調している。これには以下が含まれる：</p>
+<dl>
+<dt>徹底したインシデント分析</dt>
+<dd>
+<p>対象となるシステムの複雑さゆえに、
+インシデントに関連するログ、イベント、および活動を
+確実に記録することが極めて重要だ。詳細なタイムラインがあれば、将来のインシデントを
+検知・防止するための、可能な限り早い段階の機会を特定できる。さらに、
+インシデントには多くの場合、複数の要因が絡んでいる。これらを特定すること――
+インシデントに至るまでの経緯とインシデントレスポンスそのものを形作った社会的構造や振る舞いを含めて――は、効果的な是正措置を開発するために不可欠だ。</p>
+</dd>
+<dt>判断を避けること</dt>
+<dd>
+<p>こうした事後検証の実践を最終的に推進しているのは人間であり、
+心理的安全性を損なうような振る舞いや通信スタイルに対処することが極めて重要だ。 質問をオープンエンドにし、判断を含まないようにすることで、
+より良い分析につながる。例えば、「なぜこのコードをデプロイしても
+大丈夫だと思ったのか？」といった、相手が防御的になる恐れのある質問は避けるべきだ。代わりに、「その
+状況において、コードのデプロイが最善の策のように思えたのはなぜなのか？」と尋ねる。
+これにより、その人は自分の決定に影響を与えた
+システムや組織の特徴について話す機会を得られる。</p>
+</dd>
+<dt>インシデントの緩和と予防</dt>
+<dd>
+<p>不安定なシステムに対して、適切な修正策やツールを構築するための時間を稼ぐために、
+迅速な、あるいは一時的な修正が必要になることもある。
+しかし、それらを長期間放置すると、さらに深刻な脆弱性、
+欠陥、インシデントを招く恐れがある。インシデント後の堅牢な行動計画は、
+同種の将来のインシデントを防止、検出、または緩和する方法を
+検討するだけでなく、影響の軽減や、システムにより高いレジリエンスを
+構築し得るより根本的な対策についても検討するものである。</p>
+</dd>
+<dt>アクション項目の完了</dt>
+<dd>
+<p>緩和策や予防策を確実に実行することは、
+システムをより安定させ、レジリエンスを高めるだけでなく、
+事後分析プロセス全体に対する信頼性も醸成する。
+責任者を明確に特定し、アクション項目の完了を優先するよう
+インセンティブを与えるべきだ。また、チームがこれらの変更を
+実装するための十分なリソースを確保することも極めて重要である。これにより、修正が
+堅牢なものとなり、急いで適用されたパッチによって
+さらなる脆弱性が生じることを防げる。</p>
+</dd>
+</dl>
+<dl class="pagebreak-before less_space">
+<dt>周知徹底</dt>
+<dd>
+<p>事後分析とその後のアクションプランを可視化し、
+容易にアクセスできるようにすることで、直接関与したチーム
+を超えてその影響を高めることができる。Googleでは、厳選された週次障害レポートと、半年に一度発行される
+全社向けニュースレター「<em>Google’s Greatest Hits</em>」を配信している。これらのレポートには事後分析へのリンクが含まれており、
+この取り組みを通じてGoogleが得た知見が、
+SREチームをはるかに超えて広まることを保証している。</p>
+</dd>
+</dl>
+<p>こうした測定可能かつ可観測性を持つ活動こそが、
+基礎となる原則を明確にし、エンジニアリングチームが
+進化・成長する中で、それらの原則が持続することを保証するものである。</p>
+</div></section>
+<section data-pdf-bookmark="Evolving the Learning from Incident Practices" data-type="sect2"><div class="sect2" id="ch11_evolving_the_learning_from_incident_practices">
+<h2>インシデント対応の実践から学びを進化させる</h2>
+<p class="fix_tracking"><a data-primary="incidents" data-secondary="postmortems" data-tertiary="sociotechnical system applied to learning" data-type="indexterm" id="incid_pstmrt_sts"></a><a data-primary="postmortems" data-secondary="incidents" data-tertiary="sociotechnical system applied to learning" data-type="indexterm" id="pstmrt_inc_sts"></a><a data-primary="learning" data-secondary="incident postmortems" data-tertiary="sociotechnical system" data-type="indexterm" id="lrn_incpst_sts"></a><a data-primary="sociotechnical systems" data-secondary="incidents" data-type="indexterm" id="sts_inc"></a>非難しない事後分析文化の原則、プラクティス、そしてインシデントからの学びは、今日のGoogle SRE全体で
+行われている継続的学習の基盤を築いた。 この安定した
+基盤のおかげで、各チームはカバレッジと効率性を向上させるために
+絶えず適応し、進化し続けている。このセクションでは、そうした
+進歩のいくつかについて詳しく説明する。その多くは、信頼性の向上には
+ソフトウェアや
+ハードウェアだけでなく、システムを構成する人間も関与しているという
+認識の高まりに由来している。我々は、インシデントを調査する際、
+人間という構成要素を含めるために<em>「社会技術システム」</em>という用語を用いる。実際には、これは以下の点に重点を置くことを意味する：</p>
+<dl>
+<dt>社会技術システムのより深い分析と学習</dt>
+<dd>
+<p>GoogleのSREは、安全科学や
+システム・制御理論の実践的なアプリケーションを取り入れるように進化してきた。<sup><a data-type="noteref" href="ch11.html#id1876" id="id1876-marker" translate="no">1</a></sup> このシステム思考により、ソフトウェアサーバや
+クライアントアプリケーションから、データセンター、ネットワーク、
+キャパシティシステムに至るまで、システムの固有の複雑さを受け入れることができる。これは、以下のような相互に補完し合うさまざまなメソッドや実践によって支えられている：</p>
+<ul>
+<li>
+<p>システム理論的プロセス分析（STPA）<sup><a data-type="noteref" href="ch11.html#id1877" id="id1877-marker" translate="no">2</a></sup></p>
+</li>
+<li>
+<p>システム理論に基づく因果分析（CAST）<sup><a data-type="noteref" href="ch11.html#id1878" id="id1878-marker" translate="no">3</a></sup></p>
+</li>
+<li>
+<p>インシデントの「ストーリー」を捉え、学習の手段としての
+ストーリーテリングの力を引き出す</p>
+</li>
+<li>
+<p>詳細なコミュニケーションログの収集と分析</p>
+</li>
+<li>
+<p>インシデント対応担当者とのオープンな議論を促進し、
+彼らのメンタルモデルや意思決定プロセスを理解する</p>
+</li>
+</ul>
+</dd>
+<dt>独立的かつ包括的な評価</dt>
+<dd>
+<p>多くのチーム<a data-primary="incident analysis" data-type="indexterm" id="id1879"></a>では、
+（インシデントに関与しなかった）独立した事後分析リーダーを任命し、
+公平な分析を実施している。この担当者は、情報の収集、
+分析の促進、およびインシデントが
+包括的に検討されるよう確保する責任を負う。これには、
+障害発生に至るまでの意思決定や
+障害発生中に意思決定に関与した人々への聞き取り調査を行うことが
+しばしば含まれる。 この包括的な分析の目的は、
+ハードウェアやソフトウェアの開発、
+システム運用、インシデントの検知および
+レスポンスの過程で下された決定を含め、
+インシデントのあらゆる側面における要因を特定することにある。
+リーダーは、特定の決定を単なる「間違い」として指摘するのではなく、
+当時なぜそれが正しい判断に見えたのかを把握するという、
+責任追及を避けるアプローチをとる。 成功させるためには、
+結果バイアス（その決定に至った推論の妥当性ではなく、
+結果に基づいて判断してしまう傾向）と、
+後知恵バイアス（後から振り返って初めて明らかになったことを、
+もっと早い段階で知ることができたはずだと
+思い込んでしまう傾向）の両方を避けるよう、
+細心の注意を払わなければならない。 事後検証のリーダーは、何がうまくいったかにも目を向け、
+将来にわたって正しいことが一貫して行われるよう
+確実にする方法を特定する。</p>
+</dd>
+<dt>非難を避ける姿勢と説明責任のバランス</dt>
+<dd>
+<p><a data-primary="blamelessness" data-secondary="balancing with accountability" data-type="indexterm" id="id1880"></a>の事後検証プロセスにおいて、
+Googleは、インシデントに至る決定や状況に最も近い立場にある人々が、
+分析と是正措置に確実に参加できるよう努めている。さらに重要なのは、
+インシデントの一因となった決定に関与した人々を<em>巻き込み</em>、
+改善の機会を特定し、解決策の実行を自ら主導できるよう<em>
+権限を与えることだ</em>。
+これにより、学びの議論から非難や責め合いが除去され、
+システムのレジリエンスを向上させる上で、
+人間という参加者が果たす役割の重要性が強調される。
+このアプローチは、人々が
+過ちとみなされた行為に対して罰せられるのではなく、
+システムを改善するための取り組みに参加するよう求められるものであり、
+時には
+<a href="https://oreil.ly/89N63"><em>修復的
+説明責任</em></a>と呼ばれることがある。これは真の
+学びと改善に不可欠であり、心理的安全性を損なうことなく
+説明責任の文化を築くのに役立つ。<sup><a data-type="noteref" href="ch11.html#id1881" id="id1881-marker" translate="no">4</a></sup></p>
+</dd>
+<dt>顧客中心主義</dt>
+<dd>
+<p>過去10年間で、Google CloudはGoogleの主要事業として台頭し、インシデントからの学びにおいて顧客の成功が中心的な考慮事項となっている。事後検証では、徹底した
+顧客への影響分析を行い、インシデント発生中の
+顧客とのコミュニケーションを文書化し、顧客が何らかの回避策を講じていたかどうかを分析し、
+顧客体験全体を改善する機会を特定する。 は正措置<a data-primary="postmortems" data-secondary="remediation plans" data-type="indexterm" id="id1882"></a><a data-primary="remediation plans, postmortems" data-type="indexterm" id="id1883"></a>計画では、
+顧客への影響をより適切に測定・防止・軽減する方法や、
+顧客とのコミュニケーションおよび信頼感を向上させる方法について取り上げている。これにより、Google Cloudの信頼性に対する
+信頼が高まり、顧客にとってより良いビジネス成果が
+もたらされた。このアプローチは<a data-type="xref" href="#ch11_case_studies">「ケーススタディ：パリデータセンターのサービス停止」</a>で解説されている<a data-type="xref" href="#ch11_case_studies">。</a></p>
+</dd>
+<dt>多層的なレビュー</dt>
+<dd>
+<p>組織的な<a data-primary="organizational learning, layered postmortem reviews" data-type="indexterm" id="id1884"></a>の学びは、インシデントの
+事後検証が組織の複数のレベルで行われることで、より深まる。Googleの
+各チームは、以下のベストプラクティスを優先している：</p>
+<ul>
+<li>
+<p><em>ピアレビュー</em>：独立したレビュー担当者が事後検証を評価し、
+得られた教訓や行動計画が、問題をより早期に検出する方法、
+影響を緩和する方法、あるいはより円滑にコミュニケーションを図る方法など、
+将来的な影響を確実に軽減することを確認する。</p>
+</li>
+<li>
+<p><em>チームレビュー</em>：チームが事後分析をレビューし、
+広範なリファクタリングやより良い設計手法によって
+軽減できる複雑さに対処する。</p>
+</li>
+<li>
+<p><em>組織全体での共有</em>：事後分析とベストプラクティスを
+組織全体で共有することで、隣接するシステムの
+振る舞いに関する知識が深まり、信頼性が向上する。</p>
+</li>
+<li>
+<p><em>経営陣によるレビュー</em>：上級リーダーは、非難を伴わない形で継続的に
+信頼性の傾向、注目度の高いインシデント、および成功した
+リリースを見直し、社会技術システムを監視するとともに、安全文化を
+強化する振る舞いをモデルとして示す。</p>
+</li>
+</ul>
+</dd>
+<dt>事後分析の自動化の向上</dt>
+<dd>
+<p>過去10年間の<a data-primary="automation" data-secondary="incident postmortems" data-type="indexterm" id="id1885"></a>において、SRE
+チームがインシデントの管理や分析に使用するシステムは、洗練度が上がり、
+連携が強化され、自動化が進んだ一方で、インシデント対応や緩和措置の過程で
+現れるパターンやアンチパターンについて、人間主導による
+より深い議論や分析を重視し続けている。こうした進歩により、SREは
+複雑なシステムの振る舞いに関する重要なデータを収集し、それを人間の行動に関する洞察と組み合わせることが可能になった。 その結果、より広範な社会技術的
+システム分析が可能となり、より深い洞察と、より持続可能な緩和
+計画につながっている。Gemini NotebookなどのGoogleのAIツールもまた、
+インシデントからの学習を強化する新たな
+機能と自動化を実現した。例えば、Gemini Notebookのインスタンスに大量の
+事後分析文書を投入し、提案された設計
+変更が<a data-primary="incidents" data-secondary="postmortems" data-startref="incid_pstmrt_sts" data-tertiary="sociotechnical system applied to learning" data-type="indexterm" id="id1886"></a><a data-primary="postmortems" data-secondary="incidents" data-startref="pstmrt_inc_sts" data-tertiary="sociotechnical system applied to learning" data-type="indexterm" id="id1887"></a><a data-primary="learning" data-secondary="incident postmortems" data-startref="lrn_incpst_sts" data-tertiary="sociotechnical system" data-type="indexterm" id="id1888"></a><a data-primary="sociotechnical systems" data-secondary="incidents" data-startref="sts_inc" data-type="indexterm" id="id1889"></a> のインシデントの一部を未然に防げたかどうかをAIに尋ねることができる。</p>
+</dd>
+</dl>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Theoretical Research in the Field of Safety Science" data-type="sect1"><div class="sect1" id="ch11_theoretical_research_in_the_field_of_safety_science">
+<h1>安全科学分野における理論的研究</h1>
+<p>Googleは、歴史的に<a data-primary="learning" data-secondary="approach to learning from incidents" data-type="indexterm" id="lrn_applrninc"></a><a data-primary="incidents" data-secondary="approach to learning from" data-type="indexterm" id="incid_applrn"></a>強固なレジリエンス・エンジニアリングのアプローチを採用してきた。<sup><a data-type="noteref" href="ch11.html#id1890" id="id1890-marker" translate="no">5</a></sup>
+しかし、これは主に経験的な学習と実践的な
+発見に基づいている。異なるアプローチが必要な状況が生じた際、私たちはしばしば外部の研究者に目を向け、なぜ特定のやり方が採用されているのか、また特定のチームやコンテキストにおいて
+どのような異なる対応が可能なのかという、その根底にある
+理論を明確化してもらう。 留意すべき点は、
+これらの考え方がGoogle SRE全体で一律に適用されているわけではないということだ。むしろ、
+各チームは、具体的な状況やニーズに基づき、
+その状況に最も適した理論を採用している。これは、「すべての
+モデルは間違っているが、中には有用なものもある」という考え方を反映している。<sup><a data-type="noteref" href="ch11.html#id1891" id="id1891-marker" translate="no">6</a></sup></p>
+<p>単純なシステムの場合、インシデントから学ぶには、個々の構成要素と
+その失敗状態を分割して理解する必要がある。しかし
+ある規模に達すると、システムはこうした単純な線形連鎖の
+枠を超え、より複雑な状態へと移行する。構成要素間のやり取りにより、
+新しく、突発的で、しばしば予測不可能な
+システム全体の振る舞いが生じ、たとえすべての
+構成要素が意図通りに動作していても、こうしたやり取りが
+サービス停止を引き起こす可能性がある。 「
+<em>複雑適応系</em>（CAS）」という概念は、<a data-primary="complex adaptive system" data-see="CAS" data-type="indexterm" id="id1892"></a><a data-primary="CAS (complex adaptive system)" data-type="indexterm" id="id1893"></a>こうしたやり取りについて推論する助けとなる。
+CASは、相互に接続され相互作用する多くの構成要素や
+エージェント（ソフトウェア、ハードウェア、人的要素を含む）で構成されており、
+互いや環境に応じてその振る舞いを適応させていく。複雑で創発的な振る舞いに対処するためには、<a data-primary="learning" data-secondary="approach to learning from incidents" data-startref="lrn_applrninc" data-type="indexterm" id="id1894"></a><a data-primary="sociotechnical systems" data-type="indexterm" id="id1895"></a><a data-primary="incidents" data-secondary="approach to learning from" data-startref="incid_applrn" data-type="indexterm" id="id1896"></a> システム思考の視点を採用する必要がある。<sup><a data-type="noteref" href="ch11.html#id1897" id="id1897-marker" translate="no">7</a></sup></p>
+<p>以下のセクションでは、GoogleのSREチームが活用している関連する科学的研究、
+モデル、フレームワークのサンプリングを紹介する。前述の通り、各チームは
+それぞれの具体的なコンテキストや
+ニーズに基づいて、どの概念を適用するかを決定する。</p>
+<section data-pdf-bookmark="The Swiss Cheese Model" data-type="sect2"><div class="sect2" id="ch11_swiss_cheese_model">
+<h2>スイスチーズモデル</h2>
+<p><a data-primary="CAS (complex adaptive system)" data-secondary="Swiss cheese model" data-type="indexterm" id="id1900"></a>のCASインシデント分析で用いられる最も古い概念の一つ<a data-primary="learning" data-secondary="approach to learning from incidents" data-tertiary="Swiss cheese model" data-type="indexterm" id="id1898"></a><a data-primary="incidents" data-secondary="approach to learning from" data-tertiary="Swiss cheese model" data-type="indexterm" id="id1899"></a> は、<a data-primary="Reason, James T." data-type="indexterm" id="id1901"></a> のジェームズ・T・リーズンが提唱したスイスチーズ
+モデルである。これは、顕在的故障と潜在的故障の組み合わせが
+どのように相互作用し、システム停止につながる突発的な状況を生み出すかを説明するものである。<sup><a data-type="noteref" href="ch11.html#id1902" id="id1902-marker" translate="no">8</a></sup><a data-primary="defense in depth" data-secondary="Swiss cheese model" data-type="indexterm" id="id1903"></a> 
+これは、Googleのセキュリティチームの一部でも、多層防御の概念として人気がある。重要なのは、個々の「チーズのスライス」が
+技術的構成要素と人的構成要素が混在している点だ。 このモデルをインシデント
+検知に活用することで、例えばスライスが1つしか
+残っていない場合や、無関係な理由で影響が軽微だった場合など、ニアミスもカバーできる。事後
+検証では、何がうまくいったか、何がうまくいかなかったかだけでなく、
+どこで運が味方したかも確認する。航空などの分野と同様に、ニアミス
+分析と先を見越した改善により、同様のインシデントが発生する前に取るべき措置の優先順位付けが可能になる。</p>
+</div></section>
+<section data-pdf-bookmark="Risk Management in a Dynamic Society" data-type="sect2"><div class="sect2" id="ch11_risk_management_in_a_dynamic_society">
+<h2>ダイナミックな社会における危険性管理</h2>
+<p>『<a data-primary="Rasmussen, Jens" data-type="indexterm" id="id1904"></a>』におけるイェンス・ラスムッセンの危険性管理モデルでは、経済的
+および信頼性に関する圧力が絶えず<a data-primary="learning" data-secondary="approach to learning from incidents" data-tertiary="risk management" data-type="indexterm" id="id1905"></a><a data-primary="incidents" data-secondary="approach to learning from" data-tertiary="risk management" data-type="indexterm" id="id1906"></a> 流れ込み、
+安定した状態ではなく、絶え間ない流動状態を形成している。<sup><a data-type="noteref" href="ch11.html#id1907" id="id1907-marker" translate="no">9</a></sup></p>
+<figure><div class="figure" id="ch11_fig01">
+<img alt="Diagram illustrating Jens Rasmussen's risk management model, showing how pressures toward efficiency and least effort push performance toward the boundary of acceptable performance, creating 'Brownian movements.'" src="assets/sre2_1101.png"/>
+<h6><span class="label">図11-1. </span>強い勾配が存在<span class="label">する場合 </span>、振る舞いは許容可能なパフォーマンスの境界に向かって移行する可能性が非常に高い</h6>
+</div></figure>
+<p>このモデルでは、インシデントは許容可能な
+パフォーマンスの境界（誤差範囲のプラスまたはマイナス）で発生する。インシデントが
+発生した時点で、我々はすでに「消火活動」の段階にある。「防火」は
+その境界を押し広げるために継続的に必要とされる。安全
+文化を向上させるため、SREでは事後分析に加え、
+STPA（<a data-type="xref" href="ch12.html#ch12">第12章で</a>解説）のような先制的なツールを併用しており、
+これによりシステム障害が発生する前に予測することができる。<sup><a data-type="noteref" href="ch11.html#id1908" id="id1908-marker" translate="no">10</a></sup></p>
+</div></section>
+<section data-pdf-bookmark="A Tale of Two Safeties" data-type="sect2"><div class="sect2" id="ch11_a_tale_of_two_safeties">
+<h2>二つの「安全性」の物語</h2>
+<p><a data-primary="learning" data-secondary="approach to learning from incidents" data-tertiary="Safety I and Safety II systems" data-type="indexterm" id="lrn_app_safiii"></a><a data-primary="incidents" data-secondary="approach to learning from" data-tertiary="Safety I and Safety II systems" data-type="indexterm" id="inc_app_safiii"></a><a data-primary="Safety I system" data-type="indexterm" id="sfti"></a><a data-primary="Safety II system" data-type="indexterm" id="safii"></a> の社会技術システムを捉えるもう一つの重要な方法は、
+理論上と実践上のシステムの動作を明確に区別することだ。<a data-primary="Hollnagel, Erik" data-type="indexterm" id="id1909"></a>エリック・
+ホルナゲルは、
+人々は物事がうまくいかなくなるのを防ぐための多くの理論的な方法を
+想像できる<a href="https://oreil.ly/vcENY">と提唱している</a>。しかし実際には、あらゆる
+計画的な防御策を講じても、物事はうまくいかなくなる。そのときこそ、個人が
+システムを稼働させ続けるための適応性と柔軟性を発揮しなければならないのだ。 この対比は、
+外部ではしばしば「<em>セーフティII</em>（セーフティI対比）」
+アプローチの一環として語られる。セーフティIは、悪いことが
+起きるのを防ぐことに焦点を当てる。セーフティIIは、システムの
+正常な機能を、技術的構成要素と絶えず変化する人間の
+介入の組み合わせとして捉えるものである。これは、物事がなぜ
+うまくいかなかったのかを検証する考え方から、正しいことが
+より起こりやすくなるよう確保する考え方へと、視点の転換をもたらす。<sup><a data-type="noteref" href="ch11.html#id1910" id="id1910-marker" translate="no">11</a></sup></p>
+<p>このプロセスにおいて、現場の人間の専門知識は不可欠だ。そのため、Googleで特筆すべき優れた
+デフォルトの慣行として、各チームが管理するサービスを自ら構築し、運用することで、
+システムに関する実践的な現場の専門知識を蓄積している点が挙げられる。当社のシステムが
+信頼性を確保しているのは、人々が柔軟であり、
+変化に継続的に適応しているからであり、失敗を防ぐために
+完璧に設計されているからではない。 STPAのような
+予防的なアプローチについてはすでに触れたが、災害
+復旧テスト（DiRT）のような他の明らかな取り組みも、Googleが
+インシデントに事後対応するのではなく、システムが効果的に
+機能することを確実にできるようになることに寄与している。この予防的アプローチのもう一つの例は、
+一般的な障害モードに対処する汎用的な緩和策の構築への投資であり、<a data-primary="learning" data-secondary="approach to learning from incidents" data-startref="lrn_app_safiii" data-tertiary="Safety I and Safety II systems" data-type="indexterm" id="id1911"></a><a data-primary="incidents" data-secondary="approach to learning from" data-startref="inc_app_safiii" data-tertiary="Safety I and Safety II systems" data-type="indexterm" id="id1912"></a><a data-primary="Safety I system" data-startref="sfti" data-type="indexterm" id="id1913"></a><a data-primary="Safety II system" data-startref="safii" data-type="indexterm" id="id1914"></a> がこれに取り組んでいる。</p>
+</div></section>
+<section data-pdf-bookmark="How Complex Systems Fail" data-type="sect2"><div class="sect2" id="ch11_how_complex_systems_fail">
+<h2>複雑なシステムの故障メカニズム</h2>
+<p>リチャード・クック<a data-primary="Cook, Richard" data-type="indexterm" id="id1915"></a><a data-primary="CAS (complex adaptive system)" data-secondary="failure considerations" data-type="indexterm" id="cas_fcons"></a><a data-primary="learning" data-secondary="approach to learning from incidents" data-tertiary="failure in complex systems" data-type="indexterm" id="lrn_app_fics"></a><a data-primary="incidents" data-secondary="approach to learning from" data-tertiary="failure in complex systems" data-type="indexterm" id="inc_app_fics"></a>は、複雑適応系（CAS）の故障は単純な
+システムとは異なる形で発生すると論じている。<sup><a data-type="noteref" href="ch11.html#id1916" id="id1916-marker" translate="no">12</a></sup> 彼の研究から、SREにとって特に関連性の高い重要な観察結果をいくつか取り上げる価値がある。特に以下の点が挙げられる。</p>
+<dl>
+<dt>複雑なシステムは性能低下モードで稼働し、複数のレジリエンスレイヤーを備えている。</dt>
+<dd>
+<p>Googleの規模とスケールを考慮すると、どの瞬間においても、システムの構成要素の一部が
+性能が低下した状態で稼働していると想定しても差し支えない。 例えば、
+<a href="https://oreil.ly/MRGB-">Colossus</a>
+はエクサバイト級のディスクをホストしている。どの瞬間にも、故障して
+交換待ちの状態にあるディスクもあれば、故障寸前のディスクもある。これが示すように、複雑なシステムの障害モードは二値的なものではなく、連続体として存在する。性能低下は常態であるため、
+レジリエンスメカニズムが連携して動作し、システム全体の失敗を防ぐのだ。</p>
+</dd>
+<dt>継続的な変更により、システムの複雑さが増す。</dt>
+<dd>
+<p>大規模システムは本質的に危険を伴う。なぜなら、個々の構成要素への変更が組み合わさることで、予期せぬ創発的
+特性が生じ得るからだ。<sup><a data-type="noteref" href="ch11.html#id1917" id="id1917-marker" translate="no">13</a></sup> これらのシステムは、継続的な利用の下で
+絶えず変化しているため、空間的にも時間的にも
+システム構成要素を隔離することは不可能だ。例えば、どの時点においても
+Googleのシステムは、本番環境と
+モノリポの現在の状態を
+継続的に整合させている。<sup><a data-type="noteref" href="ch11.html#id1918" id="id1918-marker" translate="no">14</a></sup></p>
+</dd>
+<dt>信頼性やその他の品質属性（パフォーマンス、セキュリティなど）は最優先事項である。</dt>
+<dd>
+<p>システム失敗の影響が甚大であり、システムの品質に対する期待も
+高いため、当社のシステムには失敗に対する複数の防御策と
+多くの自動化による介入機能が備わっている。 その結果、壊滅的な失敗を引き起こすには、
+複数のシステム構成要素の失敗が必要となる。しかし、
+安定したシステム状態が存在しないため、こうした失敗は常に
+起こり得る。このため、品質への投資は最優先事項となるが、
+その投資対効果を予測することは本質的に不可能だ。したがって、
+こうした取り組みへの投資は、<a data-primary="CAS (complex adaptive system)" data-secondary="failure considerations" data-startref="cas_fcons" data-type="indexterm" id="id1919"></a><a data-primary="learning" data-secondary="approach to learning from incidents" data-startref="lrn_app_fics" data-tertiary="failure in complex systems" data-type="indexterm" id="id1920"></a><a data-primary="incidents" data-secondary="approach to learning from" data-startref="inc_app_fics" data-tertiary="failure in complex systems" data-type="indexterm" id="id1921"></a>特定の成果を達成することよりも、
+危険性管理を主眼としている。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Four Concepts for Resilience" data-type="sect2"><div class="sect2" id="ch11_four_concepts_for_resilience">
+<h2>レジリエンスのための4つの概念</h2>
+<p>CASシステム管理に対する我々のアプローチの基盤の一つ<a data-primary="CAS (complex adaptive system)" data-secondary="resilience" data-type="indexterm" id="cas_resil"></a><a data-primary="learning" data-secondary="approach to learning from incidents" data-tertiary="resilience" data-type="indexterm" id="lrn_app_resil"></a><a data-primary="incidents" data-secondary="approach to learning from" data-tertiary="resilience" data-type="indexterm" id="inc_app_resil"></a>は、
+複雑なシステムについて異なる考え方をする「Safety II」の視点である。これを
+説明する方法の一つとして、デビッド・ウッズの「グレースフルな拡張性」あるいは
+「持続的な適応性」という概念が挙げられる。<sup><a data-type="noteref" href="ch11.html#id1922" id="id1922-marker" translate="no">15</a></sup> この視点は、単に
+システムの冗長性や堅牢性を高めることだけに注力すべきではないことを強調している。</p>
+<p>前述したように、我々のシステムの多くは常に性能が低下した状態にあるため、
+これらのシステムの「グレイスフル・ディグラデーション（段階的な性能低下）」を明示的に設計に組み込んでいる。これが
+うまく機能すれば、システムは予期せぬ障害モードにも対応できるよう拡張可能となり、これは「グレースフルな拡張性」の概念と合致する。しかし、
+これは急速な機能喪失や連鎖的なシステム
+障害を招く可能性もある。 個々の構成要素の失敗が複数発生しても、
+しばらくの間はサービス停止を招くことなく許容されるが、
+その後、突然システムが処理能力を超過してしまうことがある。ネットワークの障害はしばしばこの
+パターンに従う。個々のポイント・オブ・プレゼンス（PoP）がオフラインになっても、
+トラフィックは迂回されサービスが維持される。しかし、ある臨界点に達すると、たった1つの追加の失敗によって、グローバルネットワーク全体が突然オフラインになってしまうことがある。</p>
+<p>当社のプラットフォームの多くは、既知の
+既存のユースケースと未知の将来の使用の両方を数多く
+サポートする必要があるため、一定レベルの
+持続的な適応性を備えている必要がある。当社のコアコンピューティングプラットフォームであるBorgは、20年以上にわたり
+継続的に進化しており、その社会技術的構造は、当初の設計をはるかに超えた
+新たな課題にもうまく適応している。 当初はこの
+原則を念頭に置いていたわけではないが、私たちが採用したアプローチは、
+「持続的な適応性」という概念と密接に一致している。すなわち、前提条件やコンテキストは
+未知であり、また知ることのできないものであり、人々は問題が発生するたびにそれに適応し、
+システムはより幅広いシステム全体にわたる他の接続されたシステムに対して、
+絶えず調整を行っているのだ<a data-primary="CAS (complex adaptive system)" data-secondary="resilience" data-startref="cas_resil" data-type="indexterm" id="id1923"></a><a data-primary="learning" data-secondary="approach to learning from incidents" data-startref="lrn_app_resil" data-tertiary="resilience" data-type="indexterm" id="id1924"></a><a data-primary="incidents" data-secondary="approach to learning from" data-startref="inc_app_resil" data-tertiary="resilience" data-type="indexterm" id="id1925"></a> 。</p>
+</div></section>
+<section data-pdf-bookmark="Engineering a Safer World" data-type="sect2"><div class="sect2" id="ch11_engineering_a_safer_world">
+<h2>より安全な世界を築く</h2>
+<p>複雑な社会技術システムの場合、一連の事象の直線的な連鎖に基づく従来の事故因果関係
+モデルでは不十分である可能性がある。
+その代替アプローチとして、<a data-primary="Leveson, Nancy" data-type="indexterm" id="id1926"></a>に示されているような、ナンシー・レヴェソンの「<a data-primary="Systems-Theoretic Accident Model and Processes (STAMP) causality model" data-type="indexterm" id="id1927"></a><a data-primary="STAMP (Systems-Theoretic Accident Model and Processes) causality model" data-type="indexterm" id="id1928"></a>Systems-Theoretic Accident Model and Processes（STAMP）」因果関係モデルのように、システム理論を用いる方法がある。<sup><a data-type="noteref" href="ch11.html#id1929" id="id1929-marker" translate="no">16</a></sup> STAMPは、CASTなどの、より深いシステム分析を行うためのテクニックを提供している。<sup><a data-type="noteref" href="ch11.html#id1930" id="id1930-marker" translate="no">17</a></sup> といった、事後的な
+インシデント分析のための手法や、STPA<sup><a data-type="noteref" href="ch11.html#id1931" id="id1931-marker" translate="no">18</a></sup>
+といった、より深いシステム分析のための手法を提供している。<a data-type="xref" href="ch12.html#ch12">第12章</a>では、STAMP、STPA、およびCASTについて、
+実例を交えてさらに詳しく解説する。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Case Study: Paris Data Center Outage" data-type="sect1"><div class="sect1" id="ch11_case_studies">
+<h1>ケーススタディ：パリ・データセンターの障害</h1>
+<p>この章の前半では、<a data-primary="learning" data-secondary="approach to learning from incidents" data-tertiary="Paris Data Center outage" data-type="indexterm" id="lrn_app_pdco"></a><a data-primary="incidents" data-secondary="approach to learning from" data-tertiary="Paris Data Center outage" data-type="indexterm" id="inc_app_pdco"></a><a data-primary="Paris Data Center outage case study" data-type="indexterm" id="pdco"></a><a data-primary="outages" data-secondary="Paris Data Center case study" data-type="indexterm" id="out_pdco"></a>GoogleがSRE全体で推進しているベストプラクティスについて概説した。ここで紹介するケーススタディは、これらのプラクティスが実際に適用された実世界の実例であり、
+自社の社会技術システム全体に及ぼす影響を明らかにするものである。</p>
+<p>2023年4月、Googleはパリのデータセンターにおける冷却パイプの水漏れを原因として、
+Google Cloudの大部分に影響を及ぼす、1日間にわたる大規模なサービス停止を経験した。<sup><a data-type="noteref" href="ch11.html#id1932" id="id1932-marker" translate="no">19</a></sup> このデータセンターは、Google Cloudのリージョン「europe-west9」を支えている。この
+インシデントは、水漏れの対処や防止だけでなく、各Cloud
+製品がデータセンターの事象に対する全体的なレスポンスを
+いかに改善できるかという点についても、重要な学びの機会となった。本
+ケーススタディでは、Google
+Compute Engine製品への影響とレスポンスに焦点を当て、顧客への
+コミュニケーションおよびインシデント対応の観点から、この
+インシデントについてどのように学びを得たかを考察する。</p>
+<p>このインシデントの事後検証は、
+緩和措置の直後に開始された。インシデント分析が非難を伴わず、
+迅速かつ徹底したものとなるよう、事後検証の責任者役には、
+レスポンスには関与していなかったが、関連する組織やシステムを
+熟知している上級テックリードを任命した。この選択により、
+レスポンス担当者たちにも必要な休息を与えることができた。 責任者には、包括的な分析を行えるよう、
+すべてのチャットルーム、作業文書、監視ダッシュボード、およびインシデントメモへの
+アクセス権が与えられた。また、
+対応担当者、カスタマーサポートエンジニア、テックリードへの聞き取り調査も行った。</p>
+<p>顧客と対応担当者の体験をより深く理解するため、責任者は
+まず、出来事のタイムラインをまとめた。これには、水漏れを最初に検知した
+時期、様々な専門家を招き入れた時期、異なる
+緩和策が適用された時期、そして外部の
+顧客とのコミュニケーションを行った時期などが記録された。このタイムラインは、
+対応担当者やカスタマーサポートエンジニアとの議論を円滑に進めるために活用され、何がうまくいったか、何が
+うまくいかなかったか、そしてどこで運が味方したかについて話し合う材料となった。</p>
+<section data-pdf-bookmark="Timeline" data-type="sect2"><div class="sect2" id="ch11_timeline">
+<h2>タイムライン</h2>
+<p>時刻は米国太平洋標準時（PT）である。</p>
+<section data-pdf-bookmark="Tuesday, 25 April 2023" data-type="sect3"><div class="sect3" id="ch11_tuesday_25_april_2023">
+<h3>2023年4月25日（火）</h3>
+<p>16:46 — europe-west9-a ゾーンの上方で水漏れが発生した。</p>
+<p>17:25 — 最初の自動化アラートが発動し、
+影響を受けたエリアの一部のマシンがオフラインになりつつあることを知らせた。エンジニアは数分以内に
+このアラートを確認し、調査を開始した。</p>
+<p>17:31 — データセンター運用チームが、
+室内の水漏れを検知し、エンジニアにアラートを発した。この水漏れは、
+当社の europe-west9-a ゾーンを支える 1 つのクラスターに
+重大な影響を及ぼす恐れがあった。（「クラスター」とは、
+サーバ群と、ネットワーク、電源、
+冷却のための関連機器の集合体を指す。）</p>
+<p>18:30 — Googleは、水漏れによって顧客のワークロードが制御不能な形で
+中断されるのを防ぐため、このクラスター上のGoogle Compute Engine（GCE）
+仮想マシンインスタンスを段階的に停止させた。</p>
+<p>18:37 — 予防措置として、エンジニアはクラスターを支えるすべての
+ネットワーク機器、ストレージ、およびその他の機器を先制的に停止させた。</p>
+<p>19:00 — Googleは、Cloudステータスダッシュボードに、
+曖昧な外部向けインシデント概要を掲載した。「europe-west9-aゾーンの
+複数のCloudサービスに影響を及ぼしている問題を調査中だ。」</p>
+<p>19:14 — 水漏れが発生した建物内で煙が検知された。</p>
+<p>19:17 — Googleの対応チームは、Cloud製品のコミュニケーション責任者（サービス停止時の
+製品固有の顧客対応を担当する者）を呼び出し、今後の顧客への連絡がより
+詳細かつタイムリーに行われるよう手配した。</p>
+<p>19:42 — Googleの対応チームは、影響を受けた
+クラスターのリモート電源遮断を完了した。</p>
+<p>19:45 — 地元の消防署に通報した。</p>
+<p>20:00 — 消防隊が現場に到着し、建物火災の
+インシデント指揮を引き継いだ。</p>
+<p>20:08 — Googleの対応チームは、バッテリー室での火災について通報を受けた。
+対応チームは、消防隊が安全に消火を行うために、
+建物の電源（バックアップ電源を含む）を遮断する可能性が高いと
+判断した。</p>
+<p>20:16 — Googleの対応チームは、建物の電源が
+失われた場合、地域的な影響が生じる可能性が高いと判断した。インシデント
+指揮官は、一部の重要サービスを建物外に移すことを決定した。対応チームは
+必要な手順の準備と実行を開始した。</p>
+<p>22:45 — 建物の消火システムの給水が枯渇した。消防署は
+建物の電源遮断を命じた。この時点で、SREチームは
+すべての重要サービスを建物外に移す時間がなくなったことを知った。
+彼らは追加の専門家と代替の緩和策について協議した。</p>
+<p>23:04 — 消防署長の命令により、europe-west9にある3棟の建物のうち1棟で
+緊急シャットダウンが開始された。この時点で、当社の地域担当
+Spannerがクォーラムを失った。（Spanner<sup><a data-type="noteref" href="ch11.html#id1933" id="id1933-marker" translate="no">20</a></sup> はGoogleのグローバルに分散されたデータベースである。
+Compute Engineは、各クラウドリージョンのデータを保存するためにSpannerを使用している。）これにより、
+当該リージョンではサービスのデータの読み取りと書き出しができなくなった。</p>
+<p>ソフトウェア設計上の欠陥により、これが引き金となり、
+ファンアウトしてマルチリージョンクエリを実行する一部のAPIメソッドでグローバルなサービス停止が発生した。</p>
+<p>23:37 — 対応チームは、APIメソッドの問題に対処するため、既知の一般的な
+緩和策を試みた。しかし、この試みは成功しなかった。</p>
+<p>23:46 — 対応チームは、考えられる緩和策のリストについてブレインストーミングを行った。彼らは、
+数時間のうちに安全に実装・テストできるのは3つだけだと
+判断した。インシデント指揮官は、3人の対応担当者に分かれて、
+これらのアイデアをそれぞれ並列して実装するよう指示した。</p>
+</div></section>
+<section data-pdf-bookmark="Wednesday, 26 April 2023" data-type="sect3"><div class="sect3" id="ch11_wednesday_26_april_2023">
+<h3>2023年4月26日（水）</h3>
+<p>00:52 — バッテリー室の消火システムが復旧した。</p>
+<p>03:10 — 新たに実装された緩和策のうち、最初のものが準備できた。
+対応チームはそれをデプロイした。最初の対策が成功しなかった場合の
+バックアップ案として、残りの2つの案に関する作業も継続された。</p>
+<p>03:23 — 新たに実装された緩和策のうち2つ目が準備完了した。
+対応チームは、前の緩和策が
+機能しなかった場合に備えて、これをデプロイする準備を整えた。</p>
+<p>03:38 — デプロイされた対策は成功し、APIメソッドが利用できないという
+グローバルな問題が解決された。これにより、サービス停止の影響は単一のリージョンに限定された。</p>
+<p>03:46 — Googleは、このインシデントに関する詳細な説明を
+Cloudステータスダッシュボードに掲載した。</p>
+<p>04:11 — バッテリー室の火災は鎮火したと報告された。</p>
+<p>04:17 — データセンター運用チームは、火災や水漏れの影響を受けなかった
+建物内のクラスターに対し、段階的に電源を再投入し始めた。
+これにより、サービスチームはサービスの復旧作業を開始できた。
+04:40 — 最初のクラスターの電源が完全に投入された。</p>
+<p>04:40 — 最初のクラスターの電源が完全に投入された。</p>
+<p>07:24 — 2つ目のクラスターの電源が完全に投入された。</p>
+<p>この時点で、Compute Engineはすべての依存関係が
+オンラインになるのを待機した。</p>
+<p>12:47 — リージョナル・スパナーのクォーラムが復旧し、内部のスパナー
+運用が再開された。各サービスは、リージョナル
+データストアへの読み書きが可能となった。</p>
+<p>13:00 — 消防署がバッテリーの温度の安定性を確認し、消防隊員の大部分が現場を離れた。</p>
+<p>14:42 — 最後の Compute Engine の依存関係がオンラインに戻った。Compute
+Engine の対応チームは、すべてのサービスを起動するためのプレイブックを
+実行した。</p>
+<p>19:00 — Google Compute Engineのコントロールプレーンサービスが、
+当該リージョンの全ゾーンで復旧した。水漏れの影響を受けなかった
+europe-west9-aのクラスターについては、すべてが正常に稼働していた。
+漏水の影響を受けた europe-west9-a のクラスターは
+煙による損傷を受けていたため、電源を入れることができなかった。
+煙による損傷の深刻さから、クラスター全体が廃止された。
+クラスターを廃止する前に、クリーニングを行い、すべてのゾーンデータを
+完全に復旧させた。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Interviews" data-type="sect2"><div class="sect2" id="ch11_interviews">
+<h2>インタビュー</h2>
+<p>経験を完全に把握するため、事後分析の責任者は、
+インシデントに関与した様々な関係者に連絡を取り、
+それぞれの見解を聞いた。これには、
+顧客の担当者だけでなく、インシデント対応に
+参加したエンジニアも含まれていた。</p>
+<p>顧客の視点から見ると、この
+サービス停止において最も不満だった点は、電源復旧後の復旧時間が長かったこと（07:24 から 19:00 までの約 12
+時間）と、顧客へのコミュニケーションが遅く、役に立たなかったことだった。
+顧客は、Googleが状況について
+透明性を保ったことを評価していたものの、コミュニケーションはもっと迅速に、
+より主体的に、そしてより正確に行えたはずだと感じていた。製品コミュニケーション担当責任者もまた、
+正確性、精密性、スピードのバランスを取ることは
+課題だったと述べている。 障害発生のこの段階では、情報は限られており、
+対応担当者の理解も絶えず変化していた。何が確実な情報で、何が単なる仮説なのかを
+把握し続けるのは困難だった。一例として、
+障害発生中、製品コミュニケーション担当責任者は
+「水浸入」という表現を用いた。これは後に、様々な報道機関やソーシャルメディアユーザーにとって、
+話題の的となり、笑いものとなった。</p>
+<p>対応担当者は、緩和策の選択肢が限られており、
+利用可能な手段も効果が現れるまでに時間がかかりすぎると感じていた。このため、
+重大な事態の最中に解決策を考案せざるを得ず、ストレスが増大した。対応担当者は、
+対応の規模と複雑さが、現行の
+インシデント管理体制の限界を押し広げたと指摘した。 全体インシデント指揮官は、
+データセンターの運用から影響を受けた多数のGoogle Cloud製品に至るまで、
+停止事態全体に責任を負っていた。しかし、製品ごとの意思決定を行うための
+コンテキストが不足しており、多くの場合、各製品の適切な
+意思決定者が誰であるかも把握できていなかった。</p>
+</div></section>
+<section data-pdf-bookmark="Analysis" data-type="sect2"><div class="sect2" id="ch11_analysis">
+<h2>分析</h2>
+<p>事後検証の責任者は、Compute Engine に特有の
+改善すべき3つの主要な領域を特定した：<sup><a data-type="noteref" href="ch11.html#id1934" id="id1934-marker" translate="no">21</a></sup> レスポンス
+体制、顧客とのコミュニケーション、および汎用的な緩和策である。</p>
+<p>対応体制を構築する上で最大の課題は、Googleのシステムが
+極めて複雑さがあるため、単一の製品であっても複数の当直
+ローテーションが存在することだった。障害発生時には、必要に応じて多くのローテーションが
+順次呼び出され、対応にあたることになる。 例えば、Compute Engineには、
+コントロールプレーン、データプレーン、ハードウェアごとに
+オンコール体制が設けられている。それぞれ異なる専門知識が求められるためだ。今回の障害では、
+複雑さゆえに3つの担当チームすべてが必要となったが、製品全体として
+誰が意思決定を行うべきかが不明確だった。役割分担が欠けていたのだ。</p>
+<p>顧客とのコミュニケーションに関しては、詳細情報を収集し、
+事実確認を行い、文言を精査するのに時間がかかり、
+顧客への情報提供が遅れてしまった。さらに、レビューの段階で
+明らかなエラーが見逃されていた。 例えば、対外向けのステータスダッシュボードには、
+ある時点でus-east1が影響を受けていると表示されていたが、実際には影響を受けていなかった。さらに、
+顧客が回避策（別のリージョンへのフェイルオーバーや、
+新しいゾーンでのワークロードの復元など）を実行できるよう
+積極的に連絡を取ろうとした際、大規模な顧客への連絡に関する
+既存のプロセスが存在しないことに気づき、障害発生の最中に
+その場しのぎでプロセスを構築せざるを得なかった。</p>
+<p>最後に、一般的な緩和策に関して言えば、既存のいくつかの選択肢が
+この特定の障害には不適切であることが判明した。さらに、
+私たちが持っていた一般的な緩和策は、期待していたよりも
+遅く、数分で効果を発揮させる必要があったにもかかわらず、数時間を要してしまった。
+対応担当者は機転を利かせ、その場で多くのアイデアを思いついた。
+しかし、このような障害発生中に緩和策を開発・テストするのは時間がかかる。</p>
+<p>とはいえ、インシデントから学ぶということは、障害発生中に何がうまくいかなかったかを特定するだけにとどまらない。
+<em>何がうまくいったかを</em>特定することも極めて重要であり、
+そうすることで、そうした対応が今後も継続されるようにできるのだ。
+例えば、コミュニケーションを支援するために製品コミュニケーション担当者に
+ページングを送ったことは、顧客への連絡を
+曖昧で遅く、ほとんど役に立たないものから、具体的でよりタイムリーなものへと
+変える上で大いに役立った。
+さらに、サービス停止中のいくつかの点で、経験豊富なインシデント
+対応担当者が率先して行動し、必要な場面で難しい決断を下した。</p>
+</div></section>
+<section data-pdf-bookmark="Action Items" data-type="sect2"><div class="sect2" id="ch11_action_items">
+<h2>アクションアイテム</h2>
+<p>事後分析のリーダーは、各チームと協力して、
+課題に対処するためのアクションを策定した。 例えば、大規模な障害発生時には、
+インシデント全体を統括する中央のインシデント
+指揮官が存在する場合でも、各製品ごとの
+全体的なレスポンスを管理するために、製品レベルのインシデント指揮官を
+指定することが理にかなっている。障害発生直後、
+Compute Engineは、大規模な障害の管理にあたる
+最も経験豊富なSREたちによる、製品レベルのインシデントレスポンス
+呼び出しローテーションを指定した。</p>
+<p>さらに、汎用的な
+緩和策を改善するためにいくつかの措置が講じられた。大規模な停電発生時に、
+クラスタを停止させ、その後復旧させるまでの時間を短縮した。この障害発生中に
+実施された汎用的な緩和策の一つ（リージョンの非表示）は、
+安全で再現性のあるツールとして実装された。 最後に、各チームは
+効果がなかった汎用的な緩和策を分析し、パリでの事象のような状況や
+その他の状況でも機能するよう改善した。また、これらの緩和策を
+効果的に機能させるためには、必要となる可能性のあるシナリオを
+定期的にテストする必要があることも認識した。その結果、
+災害復旧演習の範囲を拡大し、これらの緩和策を
+必要とするシナリオをより多く盛り込むようにした。</p>
+<p>プロダクト・コミュニケーション担当者を招き入れたことは
+成功だったと判断したため、これを恒常的な取り組みとすることにした。
+すべての重大なサービス停止時に、プロダクト・コミュニケーション担当者に
+自動でページングを行う仕組みを導入し、対外的な
+コミュニケーションを可能な限り迅速に担当できる体制を整えた。 また、より迅速に対応し、
+曖昧さを減らすために、プレイブックと
+コミュニケーション用テンプレートを作成した。最後に、必要に応じて
+再度実行できるよう、顧客への連絡プロセスを正式に定めた。</p>
+</div></section>
+<section data-pdf-bookmark="Outcome" data-type="sect2"><div class="sect2" id="ch11_outcome">
+<h2>結果</h2>
+<p>Googleの規模では、クラスターレベルの失敗が
+望ましい頻度よりも頻繁に発生する。パリでの失敗から
+学んだことを活かして行ったすべての取り組みが実を結び、具体的には以下の通りだ：</p>
+<ul>
+<li>
+<p>この種の障害による影響範囲を縮小する</p>
+</li>
+<li>
+<p>クラスタの停止および復旧にかかる時間の短縮</p>
+</li>
+<li>
+<p>コミュニケーションのスピードと品質の向上</p>
+</li>
+</ul>
+<p>2025年3月、us-east5-cのクラスターで停電が発生した。今回は、
+グローバルな影響はおろか、地域的な影響さえも回避できた。 また、チームが障害への対応、優先順位付け、調査、解決を完了するまでにかかった時間は、合計で6時間10分だった。これは、11時間以上を要したパリの障害に比べ、大幅な改善である。対応担当者は、以前よりはるかにストレスが少なく、
+主体性を発揮できたと感じたと報告している。Googleには継続的な改善という文化があるため、
+さらに改善したいと認識しつつも、こうした
+段階的な成果を祝っている。</p>
+<p>最も重要なのは、パリでのサービス停止から得た教訓だ。
+つまり、適切なタイミングで適切な行動をとれるよう人々に権限を与え（そしてそれが
+機能すること）、それが信頼性の鍵となるということだ。単に失敗の
+予防に焦点を当てるのではなく、関係者に主体性を与えることで、影響を軽減し、
+レジリエンスを高める解決策を検討したのだ。<a data-primary="learning" data-secondary="approach to learning from incidents" data-startref="lrn_app_pdco" data-tertiary="Paris Data Center outage" data-type="indexterm" id="id1935"></a><a data-primary="incidents" data-secondary="approach to learning from" data-startref="inc_app_pdco" data-tertiary="Paris Data Center outage" data-type="indexterm" id="id1936"></a><a data-primary="Paris Data Center outage case study" data-startref="pdco" data-type="indexterm" id="id1937"></a><a data-primary="outages" data-secondary="Paris Data Center case study" data-startref="out_pdco" data-type="indexterm" id="id1938"></a></p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Conclusion" data-type="sect1"><div class="sect1" id="ch11_conclusion">
+<h1>結論</h1>
+<p>Googleは、社内の経験から得た知見を取り入れ、
+業界の発見を活用しながら、非難を伴わない事後検証の取り組みを
+継続的に進化させている。長年にわたり、我々はアプローチを拡大し、
+コミュニケーションやレスポンスに関する分析をより多く盛り込むようになった。 また、
+従業員に対し、より広範な社会技術システムを検証し、
+そのシステムの中でどのような要因が、当時の意思決定を
+正しいものに見せかけていたのかを理解するよう強く推奨している。この包括的なアプローチを通じて、
+ソフトウェア開発の実践、コミュニケーションのプロセス、
+およびレスポンス体制において、予想外の改善の機会を
+特定することができた。
+インシデントから学ぶ方法を継続的に改善するため、
+各チームに対し、安全科学、複雑系理論、レジリエンス工学といった分野で
+さまざまなアプローチを試すよう奨励している。
+リーダーシップチームがこの取り組みを支持し、積極的に関与しているため、各チームには
+分析を行い、提案された
+是正措置を実装するための時間が確保されている。</p>
+<p>チームが採用する具体的なアプローチにかかわらず、
+単に問題点を修正するのではなく、インシデントから
+実際に<em>学ぶことに</em>焦点を当てることこそが、健全なSRE
+文化を築く上で最も重要な要素である。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id1876"><sup><a href="ch11.html#id1876-marker">1</a></sup> Tim Falzone および Ben Treynor Sloss、<a href="https://oreil.ly/OLrkl">「GoogleにおけるSREの進化：STAMPを活用したGoogle本番システムのレジリエンス向上」</a>、『<em>;login:</em>』、2024年12月。</p><p data-type="footnote" id="id1877"><sup><a href="ch11.html#id1877-marker">2</a></sup> ナンシー・G・レベソン、ジョン・P・トーマス、 <a href="https://oreil.ly/AcM1f"><em>『STPAハンドブック』</em></a>、2018年。</p><p data-type="footnote" id="id1878"><sup><a href="ch11.html#id1878-marker">3</a></sup> ナンシー・G・レヴェソン、 <a href="https://oreil.ly/PSOfw"><em>『CASTハンドブック：インシデントや事故からより多くを学ぶ方法』</em></a>, 2019年。</p><p data-type="footnote" id="id1881"><sup><a href="ch11.html#id1881-marker">4</a></sup> この「修復的説明責任」という概念は、シドニー・デッカーが著書<em>『ジャスト・カルチャー：安全と説明責任のバランス</em>』（CRC Press、2007年）で論じた考え方に非常に類似性がある。</p><p data-type="footnote" id="id1890"><sup><a href="ch11.html#id1890-marker">5</a></sup> エリック・ホルナゲル、デビッド・D・ウッズ、ナンシー・レヴェソン（編）、『<em>レジリエンス・エンジニアリング：概念と原則</em>』（CRC Press、2007年）。</p><p data-type="footnote" id="id1891"><sup><a href="ch11.html#id1891-marker">6</a></sup> ジョージ・E・P・ボックス<a href="https://oreil.ly/4Om3h">「科学と統計学」</a>、<em>『アメリカ統計学会誌』</em>71巻、第356号（1976年）：791–99。</p><p data-type="footnote" id="id1897"><sup><a href="ch11.html#id1897-marker">7</a></sup> システム思考の詳細については、ドネラ・メドウズ著『<em>Thinking in Systems: A Primer</em>』（チェルシー・グリーン・パブリッシング、2008年）を参照のこと。</p><p data-type="footnote" id="id1902"><sup><a href="ch11.html#id1902-marker">8</a></sup> J. リーズン、<a href="https://oreil.ly/rAF01">「複雑なシステムの崩壊に対する潜在的な人的失敗の寄与」</a>、<em>『ロンドン王立協会哲学紀要』</em>シリーズB（生物科学）、第327巻、第1241号、「危険な状況における人的要因」（1990年4月12日）、475–484頁。</p><p data-type="footnote" id="id1907"><sup><a href="ch11.html#id1907-marker">9</a></sup> イェンス・ラスムッセン、<a href="https://oreil.ly/c7osQ">「動的な社会における危険性管理：モデルの問題」</a>、<em>『Safety Science』</em>、27巻、第2–3号（1997年）：183–213頁。</p><p data-type="footnote" id="id1908"><sup><a href="ch11.html#id1908-marker">10</a></sup> ナンシー・G・レベソンおよびジョン・P・トーマス、 <a href="https://oreil.ly/AcM1f"><em>『STPAハンドブック』</em></a>、2018年。</p><p data-type="footnote" id="id1910"><sup><a href="ch11.html#id1910-marker">11</a></sup> エリック・ホルナゲルほか、<a href="https://oreil.ly/HznNU">「Safety-IからSafety-IIへ：ホワイトペーパー」</a>、2015年。</p><p data-type="footnote" id="id1916"><sup><a href="ch11.html#id1916-marker">12</a></sup> リチャード・I・クック、<a href="https://oreil.ly/YPCOI">「複雑系はどのように故障するか」</a>、シカゴ大学、1998年。</p><p data-type="footnote" id="id1917"><sup><a href="ch11.html#id1917-marker">13</a></sup> 「<a href="https://oreil.ly/LcZnk">構成の誤謬」</a>も参照のこと。</p><p data-type="footnote" id="id1918"><sup><a href="ch11.html#id1918-marker">14</a></sup> レイチェル・ポトヴィンおよびジョシュ・レベンバーグ、<a href="https://oreil.ly/Zc5hQ">「なぜGoogleは数十億行ものコードを単一のリポジトリに保存するのか」</a>、<em>Communications of the ACM</em>59、第7号（2016年）：78–87。</p><p data-type="footnote" id="id1922"><sup><a href="ch11.html#id1922-marker">15</a></sup> David D. Woods、<a href="https://oreil.ly/n6ZHe">「レジリエンスに関する4つの概念とレジリエンス工学の将来への示唆」</a>、『<em>Reliability Engineering and System Safety</em>』、2015年。</p><p data-type="footnote" id="id1929"><sup><a href="ch11.html#id1929-marker">16</a></sup> ナンシー・レヴェソン、<em>『より安全な世界を築く：安全へのシステム思考の応用</em>』、MITプレス、2011年。</p><p data-type="footnote" id="id1930"><sup><a href="ch11.html#id1930-marker">17</a></sup> ナンシー・G・レベソン、 <a href="https://oreil.ly/PSOfw"><em>『CASTハンドブック：インシデントや事故からより多くを学ぶ方法』</em></a>、2019年。</p><p data-type="footnote" id="id1931"><sup><a href="ch11.html#id1931-marker">18</a></sup> ナンシー・G・レヴェソンおよびジョン・P・トーマス、 <a href="https://oreil.ly/AcM1f"><em>『STPAハンドブック』</em></a>, 2018年。</p><p data-type="footnote" id="id1932"><sup><a href="ch11.html#id1932-marker">19</a></sup> 詳細については、公式<a href="https://oreil.ly/HQmun">の外部インシデント報告書を</a>参照のこと。</p><p data-type="footnote" id="id1933"><sup><a href="ch11.html#id1933-marker">20</a></sup> James C. Corbett ほか、<a href="https://oreil.ly/V6Xb1">「Spanner: Googleのグローバル分散データベース」</a>、<em>ACM Transactions on Computer Systems (TOCS)</em> 所収、2013年。</p><p data-type="footnote" id="id1934"><sup><a href="ch11.html#id1934-marker">21</a></sup> 全体的なサービス停止には多くの要因があり、その中にはデータセンターの要因を具体的に扱ったものもあった。</p></div></div></section></body></html>

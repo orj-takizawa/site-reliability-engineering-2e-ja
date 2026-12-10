@@ -1,0 +1,91 @@
+[appendix]
+[[appf]]
+== The Mathematics of Latency Alerting
+
+Formally, assume that there ((("latency", "alerting, statistical techniques", id="lat-alrtstats")))((("alerts", "latency, statistical techniques", id="alrtstats_lat")))is a set of user-generated workloads
+latexmath:[w \in W] that are independently run on a service.
+Additionally, there is some metric latexmath:[m: W \to
+R] that measures the performance of the workload on the service, such
+as latency.
+
+You partition the workloads latexmath:[W] into latexmath:[N] distinct and disjoint cohorts latexmath:[C_i], where latexmath:[1 \le i \le N], such that latexmath:[\cup_{i \le N} C_i = W].
+
+Because each workload is (essentially) unique—they may write to
+different files, compute on different data, be executed on different
+clusters, etc.—you must cluster workloads in a fuzzy way that captures
+human expectations of equivalence. Cohorts need to be fine-grained
+enough to separate workloads with distinct behavior and coarse enough to maintain a reasonable signal-to-noise ratio. A
+cohort latexmath:[C_i]
+is considered "meaningful" if it meets a minimum cardinality threshold latexmath:[B] (e.g., latexmath:[B \ge 10,000]), and its variance is small relative to its mean:
+
+[latexmath]
+++++
+\begin{equation}
+CV(C_i) = \frac{ \sqrt{ Var(m(C_i)) } }{ \bar m(C_i) } \le K
+\end{equation}
+++++
+
+where:
+
+[latexmath]
+++++
+\begin{equation}
+K \le 0.5
+\end{equation}
+++++
+
+The goal is to maximize the number of workloads that fall into these
+meaningful cohorts; typically, we aim for the union of meaningful cohorts
+to cover at least 65% of the total workloads, latexmath:[W].
+
+
+Once cohorts have been defined, compute baseline performance
+expectations. For simplicity, you can assume that for a given cohort
+latexmath:[C_i], the performance of its [.keep-together]#workloads# is independent and
+identically distributed, following an underlying normal distribution:
+
+[latexmath]
+++++
+\begin{equation}
+ m(w) \sim N(\mu_i, \sigma_i^2) \text{ for } w \in C_i 
+\end{equation}
+++++
+
+In practice, we use a 30- to 60-day baseline dataset to estimate the
+mean latexmath:[\mu_i] and standard deviation latexmath:[\sigma_i] of the measure for each cohort.
+
+This statistical model enables you to compute the likelihood of any
+particular observation using the standard score, or _z_-score, which
+measures the number of standard deviations an observation is from the
+mean:
+
+[latexmath]
+++++
+\begin{equation}
+ z_w = \frac{m(w) \- \mu_i}{\sigma_i}, \text{ for } w \in C_i 
+\end{equation}
+++++
+
+For stationary, well-behaved measures, _z_-scores will follow a standard
+normal (latexmath:[N(0, 1)]) distribution. For a given _z_-score threshold, latexmath:[z_{thr}] (e.g., latexmath:[z_{thr} = 2]), we define our detection metric as the observed proportion of
+workloads in a test set, latexmath:[W_{test}], with _z_-scores greater than latexmath:[z_{thr}]:
+
+[latexmath]
+++++
+\begin{equation}
+ D(W_{test}, z_{thr}) = \frac{|{w \in W_{test} : z_w \> z_{thr}}|}{|W_{test}|}
+\end{equation}
+++++
+
+For a perfect normal distribution, you would expect 2.28% of _z_-scores to
+exceed a value of 2. Empirically, we often find this baseline to be
+slightly higher, around 4%, due to imperfections in the model and
+natural evolution of the system. A significant increase in this
+proportion is a strong indicator of a service-wide regression.
+
+This basic statistical technique can be extended. For metrics that are
+not normally distributed (e.g., latencies are often log-normally
+distributed), an empirical distribution can be used instead of a
+parametric one. Furthermore, a hierarchical Bayesian approach can be
+used to aggregate workloads from smaller, "unmeaningful" cohorts,
+allowing them to be included in((("latency", "alerting, statistical techniques", startref="lat-alrtstats")))((("alerts", "latency, statistical techniques", startref="alrtstats_lat"))) the regression detection model.

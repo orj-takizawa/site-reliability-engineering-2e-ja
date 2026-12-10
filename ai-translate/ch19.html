@@ -1,0 +1,359 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>転換点にあるSRE</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Chapter 19. SRE at the Tipping Point" data-type="chapter" epub:type="chapter"><div class="chapter" id="ch19">
+<h1><span class="label">第19章 </span>転換点にある<span class="label">SRE </span></h1><div data-type="note"><p>この作品はAIを使って翻訳されている。ご意見、ご感想をお待ちしている：<a href="mailto:translation-feedback@oreilly.com">translation-feedback@oreilly.com</a></p></div>
+<p>今では、日常的な英語を使って、
+任意のタスクを実行するコードをマシンに書かせることも可能になった。完璧とは言えないが、
+得られる出力は概ねユーザビリティが高く、今後さらに
+向上していくと期待される。<sup><a data-type="noteref" href="ch19.html#id2689" id="id2689-marker" translate="no">1</a></sup> これには多くの質問が浮かぶ。</p>
+<p>AIが
+ソフトウェア開発に対する私たちの理解やアプローチの多くを
+再定義しつつあることを踏まえると、その結果として、SREにおける現在の業務はどのように変化するだろうか。開発の根底にある力学が変化するにつれ、ソフトウェアの構築、保守、運用には
+どのような影響が及ぶだろうか。 信頼性やセキュリティといった非機能要件は
+どのように扱われることになるのか。特に、本番環境関連の業務には
+どのような影響が出るのだろうか。あるいは別の言い方をすれば、ある程度
+有用なコードを生成するコストがごくわずかになった場合、何が
+コストのかかるものになるのだろうか。</p>
+<div data-type="note" epub:type="note"><h6>注</h6>
+<p>この章の残りの部分では、「AI dev」という用語を、
+AI駆動型のソフトウェア開発（CLIツールやエディタプラグイン、
+インストリーム、その他を介して）を指すものとして使用する。これは「AI SRE」とは区別されるもので、
+後者はAIの支援を受けて、場合によっては完全にAIによって行われる本番環境エンジニアリング活動を指す。</p>
+</div>
+<section data-pdf-bookmark="The Software Development Lifecycle" data-type="sect1"><div class="sect1" id="ch19_the_software_development_lifecycle">
+<h1>ソフトウェア開発ライフサイクル</h1>
+<p class="fix_tracking">大規模なソフトウェアは、開発および
+デプロイの過程で、<a data-primary="SDLC (software development lifecycle)" data-type="indexterm" id="sdlc"></a><a data-primary="software development lifecycle" data-see="SDLC" data-type="indexterm" id="id2690"></a>というライフサイクルを経る。具体的な詳細は組織や
+プロジェクトによって異なるが、ほとんどのソフトウェアエンジニアは、ソフトウェア開発を
+明確なフェーズに分割する典型的なモデルに馴染みがある。
+その大まかな流れは以下の通りである（<a data-type="xref" href="#ch19_fig01">図19-1</a>参照）：
+<span class="keep-together"><em>計画</em>→<em>分析</em>→<em>設計</em>→</span>
+<em>構築</em>→<em>テスト</em>→<em>デプロイ</em>→<em>保守</em>。これは段階的、あるいはフェーズ別の
+ソフトウェア開発ライフサイクル（SDLC）モデルである。非線形のSDLC
+モデルも存在し、もちろん実際には、各フェーズが
+重複する傾向がある。</p>
+<figure><div class="figure" id="ch19_fig01">
+<img alt="Diagram illustrating a simple linear software development lifecycle with stages: Plan, Analyze, Design, Build, Test, Deploy, Maintain." src="assets/sre2_1901.png"/>
+<h6><span class="label">図19-1. </span>単純な線形ソフトウェア開発<span class="label">ライフサイクル </span></h6>
+</div></figure>
+<div data-type="note" epub:type="note"><h6>注</h6>
+<p>コンピューティングの誕生当初には
+存在しなかったものの、ソフトウェア構築におけるライフサイクルモデルの概念は約60年前にさかのぼる。その開発における定義的な瞬間は、1968年に開催された有名なNATOのソフトウェアエンジニアリング会議であり、そこで
+「ソフトウェア危機」という用語が初めて使われた。<sup><a data-type="noteref" href="ch19.html#id2691" id="id2691-marker" translate="no">2</a></sup>
+その後、単純だが合理的な初期のモデルが登場し始め、
+おそらく最もよく知られているのは<a href="https://oreil.ly/xA0Q5">ロイスによるウォーターフォールモデル</a>（1970年）だろう。<sup><a data-type="noteref" href="ch19.html#id2692" id="id2692-marker" translate="no">3</a></sup> その後数十年にわたり、<a href="https://oreil.ly/sqfSe">スパイラルモデル</a>、
+<a href="https://oreil.ly/I81Dl">リーンソフトウェア開発</a>、
+<a href="https://oreil.ly/xVogC">継続的デリバリ</a>など、
+他にも多くのモデルが次々と登場した。</p>
+</div>
+<p>モデルとは、複雑な事象を、
+推論しやすい単純な形で表現するために、現実世界の一部の側面を
+省略するものであり、それによって私たちは現実世界について
+予測を立て、テストすることができるようになる。結局のところ、SDLCモデルの役割は、
+ソフトウェアがどのように作られるかという詳細の一部を省略し、
+作業を体系化する方法を提供することにある。それは、極めて複雑なタスクの
+複雑さをパーティション分割し、管理するのに役立つ。</p>
+<p>SDLCから得られる、単純だが強力な2つの考え方は次の通りだ：</p>
+<ul>
+<li>
+<p>作業は概ね<em>シリアライゼーション</em>で行われる。特定の段階は
+他の段階よりも先に完了させる必要があり、関心事が分離されている――つまり、
+構築中にテストのことを気にする必要はなく、
+設計中にデプロイのことを気にする必要もない。</p>
+</li>
+<li>
+<p><em>ループ</em>が生じることもある。つまり、特定の以前の
+段階に戻り、それらを再度繰り返すことがある。これは特に
+メンテナンスフェーズにおいて関連する。</p>
+</li>
+</ul>
+<p>これら二つの考え方は――多少の矛盾はあるものの――私たちがソフトウェアエンジニアリングで行う活動の
+多くを説明している。すなわち、何を
+すべきかを考え、次にその実行方法を<a data-primary="SDLC (software development lifecycle)" data-startref="sdlc" data-type="indexterm" id="id2693"></a> 検討し、実行し、そして再び
+最初に戻ることだ。</p>
+<section data-pdf-bookmark="The SDLC and Non-Functional Requirements" data-type="sect2"><div class="sect2" id="ch19_the_sdlc_and_non_functional_attributes">
+<h2>SDLCと非機能要件</h2>
+<p>パフォーマンス、品質、信頼性、セキュリティ、テスト容易性などは、すべてソフトウェアにとって重要な<em>非機能要件</em>であり、<a data-primary="SDLC (software development lifecycle)" data-secondary="nonfunctional and functional requirements" data-type="indexterm" id="id2694"></a><a data-primary="nonfunctional requirements (NFRs)" data-secondary="software development" data-type="indexterm" id="id2695"></a><a data-primary="functional requirements (FRs)" data-secondary="software development" data-type="indexterm" id="id2696"></a>これらの一行のコードを変更するだけで、その特性が損なわれる可能性がある。その結果、これらの属性は単一のフェーズの範囲内だけで保証することはできず、作業は多くのフェーズにまたがって行われなければならない。</p>
+<p>どの程度の信頼性を確保すべきかを決定することは、要件
+収集とリソース最適化の問題である。機能要件と同様に、これらの決定は計画、分析、設計の各段階で下される。理想的には、SREは設計フェーズ（<a data-type="xref" href="ch07.html#ch07">第7章参照</a>）の段階、あるいはそれより
+早い段階で関与することになる。</p>
+<p>こうした信頼性目標を達成できるシステムを構築するには、設計、テスト、デプロイの各フェーズにわたる作業が必要となる。これらは、純粋な機能面ではそれほど中心的な位置づけではないフェーズだ。SREはテストに深く関与することが多く、デプロイや
+メンテナンスには本質的かつ深く関わっている。</p>
+</div></section>
+<section data-pdf-bookmark="The SDLC Under Tension and Transition" data-type="sect2"><div class="sect2" id="ch19_the_sdlc_under_tension_and_transition">
+<h2>緊張と変革の渦中にあるSDLC</h2>
+<p><a data-primary="SDLC (software development lifecycle)" data-secondary="cost and speed improvements, implications" data-type="indexterm" id="id2697"></a>仕様に適度に準拠した
+コード行を生成するコストは着実にゼロに近づきつつあり、
+それらのコード行を生成するスピードも急速に上昇しているようだ。これらの傾向はどのような意味を持つのだろうか？</p>
+<p>SDLCの各フェーズは、コード行がはるかに迅速かつ安価に生成される世界（現時点では品質への影響はまちまちだが）について考える上で参考になる。フェーズそのものは変わっていない。満たすべき要件は依然として同じだ。しかし、各フェーズに費やす時間は短縮されており、場合によっては劇的に短縮されている。その結果、プロセス全体で生成される成果物ははるかに多くなっている。</p>
+<p>ソフトウェア提供のスピードと量の増加は、大きな期待を集めている。しかし、逆説的な影響も明らかになっている。AI開発以前には、各フェーズで行われる作業により、段階的な調整を行うための時間がより多く確保されていたのだ。2週間続くビルドフェーズであれば、ビルド作業を行いながら微調整を加えることができたが、2時間のビルドフェーズではそれができない。</p>
+<p>ソフトウェアを顧客に提供することは、依然として「何が実際に機能するか」という多くの
+質問に答える助けとなり、今ではかつてないほど迅速に行えるようになった。しかし、これは
+主に<em>機能</em>要件に関しては役立つが、非機能要件に関してはそうではない。
+現在生成されているコードの信頼性は、
+これまでとほぼ変わらない――実際、執筆時点では、<a href="https://oreil.ly/uC2d-">
+AI生成コードの方が信頼性が低いという
+証拠も</a>いくつかある――ため、本番環境に
+欠陥が持ち込まれるという歴史的な傾向は変わっていない。つまり、働き方にさらなる変更を加えなければ、信頼性は向上しない。依然として不具合は発生し、それを修正する必要も残るだろう。</p>
+<p class="pagebreak-before less_space">この状況は永遠に続くのだろうか。AIが生成するソフトウェアは<a data-primary="AI (artificial intelligence)" data-secondary="software development" data-type="indexterm" id="ai_stwdev"></a>依然として不完全であると想定できる――コードは、考えられるすべての
+機能を網羅したり、あり得るすべての失敗シナリオをカバーしたり、あるいはすべてのセキュリティ
+要件をエラーなく実装したりすることはないだろう。 確かに、人間を超えるAIのコーディング
+性能が実現するかもしれない――しかし、正常に実行され、
+望ましい出力を生成するプログラムが、必ずしもセキュリティが高いとか
+信頼性が高いとは限らない。また、トレーニング用コーパスには、正しく機能するソフトウェアの例が、正しく機能し、かつ本番環境で高い信頼性を発揮するソフトウェアの例よりも、はるかに多く含まれているだろう。</p>
+</div></section>
+<section data-pdf-bookmark="The Social SDLC" data-type="sect2"><div class="sect2" id="ch19_the_social_sdlc">
+<h2>ソーシャルSDLC</h2>
+<p>SDLCは、効果的なソフトウェア提供と同様に、<a data-primary="SDLC (software development lifecycle)" data-secondary="social interaction during" data-type="indexterm" id="id2698"></a> 社会的相互作用や合意形成にも重点を置いており、チーム間のコミュニケーションパスを規定している。これは初期の段階から明確に表れている――例えば、計画および分析フェーズは主に、ビジネスプロセスや問題、あるいはユーザに代わって遂行すべき業務を理解することを目的としており、ほぼ常に誰かとの対話を伴う。 しかし、テストなど、
+機械的なサポートが多く関わるSDLCのフェーズでさえ、社会的構成要素を持っている。</p>
+<p><a href="https://oreil.ly/7SVgy">コンウェイの法則</a>（<a data-primary="Conway’s law" data-type="indexterm" id="id2699"></a>）によれば、
+人間同士のコミュニケーションはソフトウェアの構造に影響を与える。AI
+開発はこれを変える。ソフトウェアをライフサイクル全体を通じて進めるために、もはや
+チーム間や個人間でコミュニケーションが流れる<em>必要はない</em>。今では、たった一人の人間が、たった一つのエージェントの助けを借りて、仕様を本番環境まで一貫して進めることが可能になったのだ。</p>
+<p>セキュリティや信頼性といった概念の定義について客観的なフレームワークを確立しようと努めているものの、非機能的な作業にも強い社会的構成要素があり、人々がそれらをどのように認識し、どのようなトレードオフを受け入れるかによって左右される。 多くの
+経験豊富なSREは、インシデント後のレビュー会議で、
+有料トラフィックと無料トラフィックのどちらを優先すべきかについて議論した経験があるが、
+そのような質問に対して客観的に正しい唯一の答えは存在しない――多くの場合、
+その場にいる人々間で合意を形成する問題となるのだ。</p>
+<p>この状況にAIを導入すれば、状況は大きく変わる<em>可能性がある</em>。例えば、
+先ほど述べたシナリオにおいて、AIは人間による承認を条件とした優先順位付け戦略を提案したり、優先順位付けプロセス全体を
+AIに委譲したり（その仕組みが不透明な場合もあれば、そうでない場合もある）、あるいは
+優先順位付けを行う必要が
+一切なくなるようシステム全体を再設計したりすることも可能だ。 これまで社会的合意がSDLC全体で機能してきた慣習を形作ってきたが、AIを活用したソフトウェアエンジニアリングは、
+本番環境での作業を含め、この状況を変化させるだろう。私たちの仕事の多くは、
+自覚している以上に慣習や経験則に基づいている。したがって、AIを活用したソフトウェア開発によって、確立された作業方法が、
+かつてないほど厳格な検証にさらされることになることに備えておくべきだ。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Production Work in the Era of AI Dev" data-type="sect1"><div class="sect1" id="ch19_production_work_in_the_era_of_ai_dev">
+<h1>AI開発時代の本番運用業務</h1>
+<p><a data-primary="AI (artificial intelligence)" data-secondary="software development" data-startref="ai_stwdev" data-type="indexterm" id="id2700"></a><a data-primary="SDLC (software development lifecycle)" data-secondary="AI dev" data-tertiary="effect on production work" data-type="indexterm" id="id2701"></a>SREは特に、テストから
+デプロイへの移行に関心を持っている。AI開発によって、以前は別々だった活動を
+容易に統合できるようになるにつれ、デプロイ前のSDLCフェーズはますます圧縮されていくものと期待される。
+例えば、新しいコードを記述した直後に単体テストを実行することは
+かねてよりベストプラクティスとされてきたし、多くの実務家はテスト駆動
+開発（TDD）を絶対的な手法として重視してきた一方で、より包括的なテストは後回しにされていた。
+しかし、以前はコストがかかり、リソースを大量に消費していたシステム全体の
+テストを、実質的に継続的に実行することが、AI
+システムを管理するためのベストプラクティスに近づきつつある。人間にはもはやそれらを直接
+監督する能力がないため、このスピードで動作する多くのプロセスにおいて、自動評価は不可欠だ。このような状況下では、構築とテストは融合していく。</p>
+<p>他のSDLCフェーズも同様に融合していく可能性が高い。例えば、構築中に得られた
+知見は、<sup><a data-type="noteref" href="ch19.html#id2702" id="id2702-marker" translate="no">4</a></sup> 人間と
+エージェントの両方がソフトウェアを設計する方法に影響を与えるべきであり、設計が構築に一方的に影響を与えるのではなく。
+現在構築されているエージェント型ソフトウェアオブジェクトは、
+要素を厳格に分離する必要性に直面しているため、その方向性は
+それらを混在させる方向に向かっているようだ。しかし、デプロイによって課される厳格な境界や、
+それを誤った場合の帰結は、たとえコード行を加速したペースで
+生成できるようになったとしても、変わらない。 組織は依然として
+品質の高いユーザ体験を提供する必要があり、依然として様々な
+潜在的なリスクにさらされており、特定の法的または商業的義務を負っている可能性があり、
+ソフトウェアから収益を上げたいと考えているなど、状況は変わらない。デプロイ後の世界は
+、あなたがAIを活用しているかどうかなんて、実際には気にしていないのだ。</p>
+<p>では、本番環境へのアプローチが変わらないのであれば、何が
+変わるのだろうか。この
+不確定な未来において何が起こりそうか、我々の最善の推測を以下に示す。</p>
+<section data-pdf-bookmark="Rate of Change" data-type="sect2"><div class="sect2" id="ch19_the_rate_of_change">
+<h2>変化の速度</h2>
+<p>AI開発の下では、<a data-primary="SDLC (software development lifecycle)" data-secondary="AI dev" data-tertiary="effect on resolving production problems" data-type="indexterm" id="sdlc_ai_spdsd"></a><a data-primary="AI dev" data-secondary="rate of code change" data-tertiary="effect on resolving production problems" data-type="indexterm" id="aidev_cdchng_prodprbms"></a> 重要な節目に達することになる。<em>本番環境に
+反映されるコード変更の速度は</em>、<em>人間の
+対応可能な時間軸の限界を、ほぼ確実に超えるだろう。</em></p>
+<p>戦術的な観点から言えば、この加速により、本番環境の問題を解決する手段として、従来のチェリーピッキングが
+ますます困難になる。このテクニックは、
+開発トランクが十分に安定しており、そこから変更の
+サブセットを選択してカスタムバイナリをビルドできることを前提としている。しかし、トランクの
+変化が速すぎて安定しているとは見なせない場合があり、このテクニックは現実的ではなくなる。
+本番環境の変更においては、ローリングフォワードが主要なメソッドとなり、
+ロールバックは、人間によるものであれマシンによるものであれ、実行が難しくなるだろう。これは従来のSREの優先順位とは逆の現象だ。</p>
+<p>重要なのは、<em>他の条件が変わらないまま</em>デリバリーを10倍に高速化すれば、高い確率で、インシデントが10倍になり、サブシステム間の奇妙な
+やり取りが10倍になり、リソースの枯渇が10倍になる
+などということだ。<sup><a data-type="noteref" href="ch19.html#id2703" id="id2703-marker" translate="no">5</a></sup> より多くの
+問題がより急速に発生すると期待される。そして、簡単な
+ケースを処理するための自動化が開発されれば、SREは複雑で困難なケースを、
+かつて簡単なケースを扱っていたのとほぼ同じ頻度で目にするようになるだろう。（そもそも、簡単なケースで練習せずに、どうやって難しい問題の対処法を学べるというのか？）</p>
+<p>もちろん、AIは予防面でも役立つ。システムトポロジーやソースコード、インシデント後の
+報告書などから、全般的に適用できるアイデアや実践的なアプローチを
+積極的に抽出するプロジェクトは、今後さらに一般的になるだろう――おそらく、STPAなど、本書の他の箇所で論じられている
+アプローチと組み合わせて行われることになるだろう。 同様に、人間によるレビューを
+テストフレームワーク、評価フレームワーク、LLMによる相互評価、
+および<a data-primary="SDLC (software development lifecycle)" data-secondary="AI dev" data-startref="sdlc_ai_spdsd" data-tertiary="effect on resolving production problems" data-type="indexterm" id="id2704"></a><a data-primary="AI dev" data-secondary="rate of code change" data-startref="aidev_cdchng_prodprbms" data-tertiary="effect on resolving production problems" data-type="indexterm" id="id2705"></a> への直接的なユーザーフィードバックで補完することで、AIの安定性効果を活用し、危険性管理に役立てることができる。</p>
+</div></section>
+<section data-pdf-bookmark="Strategic Incoherence and Technical Debt" data-type="sect2"><div class="sect2" id="ch19_strategic_incoherence_and_technical_debt">
+<h2>戦略的な不整合と技術的負債</h2>
+<p>ソフトウェアの振る舞いは、
+サービスやシステム、それらが消費するデータ、そしてユーザの行動のやり取りから生じる。
+ソフトウェアが増えるにつれ、こうした創発的な影響もより多く見られるようになるだろうが、
+ほとんどのテスト手法はそれらを検出するのに不十分だ。 今日の
+AI開発<a data-primary="AI dev" data-secondary="strategic incoherence, technical debt" data-type="indexterm" id="id2706"></a><a data-primary="strategic incoherence" data-type="indexterm" id="id2707"></a><a data-primary="technical debt" data-secondary="strategic incoherence" data-type="indexterm" id="id2708"></a> の出力の重要な特徴の一つは、我々が
+「<em>戦略的矛盾</em>」と呼ぶ現象だ。システムは極めて
+洗練度の高い低コンテキストのタスクを実行できるが、機能セットが繰り返し拡張されるにつれて、全体としての整合性は低下する傾向にある。一般的な現れの一つとして、特定の実装が
+コードベース全体でわずかに異なる形で再現されてしまうことが挙げられる（
+「<a href="https://oreil.ly/KpRhf">Don’t Repeat
+Yourselfの原則に反する</a>）が、これはクラスレベルだけでなく
+サブシステムレベルでも発生し得る。ここには潜在的な負のフィードバックループも
+存在する。重複が増えるにつれ、システムの複雑さが増大して
+コンテキストウィンドウをオーバーロードさせ、こうした状況下ではAI開発は有意義な
+進展を遂げられなくなる。このようにして、AI開発システムは
+技術的負債を絶え間なく生み出すジェネレータとなり得る――そして
+技術的負債は、<a href="https://oreil.ly/JeWqE">本番環境において</a>しばしば<a href="https://oreil.ly/JeWqE">
+利息の支払いを
+</a>招くことになる。</p>
+<p>仕様主導開発のようなアプローチは、
+純粋な局所的最適化やインクリメンタル開発を克服する手段となる。これは
+人間主導のソフトウェアエンジニアリングと同様であり、一般的な設計
+原則やシステムアーキテクチャなどを文書化することで、人間とAIシステムの双方の足並みを揃えるのに役立つ。</p>
+</div></section>
+<section data-pdf-bookmark="Versioning" data-type="sect2"><div class="sect2" id="ch19_versioning">
+<h2>バージョン管理</h2>
+<p>同様に、<a data-primary="AI dev" data-secondary="rate of code change" data-tertiary="versioning issues" data-type="indexterm" id="id2709"></a><a data-primary="versioning, rapid code change issues" data-type="indexterm" id="id2710"></a>のアプリケーションが<em>極めて</em>急速に変化する状況では、リスクのパーティション分割手段としての
+バージョン管理は機能しなくなる。特定の
+バージョン（API、バイナリ、通信プロトコル）を選定した時点で、
+すでにリリースされているものが変更されている可能性がある。 リクエストごと、セッションごと、あるいはユーザごとの
+バージョン管理が必要になるかもしれない。「実際に何が実行されているのか」といった
+質問への回答は、容易ではなくなってくる。安定したバージョン管理に依存していた
+本番環境でのトラブルシューティングテクニックは、あまり
+関連性を失う。そのような環境下で運用することは可能だが、非常に
+困難を伴う。</p>
+<p>一つのアプローチは、過去に大規模な本番環境が
+どのように扱われていたかを再検討することだ。 私たちは、1台のマシンが稼働中か停止中かという
+一種のブールモデルから、数百台あるいは数千台のマシンで構成され、
+そのうちのいくつかはいつでも稼働中、いくつかは停止中という本番環境へと移行した。バージョン管理の概念も
+同様に扱うことができる。すべてを同一のバージョンにする必要はなく、実際、
+そのようなケースはめったにないが、移行が行われる
+状況を制御する必要はある。</p>
+</div></section>
+<section data-pdf-bookmark="Staging and Test Environments" data-type="sect2"><div class="sect2" id="ch19_staging_and_test_environments">
+<h2>ステージング環境とテスト環境</h2>
+<p>ステージング環境<a data-primary="staging environments, production scaling issues" data-type="indexterm" id="id2711"></a><a data-primary="test environments, production scaling issues" data-type="indexterm" id="id2712"></a>もまた、本番環境を
+有用に代表する振る舞いを再現するのに苦労する可能性がある。本番環境が
+規模だけでなく、変更の頻度や量においても大幅に拡大する場合（デプロイされるソフトウェアの
+総量が増加するにつれてよくあることだが）、これらの環境の構築や維持は
+現実的ではなくなる可能性がある。</p>
+</div></section>
+<section data-pdf-bookmark="Production Debugging" data-type="sect2"><div class="sect2" id="ch19_production_debugging">
+<h2>本番環境でのデバッグ</h2>
+<p>本番環境でのデバッグは<a data-primary="debugging" data-secondary="production scaling issues" data-type="indexterm" id="id2713"></a><a data-primary="production debugging, production scaling issues" data-type="indexterm" id="id2714"></a>、SREの領域であると広く認識されている。もし
+変化のペースがこれまで通り加速し続けるならば、インシデントの
+解決や情報収集には、広範なツールによるサポートが必要になるだろう。さらに、デプロイされたソフトウェアの量が指数関数的に増加するにつれ、
+本番環境でのデバッグに必要なコンテキストを構築するために、人間がコードベースを十分に読み込み、レビューしていることに頼ることはもはやできない。
+その代わりに、ツール
+（場合によっては不完全あるいは確率的なもの）を用いて何が起きたかを推論し、そのコンテキストをその場で構築する必要がある。また、期待される振る舞いも
+その場で推論し、システムが背後で変化し続けている間も、
+正しい振る舞いへとロールフォワードしていく必要があるだろう。</p>
+<p>もしデプロイのペースが
+際限なく拡大し続ければ、最終的にはこれを手動で行うこと自体が
+あまりにも困難になるだろう。しかし、現在のツールも
+その規模に対応するよう設計されていない。これは最終的に、多数の独立した
+本番環境を構築する動機となるかもしれない。これらの環境は、自動復旧の試みが尽きた際に障害が発生すると、自動的に削除され、置き換えられる。</p>
+<p class="pagebreak-before less_space">社会的・感情的な観点から見ると、高圧的な状況下で
+自ら問題を解決できることに職業的アイデンティティの一部を見出しているSREたちには、
+何らかの影響が及ぶ可能性が高い。とはいえ、
+ツールに支えられた調査でも、同様の感情が湧き上がることはあるだろう。</p>
+</div></section>
+<section data-pdf-bookmark="Incidents" data-type="sect2"><div class="sect2" id="ch19_incidents">
+<h2>インシデント</h2>
+<p>完全なAGI（<a data-primary="AI dev" data-secondary="incident response issues" data-type="indexterm" id="id2715"></a><a data-primary="incident response" data-secondary="increase in system complexity" data-type="indexterm" id="id2716"></a>）が実現するまでは、
+ソフトウェアの失敗を予防し、対応するためには、依然として人間が不可欠であると
+期待される。 その主な理由は、ソフトウェアの失敗が
+本質的に予測不可能であり、現在のトークン予測AIテクニックは
+サンプル外のケースではうまく機能しないからだ。<a href="https://oreil.ly/DcwDk">
+「未知の未知」に属する
+インシデントは</a>、ソフトウェアまたはその入力のいずれかが
+変化しているシステムでは今後も存在し続けるだろう。そして、その両方が
+変化している場合には、その傾向はさらに強まる。</p>
+<p>現行世代のLLMsには、特に複雑さのある状況において、
+ハルシネーションを起こす確率がゼロではない。また、一般向けサービスの障害対応においては、
+自動化システムの能力にかかわらず、
+一定程度の人間による説明責任と説明可能性が求められることが多い。</p>
+<p>インシデント自体の解決にも、より長い時間がかかるようになるだろう。システムの複雑さが増加すると、原因の連鎖がより長く、より複雑になる可能性があるからだ。<a href="https://oreil.ly/Efoki">
+本番環境の
+停止を
+殺人ミステリーに例える</a>古いジョークが示唆するように、我々は
+単独犯というより、複数の容疑者が関与する世界へと向かっている。したがって、
+本番環境の変更をトラッキングするシステムの重要性は、さらに高まるだろう。</p>
+<p>もう一つの可能性として、インシデント対応ツールが
+問題を迅速に解決するあまりに効果的になり、予防策へのリソースが不足する事態が考えられる。また、失敗へのレスポンスコストが十分に低くなれば、組織は比較的困難な体系的な予防策の重要性を軽視し始める可能性もある。</p>
+</div></section>
+<section data-pdf-bookmark="Skill Erosion" data-type="sect2"><div class="sect2" id="ch19_skill_erosion">
+<h2>スキルの衰退</h2>
+<p>使われないスキルは、時間の経過とともに自然に<a data-primary="AI dev" data-secondary="skill erosion issues" data-type="indexterm" id="id2717"></a><a data-primary="Wheel of Misfortune" data-secondary="skill erosion mitigation" data-type="indexterm" id="id2718"></a>流暢さや有用性を失っていく。私たちが
+「不運の輪」
+（<a data-type="xref" href="ch05.html#ch05">第5章</a>参照）を実践するのには理由がある。新しいデバッグツールやより複雑な
+シナリオがあっても、この事実は変わらない。</p>
+<p>同様に、提案が正しいのは一部のケースに限られるマシンに依存することに伴う固有の難しさに、我々は苦戦するかもしれない。
+単にそのボタンを押す方が確かに簡単だが、
+その結果、時には壊滅的な失敗を招くこともある。このリスクは、
+SREが確率分布の
+尾部にある稀で例外的な事象に対処する傾向にあるため、さらに増幅される。 一般的な、あるいは比較的珍しい事象に対してのみ有用な
+回答を提供するツールは、極めて異常な事象に日常的に対処しなければならない我々にとって、必ずしも
+有用とは限らない。</p>
+</div></section>
+<section data-pdf-bookmark="Observability and Monitoring" data-type="sect2"><div class="sect2" id="ch19_observability_and_monitoring">
+<h2>可観測性と監視</h2>
+<p>明るい材料として、<a data-primary="AI dev" data-secondary="observability issues" data-type="indexterm" id="id2719"></a><a data-primary="observability" data-secondary="AI dev issues" data-type="indexterm" id="id2720"></a> 、高品質な
+可観測性を導入するためのコストが大幅に低下する可能性が高い。コード内に新しいメトリックを導入し、
+その収集、集計、表示など一連のプロセスを追跡することは、すでにかつてないほど容易になっている。 しかし、これには
+2つの明らかな欠点が予想される。第一に、メトリック、
+メトリック集約、ダッシュボードの氾濫。第二に、それらのメトリックの重複だ。
+AI開発システムでは、ソース側でメトリックの生成に一貫性を持って重複排除することは
+まずないだろうからである。逆に、AI SREは
+絶えず変化し、場合によっては動的に生成されるテレメトリのセットの上に位置する、
+事実上の可観測性レイヤーとなる可能性が極めて高い。</p>
+<p>AIシステム自体の可観測性は、依然として極めて
+複雑な問題である。状況は改善される可能性はあるものの、エージェント型システムが何をしたか、どのように行ったか、そしてなぜそうしたのかを確実に理解できるようになるまでには、まだかなりの作業が残されている。「<em>なぜ」</em>という点は、残念ながら、本番環境での変更を行う上で
+確立することが極めて重要であり、そのコンテキストがなければ、デバッグのための探索空間は
+劇的に拡大してしまう。</p>
+</div></section>
+<section data-pdf-bookmark="Formal Methods" data-type="sect2"><div class="sect2" id="ch19_formal_methods">
+<h2>形式手法</h2>
+<p>もう一つの明るい材料は、形式手法<a data-primary="formal testing methods" data-secondary="reliability of" data-type="indexterm" id="id2721"></a> を用いてシステムの振る舞いを記述することが、ますます扱いやすく効率的になりつつあることだ。この方法で構築されたシステムは、その振る舞いの特定の側面について保証を提供できるため、そうでないシステムよりも信頼性が高くなる（ただし、形式手法には依然として包括的なテストによる補完が必要である）。我々はこれを非常に有望な分野と見なしており、
+<a data-type="xref" href="ch14.html#ch14">第14章で</a>さらに詳しく論じる。</p>
+</div></section>
+<section data-pdf-bookmark="Leadership and the Interpretation of Value" data-type="sect2"><div class="sect2" id="ch19_leadership_and_the_interpretation_of_value">
+<h2>リーダーシップと価値の解釈</h2>
+<p>これは、<a data-primary="production" data-secondary="future role of SRE" data-type="indexterm" id="id2722"></a><a data-primary="future of SRE" data-type="indexterm" id="id2723"></a>で論じられた「価値の社会的構成概念」という質問に立ち返るものだ。
+はっきり言っておくが、我々の見るところ、本番環境の運用という仕事が
+重要性を失ったり、難易度が下がったりする兆候は一切見当たらない。 しかし、SREが業務を遂行するために、
+はるかに多くのツールを手にするようになると予想している。それらのツールなしでは、
+その仕事をこなすことが不可能になる可能性さえある。さらに、イノベーションは
+必要だが、少なくとも短期的には、それらのツールすべてが
+主体的なSREとして成功するとは考えにくい。</p>
+<p>とはいえ、我々は実務家であり、自然にその活動を重視する
+強いバイアスを持っている。業務の構成が変化し、
+能動的なSREがデプロイ後の活動をより多く担うようになれば、
+我々の役割も変わる可能性がある。 例えば、我々は
+<a href="https://oreil.ly/mBz-j">以前</a>、GoogleのSREの役割を、外界で
+「スタッフエンジニア」と呼ばれる存在に<a href="https://oreil.ly/mBz-j">例えたことがある</a>。コードに長けつつも、ソフトウェア全体と、それを構築・運用するチームを包括的に把握している人物だ。おそらく、
+SREのデプロイ前の業務は、今後さらに重要性が増していくだろう。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Conclusion" data-type="sect1"><div class="sect1" id="ch19_conclusion">
+<h1>結論</h1>
+<p>ソフトウェアの作り方は今後も変化し続けるだろうし、その
+作り方を左右する制約はますます関連性を失いつつある。その結果、
+非機能要件全般、特にSREが最終的に
+従来の使命をどのように果たしていくかについても、変化する可能性が高い。</p>
+<p>AGIや完璧なプルリクエストが存在しない限り、
+本番環境の制約は今後も残るだろう。本番環境に何かをデプロイすることには
+意味がある。デプロイするたびに、その変更によって想定された
+世界モデルが破綻する可能性がある。そして本稿執筆時点では、
+AI開発者自身も優れた世界モデルを持っていない。AI SREツールは
+その一部を補う助けになるかもしれないが、コードベースの規模に比例して
+複雑性の空間が指数関数的に拡大するにつれ、さらに多くの （そしてより複雑な）
+未知の未知がさらに増えるだろう。コードベースの規模とともに複雑さの空間が指数関数的に拡大するにつれて。インシデントは、この葛藤の最前線となる可能性が高く、
+たとえ極めて高品質な
+エージェントであっても、解決困難な
+問題の作成を完全に回避することはできないだろう――今日、最高のチームでさえその点に苦戦しているのだから。 現時点では、
+「最後の砦としての理解者」としての人間こそが、我々が持つ最善のアプローチだ。
+たとえ、生成の瞬間の理解から
+失敗の瞬間の理解へと移行したとしても。</p>
+<p class="fix_tracking">SDLCが今まさに再構築の時期を迎えているのと同様に、SRE自体も
+転換点にある。私たちの仕事の多くを支えてきた前提が
+覆されつつあり、今後の道筋はまだ完全には見えていない。 しかし我々は、
+特定の事柄――特に本番システムの制約――は変わらないと信じている。
+ある意味では、AI SREとは、
+常に非常に過酷だった業務を支援するものだ。その結果、我々全員が
+より「スタッフエンジニア」的――つまり、システムに対して
+全体的なアプローチを持ち、幅広くかつ深く理解している個人――になり、
+なおかつソフトウェアエンジニアリングに精通したプロフェッショナルであり続けるのであれば、
+その変化を歓迎することさえあるだろう。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id2689"><sup><a href="ch19.html#id2689-marker">1</a></sup> 品質がどれほど速く向上するか、どのドメインでうまく機能し、どのドメインでうまく機能しないか、そしてこれらすべてから生じうるより広範な社会的・環境的影響については、依然として質問が残っている。本章ではこれらには触れない。</p><p data-type="footnote" id="id2691"><sup><a href="ch19.html#id2691-marker">2</a></sup><a href="https://oreil.ly/5vgH6">会議資料</a>の7.1.2節を参照のこと。</p><p data-type="footnote" id="id2692"><sup><a href="ch19.html#id2692-marker">3</a></sup> 皮肉なことに、後に広く採用されることになったにもかかわらず、ロイスはウォーターフォールモデルを「リスクが高く、失敗を招きやすい」と明言し、リスクを緩和するためのいくつかの対策を提案していた。</p><p data-type="footnote" id="id2702"><sup><a href="ch19.html#id2702-marker">4</a></sup> 例えば、ロイスは<a href="https://oreil.ly/mR1ch">ウォーターフォールモデルの</a>原著<a href="https://oreil.ly/mR1ch">論文</a>の中で、この点を論じている。</p><p data-type="footnote" id="id2703"><sup><a href="ch19.html#id2703-marker">5</a></sup> その関係は完全に線形ではないかもしれないが、それが線形以下になるという幸運に恵まれる可能性は低そうだ。</p></div></div></section></body></html>

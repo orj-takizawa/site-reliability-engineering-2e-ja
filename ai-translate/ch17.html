@@ -1,0 +1,2747 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>レジリエンスを考慮した設計</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Chapter 17. Designing for Resilience" data-type="chapter" epub:type="chapter"><div class="chapter" id="ch17">
+<h1><span class="label">第17章 </span>レジリエンスを考慮した<span class="label">設計 </span></h1><div data-type="note"><p>この作品はAIを使って翻訳されている。ご意見、ご感想をお待ちしている：<a href="mailto:translation-feedback@oreilly.com">translation-feedback@oreilly.com</a></p></div>
+<p class="byline">ヴィタリー・シピツィン著<br/>
+<span class="keep-together">クリストフ・レン、ギャレット・ホルタウス、キアラン・ブロードフットとの共著</span></p>
+<p>レジリエンスは信頼性を高める。<em>信頼性とは</em>、システムが
+設計された基準の範囲内で一貫して動作し、機能要件と
+非機能要件の両方を満たす能力である。一方、<a data-primary="resilience" data-type="indexterm" id="resil"></a><em>レジリエンスとは</em>、システムがアクティブな失敗パターンを、自動的に、あるいは
+訓練を受けた担当者やAIエージェントの助けを借りて、検知・診断する能力である。レジリエントなシステムは、
+あらかじめ定義された対応計画を用いて、システム設計時に予期されていなかった
+新たな失敗であっても、その影響を軽減する。</p>
+<p>レジリエンスは、システムに依存するユーザに対して
+事業継続性を提供する。信頼性の高いシステムは、
+通常の条件下では一貫してSLO目標を達成できるかもしれないが、レジリエントなシステムは、
+より過酷な条件下でも高いレベルの
+信頼性を維持する。あらかじめ定義されたレスポンスが
+用意されていない場合、それだけでシステムのエラーバジェットを使い果たしてしまう可能性がある。 回復力のない長期にわたる停止は、
+ビジネスの存続そのものに致命的な影響を及ぼす可能性がある。もしユーザの
+データをすべて失い、復元できない場合、ビジネス全体が
+危機にさらされる恐れがある。</p>
+<p>課題は、当初の設計期待を超えてシステムに負荷をかけ、
+その堅牢性を試すような異常な状況を予測することだ。システムの可用性、セキュリティ、完全性、あるいは
+パフォーマンス特性は、単独で、あるいは
+同時に、部分的または完全に、善意または悪意のある理由により、
+機能不全に陥る可能性がある。この課題の
+不確定な性質は、レジリエンスとは、システムを支える
+人、プロセス、そしてテクノロジーに柔軟性を
+醸成することでもあることを浮き彫りにしている。</p>
+<p>この章では、システムの信頼性を脅かす
+障害モードを理解し、ユーザの期待に応えるための
+レジリエンス機能を設計するための、原理に基づいたアプローチについて論じる。
+目標とリスクを明確に理解していれば、これらのリスクを
+制御するメカニズムの構築は、体系的なエンジニアリングの実践となり、
+システムやチームの信頼性を補完し、あるいは円滑に拡張する、
+持続的なレジリエンス能力をもたらすことになる。</p>
+<p>レジリエンスは以下に組み込むことができる：</p>
+<ul>
+<li>
+<p><em>システム自体を</em>、
+予期せぬ失敗だけでなく、
+オーバーロード、依存関係の失敗、不正な
+データ、あるいはシステムの一部が利用不能になるといった、十分に理解されているシナリオからも自動的に復旧できるようにすること</p>
+</li>
+<li>
+<p>システムを支える<em>運用ワークフローは</em>、
+オンコール担当者がインシデント管理、
+専門知識の貸し借り、およびロールバック、
+ドレイン、
+<span class="keep-together">スロットリングなど</span>、自動レスポンスでは完全<em>にはカバーされない</em>シナリオへの対応に
+備えられるようにするものである</p>
+</li>
+<li>
+<p>多層防御メカニズムを通じて、
+組織のミッションにおける<em>事業継続性を</em>確保する</p>
+</li>
+</ul>
+<p>もちろん、あらゆる失敗を予測し、その対処に備えることは誰にもできない。
+読み進めるにあたり、下すあらゆる設計上の選択は、
+最終的にはコストと利点のトレードオフであり、システム、チーム、
+組織に対する脅威の状況を考慮した上で、変化する状況への
+持続的な適応性の一部であることを心に留めておいてほしい。</p>
+<section data-pdf-bookmark="The Importance of Resilience" data-type="sect1"><div class="sect1" id="ch17_the_importance_of_resilience">
+<h1>レジリエンスの重要性</h1>
+<p>レジリエンスとは、状況が悪化するにつれて、技術的あるいは人的なレスポンスを必要とする
+深刻な失敗に対処する能力である。</p>
+<p>実用的な観点から言えば、レジリエンスとは、失敗が適切に処理され、ユーザが機能の著しい低下を実感しないこと、あるいは機能の低下が避けられない場合でも、その低下についてユーザに明確かつ曖昧さなく説明されることを意味する。</p>
+<p>技術的な観点から言えば、レジリエンスとは、アプリケーションやその
+基盤となるインフラストラクチャが何らかの失敗に見舞われている間も、たとえその失敗がシステム設計時に予期されていなかった<a data-primary="resilience" data-startref="resil" data-type="indexterm" id="id2427"></a> 場合でも、適切なサービス品質を維持することを意味する。</p>
+<section data-pdf-bookmark="Emerging Reliability" data-type="sect2"><div class="sect2" id="ch17_emerging_reliability">
+<h2>新興信頼性</h2>
+<p><a data-primary="resilience" data-secondary="compared to reliability" data-type="indexterm" id="resil_creliab"></a> を参照し、レジリエンスがシステムのライフサイクルを通じて信頼性をどのように高めるかを考えてみよう。</p>
+<p>信頼性の高いシステムは、
+動作条件が設計上または測定上の限界内にある限り、約束された信頼性を発揮するが、
+その範囲外では（例えば、過度のトラフィック、無効な入力、
+リソース不足など）故障する可能性がある。 例えば、負荷テストやカオスエンジニアリングなどを通じて、
+一部の限界を発見したりテストしたりすることは可能だ。しかし、
+<em>レジリエントな</em>システムは、予想される動作限界を超える状況にも
+備えており、適切と定義された方法で対応できるようテストされている。</p>
+<p>レジリエンスを考慮した設計とは、失敗の優先順位付けを行い、
+新たな状況や失敗の組み合わせを想定し、その
+影響を軽減し、システムのライフサイクル全体を通じて
+緩和策を実証する実践である。発見と緩和策がシステム設計に
+融合すると、システムの信頼性は向上し、<a data-primary="resilience" data-secondary="compared to reliability" data-startref="resil_creliab" data-type="indexterm" id="id2428"></a>レジリエンスの限界を
+さらに押し広げることができる。</p>
+</div></section>
+<section data-pdf-bookmark="Higher and Lower Probability" data-type="sect2"><div class="sect2" id="ch17_higher_and_lower_probability">
+<h2>発生確率の高いものと低いもの</h2>
+<p>レジリエンスは、<a data-primary="resilience" data-secondary="investing in" data-type="indexterm" id="resil_invst"></a> 3つの明確な方法で実践可能だ。すなわち、すべての
+発生確率の高い失敗を正確かつ費用対効果の高い方法で処理すること、影響度（重大度）の高い
+失敗を優先すること、そして最も影響の大きい
+発生確率の低い失敗を適切に処理することである。発生確率の高い
+失敗に焦点を当て、発生確率の低いケースを後回しにしたくなるかもしれないが、どちらにも
+慎重な配慮と相応の投資が必要だ。</p>
+<p>レジリエンスの向上には常にコストが伴い、その利点が現れる閾値がある。もしその利点が実現される可能性が極めて低いのであれば、改善に多額の投資を行うことを正当化するのは難しいかもしれない。
+発生確率の高い失敗の場合に比べて、何をすべきかが明確でない場合、エンジニアリング投資が実際にはどのように行われるかを要約してみよう：</p>
+<dl>
+<dt>発生確率の低い失敗</dt>
+<dd>
+<p>通常、複雑な
+システムにおける信頼性確保の取り組みは、許容可能なコストで、高水準の品質を維持しつつサービスの可用性を最大化することに重点が置かれる。多くの組織にとって、5ナイン
+（99.999%）のSLOが現実的な上限となる（特に、ユーザが
+インターネットなど、より低いSLOのシステムを介してサービスにアクセスする場合）。 残りの失敗（約0.001%）を解消するための投資は、特にその対処に
+不釣り合いに高いコストがかかる場合、躊躇しがちだ。残念ながら、こうした失敗の中には
+数十年にわたるエラーバジェットを消費してしまうものもある。これらを全く考慮しなければ、安価な解決策さえ見落としてしまう可能性がある。 発生確率の高い失敗に対して設計するような
+高品質な解決策が常に必要というわけではないが、
+少なくとも、たとえ影響を部分的にしか軽減できなくても、低コストの緩和策が実行可能かどうかを検討すべきだ。</p>
+</dd>
+<dt>労力の割に合わない</dt>
+<dd>
+<p>発生確率は低いが影響が大きい
+リスクを評価した結果、利用可能な緩和策ではリスクを十分に
+低減できないため、これらへのいかなる投資も
+意味をなさないという結論に至るかもしれない。それは正しい結論かもしれない。しかし、
+絶えず変化する技術環境において新たな選択肢を再評価できるよう、これらの先送りされたリスクを定期的に見直すことを検討すべきだ。</p>
+</dd>
+</dl>
+<p>重要な点として、レジリエンスへの投資は必ずしも
+技術的な実装につながるわけではなく、代わりに、プロセスの変更や
+インシデント対応担当者へのトレーニングを伴う場合もある。実際には、チームは特定の障害クラスに対処し、停止の頻度と継続時間を短縮するために、さまざまな解決策を考案する。レジリエンス<a data-primary="resilience" data-secondary="improvement types" data-type="indexterm" id="id2429"></a>の改善策としては、次のようなものが考えられる：</p>
+<dl>
+<dt>手動</dt>
+<dd>
+<p>新規、
+複雑、または頻度の低い失敗や脅威に対して、人（またはAIエージェント）が行う事後対応的な活動。</p>
+</dd>
+<dt>自動化</dt>
+<dd>
+<p>システムに組み込まれ、正しく
+設定され、自動化への投資が正当化されるような<em>反復的な</em>失敗に対処するために
+自動的に起動される事後対応的な振る舞い。</p>
+</dd>
+<dt>アーキテクチャ的</dt>
+<dd>
+<p>根本的な問題に対処することで、
+（自動化または手動による）事後対応の必要性を軽減または排除する
+先制的な変更を行う。<a data-primary="resilience" data-secondary="investing in" data-startref="resil_invst" data-type="indexterm" id="id2430"></a> </p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="User Expectations" data-type="sect2"><div class="sect2" id="ch17_user_expectations">
+<h2>ユーザの期待</h2>
+<p>設計上の決定<a data-primary="resilience" data-secondary="user expectations" data-type="indexterm" id="id2431"></a>を行う際は、システムのユーザ
+（例：サーバのクライアント、それらのクライアントのエンドユーザだけではない）が
+信頼性とレジリエンスに対する期待を抱いていること、また、システムがユーザに求める行動を容易に理解し、管理できることを望んでいることを忘れてはならない。<sup><a data-type="noteref" href="ch17.html#id2432" id="id2432-marker" translate="no">1</a></sup> つまり、
+そうした期待を理解し、それに応じて計画を立て、
+期待に応えるために必要な要件を慎重に検討<em>すべきだ</em>。 これを実現するには、エンジニアリング、プロダクト、営業チームを巻き込んだ組織横断的な取り組みが必要になるかもしれない。理想的には、あなたがユーザの代弁者となり、
+各チーム内やリーダーシップチームに対して、適切な
+トレードオフを提唱することになる。つまり、リスクについて把握し、どのチームや技術が
+その対応に役立つか、どの程度の投資が必要か、そしていつ手を引くべきかを
+判断する必要がある。</p>
+<p>考慮し管理すべき潜在的な複雑さがこれほど多いため、
+原則に基づいたアプローチが必要となる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Google’s Principles for Reliability and Resilience" data-type="sect1"><div class="sect1" id="ch17_google_s_principles_for_reliability_and_resilience">
+<h1>Googleの信頼性とレジリエンスに関する原則</h1>
+<p>Google SREは、（長年にわたる経験に基づき）得られた重要な
+教訓<a data-primary="Google" data-secondary="resilience and reliability principles" data-type="indexterm" id="gog_resilareliabprinc"></a><a data-primary="resilience" data-secondary="principles" data-type="indexterm" id="resil_princ"></a> を、信頼性とレジリエンスを支える一連の
+原則として体系化した。これらの原則は
+大まかな哲学を概説するとともに、信頼性が高くレジリエントなシステムに
+何が期待されるかについての基本的な定義を示している。</p>
+<p><em>信頼性</em>に関する原則は、失敗を評価し、期待される
+やり取りへの影響を制御することで信頼性の高いシステムを
+提供することを目的としているのに対し、<em>レジリエンス</em>に関する原則は、システムの設計
+パラメータの範囲外の失敗が発生した際にも、信頼性の高い
+運用と復旧を確保することを目的としている。 例えば、障害発生時の容量不足に対処するためのオンコールチームや
+コンピューティングリソースの適応性、
+<span class="keep-together">復旧措置</span>の有効性と継続性、
+複数サービスにわたる障害の発生防止や
+継続時間の抑制、そしてビジネスの存続性を確保するための
+壊滅的な損失のリスク管理などが挙げられる。</p>
+<p>これらの原則は以下を網羅している：</p>
+<dl>
+<dt>危険性管理</dt>
+<dd>
+<p>システムやチームの正常性、および
+失敗への対処能力やユーザ需要への対応能力について、
+状況や履歴を把握できる実用的なデータを持つこと</p>
+</dd>
+<dt>変更管理</dt>
+<dd>
+<p>システムの変更速度と
+その規模のバランスを取り、システムの複雑さを管理下に置き、
+ユーザへの潜在的な混乱を最小限に抑える</p>
+</dd>
+<dt>依存関係管理</dt>
+<dd>
+<p>システム間の依存関係や、失敗時の
+対応方法を理解・制御するためのシステム表現を構築する
+こと</p>
+</dd>
+<dt>失敗ドメイン</dt>
+<dd>
+<p>システムを独立した障害ドメインにデプロイし、
+グローバルなサービス停止のリスクを低減するとともに、1つ以上のドメインに影響を及ぼす失敗後の復旧を可能にする</p>
+</dd>
+<dt>過負荷管理</dt>
+<dd>
+<p>一時的または持続的な過大なトラフィック発生時にも、
+システムが最も重要な機能を維持し、
+その後完全に復旧できるようにする</p>
+</dd>
+<dt>入力検証</dt>
+<dd>
+<p>システムが外部ソースからの
+データを受け入れる仕組みを強化する</p>
+</dd>
+<dt>データのレジリエンス</dt>
+<dd>
+<p>システムを重要なデータの破損や喪失から
+保護し、システム失敗を防止するとともに、ユーザを
+データ損失から守る</p>
+</dd>
+<dt>認定</dt>
+<dd>
+<p>システムに対し、現実的な条件下および適切な環境において、
+そのレジリエンス特性を妥当性確認することを期待する</p>
+</dd>
+<dt>緊急モード</dt>
+<dd>
+<p>コアサービスやインフラの停止時においても、
+システムおよびチームが運用上の
+制御を維持し、障害から復旧できるようにすること</p>
+</dd>
+</dl>
+<p>我々がこれらの原則を定義したのは、組織の
+エンジニアリングリソースを集中させたかったからだ。Googleの標準化された
+本番プラットフォームを通じて、多くの原則への準拠は
+デフォルトで実現される。その結果、増え続ける
+特注の解決策やツールを廃止することができた。</p>
+<p>Googleのような原則に基づくアプローチは、
+さまざまな規模の組織で機能する。社内外のユーザ、顧客、あるいは
+ビジネスパートナーにとって、どのリスクが最も重要かを判断できるのは、
+あなた自身だ。その理解を活かして、
+原則に対する見解を形作っていこう。</p>
+<p>レジリエンスと信頼性に関する独自の原則（および
+それを支えるガイダンス）を定義することで、エンジニアリングの
+リソースをより多く、一般的なリスクの分類、影響度に基づく優先順位付け、
+そして実行可能な是正戦略の選択に集中させることが可能になる。以下のセクションでは、<a data-primary="Google" data-secondary="resilience and reliability principles" data-startref="gog_resilareliabprinc" data-type="indexterm" id="id2433"></a><a data-primary="resilience" data-secondary="principles" data-startref="resil_princ" data-type="indexterm" id="id2434"></a>それらをどのように適用すべきかを理解するのに役立つ。</p>
+<section data-pdf-bookmark="Enforcement Through Technology" data-type="sect2"><div class="sect2" id="ch17_enforcement_through_technology">
+<h2>技術による実施</h2>
+<p>レジリエンス<a data-primary="resilience" data-secondary="principles" data-tertiary="ensuring conformity to" data-type="indexterm" id="resil_princ_conf"></a>は全員の責任であるため、これらの原則は
+システムの設計およびその
+ライフサイクル全体に組み込まれるべきだ。ポリシーや標準の条文だけでは限界がある。
+その結果として得られるレジリエンスは、実用的な範囲でテスト可能かつ妥当性確認可能であるべきだ（<a data-type="xref" href="ch14.html#ch14">第14章を</a>参照）。</p>
+<p>「では、これらの
+原則への準拠をどのように確保すればよいのか」と疑問に思うかもしれない。単純な答えとしては、従うべき規則（
+ポリシー）を定義し、その実施方法に関する支援的な指示（
+標準）を提供することだ。こうした文書化は重要だが、
+それだけでは不十分である。 準拠した
+サービスを構築するために必要な認識の要件は、今後も増え続けるだろう。技術や
+規制の絶え間ない進化に加え、変化し、矛盾する目標や
+制約が相まって、エンジニアに認知的負荷をもたらす可能性がある。</p>
+<p>技術的な解決策を活用すれば、レジリエンスへの期待値や、
+矛盾を解決するために下される決定を体系化し、（実用的な範囲で）デフォルトで
+適用できるようにできる。理想的には、人間の介入なしに実現すべきだ。
+ポリシーを支援するための測定基準、プラットフォームのデフォルト設定、
+プログラムによる強制を追加することで、レジリエンスの目標をより
+達成しやすいものにできる。</p>
+<p>大まかに言えば、以下のことを行うべきだ：</p>
+<dl>
+<dt>リスクを理解する。</dt>
+<dd>
+<p>信頼性目標とエラーバジェットを把握し、レジリエンスへの投資が、それらの
+制限内に収まる能力にどのような影響を与えるかを評価する。制限に
+達することを回避するために何が役立つか、また制限を超えた場合にどのような解決策が必要になるかを検討する。</p>
+</dd>
+<dt>一般的な解決策を活用する。</dt>
+<dd>
+<p>組織が提供する、導入直後から望ましい機能を備えた汎用解決策への移行を
+優先する。</p>
+</dd>
+<dt>一般的な解決策では不十分な場合は、例外措置を講じる。</dt>
+<dd>
+<p>共通解決策がシステムやチームのニーズに対応できない場合は、
+標準およびポリシーの責任者に例外を申請し、期待に応えるカスタマイズ
+解決策を実装する。これには、影響の大きいエッジケースや、
+新しいアプローチや既存解決策の
+バリエーションがより適切な斬新な状況が含まれる。</p>
+</dd>
+<dt>残存する許容できないリスクは上層部に報告する。</dt>
+<dd>
+<p>解決策のコストが潜在的な利益を大幅に上回る場合は、その問題をリーダーシップに報告し、リスクを受け入れるか、追加のエンジニアリング投資を優先するかを決定してもらう。</p>
+</dd>
+</dl>
+<p>基本原理をシームレスに適用する、使いやすいインフラストラクチャや構成要素を
+提供できれば、はるかに
+効果的かつ効率的なシステムが実現し、次のような<a data-primary="resilience" data-secondary="principles" data-tertiary="benefits" data-type="indexterm" id="id2435"></a> な利点が得られる：</p>
+<dl>
+<dt>耐久性がある</dt>
+<dd>
+<p>プラットフォームの「超能力」についてはお馴染みだろう――効果的なプラットフォームは技術的な複雑さを隠蔽し、
+ユーザに有用かつ安全な操作手段を最小限に絞って提供する。
+プラットフォームがなくても、優先順位をつけた原則に対して
+スタンドアロンの解決策を定義・提供することで、
+コンプライアンスの達成および維持にかかるスピードと
+コストを改善できる。 持続性を確保するためには、
+継続的な投資のフィードバック信号として、
+それらの解決策の有効性を（例えば、利用状況、完了までの時間、
+苦情や称賛の割合といったメトリックを通じて）
+測定し続けなければならない。
+スタンドアロンの解決策の基盤が拡大するにつれ、最終的には
+信頼性、レジリエンス、および
+セキュリティの実践を支える独自のプラットフォームを構築することを
+選択するかもしれない。</p>
+</dd>
+<dt>配合</dt>
+<dd>
+<p>組織の運用慣行は、時間の経過とともに
+自然に進化していく。それらの慣行が技術に組み込まれている場合、
+変更にかかるコストは低く、業務への影響も小さくなる。技術スタックの
+構成要素やレイヤー全体を、優れた
+費用対効果で安全に置き換えることができる。 これに対し、ポリシーや指示を変更し、
+人々がそれに気づき、考え方を調整し、
+試行錯誤のプロセスを経て新たな安定状態に達するのを待つ場合を考えてみよう。そのような変更は
+遅々として進まず、エンジニアが最優先事項に
+割ける認知能力を奪ってしまう――あるいは、より現実的には、
+最優先事項への対応が、ポリシー変更を実行する能力を
+絶えず遅らせてしまうのだ。</p>
+</dd>
+</dl>
+<p>ここで定義される概念は、レジリエンスの俊敏性を維持する上で極めて重要だ。
+脅威は急速に発生し、その影響は許容可能な場合もあれば、
+先送りできない場合もある。 したがって、変化に
+迅速に対応する（先制的な対応と事後対応の両方）組織的能力も、レジリエンスの一部である。
+テクノロジーを活用することで、その柔軟性を
+組織のレジリエンスに関する規範や慣行に効果的に組み込むことができる。レジリエンスに関する
+期待をコードや手順として実装することで、レジリエンスは
+持続可能かつ特定可能となり、再利用も可能になるため、より大きな効果が得られる。これらの
+実装への変更は迅速に展開できる一方で、誰もが慣れ親しんだ<a data-primary="resilience" data-secondary="principles" data-startref="resil_princ_conf" data-tertiary="ensuring conformity to" data-type="indexterm" id="id2436"></a> の手順の更新内容を
+確実に把握できるようになる。</p>
+</div></section>
+<section data-pdf-bookmark="The Role of Uniformity" data-type="sect2"><div class="sect2" id="ch17_the_role_of_uniformity">
+<h2>統一性の役割</h2>
+<p><a data-primary="resilience" data-secondary="uniformity of tooling, standards, and policies" data-type="indexterm" id="id2437"></a>のレジリエンスに向けた解決策は、可能な限りシンプルであるべきだ。複雑な
+計画やメソッドが機能する場合もあるが、レジリエンスは<em>確実に</em>機能<em>しなければならない</em>。シンプルなシステム
+ややり取りは、理解、構築、検証、デバッグ、
+保守が容易だ。</p>
+<p>統一性は複雑さを軽減するのに役立つ。本番環境全体でのツール、
+標準、ポリシーの統一性を高めることで、認知的負荷が軽減され、効率性が向上する。しかし、<a data-primary="standardization, effect on resilience" data-type="indexterm" id="id2438"></a>の標準化を強要すると、
+さまざまなアプリケーションの微妙な要件を無視してしまう場合、
+その節約効果が台無しになる可能性がある。特定のアプリケーションの
+要件が特注の解決策を必要とする場合を認識すること、
+また開発者が独自の方法で対応できるようにすることが重要だ。</p>
+<p>適切なレベルの統一性を発見し、維持するには意図が必要だ。
+開発者の負担を不必要に重くすることなく、不必要な
+複雑さを排除するには、共感と厳密さの両方が求められる。我々は、
+異なる組織単位のニーズをどのように整合させるか、組織単位が
+現地レベルでプラクティスやツールの選択をどのように統一するか、
+そして得られた教訓をどのようにグローバルに共有するかについて、
+継続的な議論を行うことを推奨する。</p>
+<p>関連する考慮事項として<a data-primary="brownfield systems" data-secondary="uniformity with greenfield systems" data-type="indexterm" id="id2439"></a><a data-primary="greenfield systems" data-secondary="uniformity with brownfield systems" data-type="indexterm" id="id2440"></a>、新規
+（グリーンフィールド）システムと既存（ブラウンフィールド）システムにおける統一性の違いが挙げられる。新規システムの場合、
+本番環境に移行する前に、適用可能なすべての解決策を設計し、実装する
+機会がある。一方、既存システムでは、各
+システムの固有の要件や、本番システムの変更に伴うリスクとコストを
+考慮しつつ、同じ解決策を採用するために慎重に変更を
+加えなければならない。 この点を踏まえ、重点を置くべき箇所を
+慎重に選択する必要がある。グリーンフィールドシステムでの解決策実装を容易にすることで、
+それらを実装していないブラウンフィールドシステムの増加を
+抑制できる。そうすれば、最も重要な
+ブラウンフィールドシステムへの解決策実装にまず注力できる。その結果、よりシンプルで均一な本番環境が実現され、低コストで高いレジリエンスが得られると同時に、
+技術エコシステム全体の信頼性がデフォルトで向上する。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Risk Management" data-type="sect1"><div class="sect1" id="ch17_risk_management">
+<h1>危険性管理</h1>
+<p>危険性管理は、<a data-primary="risk management" data-type="indexterm" id="rskman"></a><a data-primary="resilience" data-secondary="risk management" data-type="indexterm" id="resil_riskman"></a>技術的な投資戦略に直接影響を与える。
+明確に定義されたリスクは、組織がどのリスクを
+優先すべきかを決定するのに役立ち、チームと経営陣は、
+それらを効果的かつ正確に比較できるようにする上で、それぞれ異なる役割を果たす。重要な目標の一つは、
+リスクの発生確率と影響を評価することだが、これは
+非科学的かつ主観的になり得る。もう一つは、堅牢で持続可能な是正措置の実現可能性
+とコストを評価することだ。</p>
+<p>リスクに関する意思決定を実行可能なものにするため、システム設計では、
+すでに発生した、あるいは発生しうる失敗に関するデータの収集を
+可能にするべきだ。このデータは、すべてのシステムおよび本番環境スタックの
+すべてのレイヤーにわたって収集されるべきである。組織の各部門は、
+リスク属性を表現するための共通のフレームワークを用いて、
+自部門が観察した情報を提供すべきだ。例えば、STPAやCAST（<a data-type="xref" href="ch12.html#ch12">第12章で</a>
+解説）といったメソッドや、災害レジリエンステスト （<a data-type="xref" href="ch14.html#ch14_disaster_recovery_and_resilience">「災害復旧とレジリエンス」</a>で
+解説）といった手法は、システムやチームがリスクを特定するための
+体系的な方法を提供する</p>
+<p>このデータをもとに、組織は特定のリスクを
+受容するか、あるいはアーキテクチャ、自動化、運用対応に対する適切な<a data-primary="risk management" data-startref="rskman" data-type="indexterm" id="id2441"></a><a data-primary="resilience" data-secondary="risk management" data-startref="resil_riskman" data-type="indexterm" id="id2442"></a>変更に投資するかを決定できる。</p>
+<section data-pdf-bookmark="The Role of Teams" data-type="sect2"><div class="sect2" id="ch17_the_role_of_teams">
+<h2>チームの役割</h2>
+<p>チームは、開発または保守するシステムの技術スタック内のリスクについて、
+情報に基づいた意思決定を行うために、実用的な<a data-primary="risk management" data-secondary="responsibilities of teams" data-type="indexterm" id="id2443"></a><a data-primary="resilience" data-secondary="risk management" data-tertiary="responsibilities of teams" data-type="indexterm" id="id2444"></a><a data-primary="teams" data-secondary="responsibilities for resilience" data-type="indexterm" id="id2445"></a> データが必要だ。これが、<a data-primary="vertical view of ecosystem risks" data-type="indexterm" id="id2446"></a> エコシステムリスクの<em>垂直的な</em>視点である。STPAやCASTといった
+リスク発見手法はリスクを明らかにし、パターンや
+機会を浮き彫りにするが、それ自体は<em>データ</em>ではない。データこそが、
+信頼性やレジリエンスの状況を定量化したり、リスク
+仮説を検証したりすることを可能にする。また、これらの手法に対するさらなる入力情報としても機能する。</p>
+<p>例えば、チームは障害の影響や要因を
+記録し、このデータに基づいて対応することで、
+エンドユーザ、顧客、あるいは<a data-primary="outages" data-secondary="responsibilities of teams" data-type="indexterm" id="id2447"></a>のビジネスパートナーの期待に応えることが求められる。</p>
+<p>一貫した結果を得るために：</p>
+<ul>
+<li>
+<p><em>事後対応として</em>、チームは障害の原因となる要因、
+既知のアーキテクチャ上の弱点、変更の頻度、アラートや監視の効率性、
+そしてシステムの性能低下がユーザに認識されるようになる前に、
+その状況をトラッキングすべきだ。</p>
+</li>
+<li>
+<p><em>予防的対策として</em>、チームは構成要素の重要度や依存関係、
+完全な復旧が不可能なシステム劣化、および失敗後に製品が
+再起動できなくなる可能性のあるその他の要因に焦点を当てるべきだ。</p>
+</li>
+</ul>
+<p>このデータにより、チームはコストと
+リスクのバランス、テストの網羅性と結果、実証された実績、および
+残りのエラーバジェットに基づいてエンジニアリングへの投資を調整でき、
+繰り返される障害の削減や解消、
+また新たな障害の回避や発生期間の短縮に役立つ。</p>
+<p>各チームは、自チームのシステムによるすべてのやり取りの
+レジリエンスについて、エンドツーエンドの責任を負うことが求められる。これには、前述の要因に加え、失敗が
+クライアント（ユーザや他のシステム）、運用、復旧への備え、
+および失敗の封じ込めにどのような影響を与えるかが含まれる。
+評価は、特に発生確率は低いが
+影響が大きく、観測された履歴がほとんどないか全くない失敗については、
+先を見越して行わなければならない。</p>
+<p>データから、システム間のやり取りが障害の原因であることが判明した場合、
+それらのシステムを管理するチームは協力しなければならない。組織のリーダーシップは、
+責任の所在におけるギャップや、
+「傍観者効果」（誰もが「誰かがレスポンスするだろう」と想定し、
+結果として誰もレスポンスしない状況）を特定し、対処する責任を負う。</p>
+</div></section>
+<section data-pdf-bookmark="The Role of Leadership" data-type="sect2"><div class="sect2" id="ch17_the_role_of_leadership">
+<h2>リーダーシップの役割</h2>
+<p><a data-primary="risk management" data-secondary="responsibilities of leadership" data-type="indexterm" id="id2448"></a><a data-primary="resilience" data-secondary="risk management" data-tertiary="responsibilities of leadership" data-type="indexterm" id="id2449"></a><a data-primary="leadership, responsibilities for resilience" data-type="indexterm" id="id2450"></a>の各チームからのデータは、組織全体にわたって記録・集計され、
+より広範な分析が可能になる。その結果、
+基準や指針が策定され（統一性を想起せよ）、
+各チームは中央の指針を用いて信頼性やレジリエンスの問題に優先順位をつけ、
+自チームのシステムが最低基準を下回らないようにすることができる。
+目標は、チームが行う局所的最適化を方向づけ、
+全体的な信頼性とレジリエンスを向上させることだ。この<a data-primary="horizontal view of ecosystem risks" data-type="indexterm" id="id2451"></a> は、
+エコシステムリスクに対する<em>水平的な</em>視点である。</p>
+<p>中央指針の一例として、可観測性データは
+失敗発生前、発生中、発生後に収集すべきである。このデータから得られる
+統合的な知見は、失敗のライフサイクル全体（正常状態から異常状態へ、
+そして再び正常状態に戻るまで）を網羅し、分析を支援するとともに、<a data-type="xref" href="ch19.html#ch19_observability_and_monitoring">「可観測性と監視」</a>で
+説明されている可観測性の目標達成に寄与する<a data-type="xref" href="ch19.html#ch19_observability_and_monitoring">。</a>これは
+本番環境および開発段階において重要である。 例えば、
+失敗注入を用いて、失敗が導入されたときと、
+さまざまな経過時間後に失敗が除去されたときの両方のシステムの振る舞いを
+観測することができる（<a data-type="xref" href="ch14.html#ch14_fault_injection_testing">「
+失敗注入テスト」</a>を参照）。前者は失敗への
+レスポンスを、後者は失敗後の復旧を対象としている――
+復旧は自動化されているか手動か、部分的か完全か、遅いか速いか？
+さらに、可観測性は振る舞いの変化とどの程度密接に一致しているか？
+また、その振る舞いが安定しているか、あるいは時間とともに変化するかを
+観察することも可能だ（予期せぬ副作用が発生する可能性もある）。</p>
+<p>組織全体でリスクとパフォーマンスを横断的に評価する際、
+経営陣はすべての
+重要な製品、システム、および開発／運用チームに対して、同じリスクに関する質問を投げかけるべきだ。これは、
+データクエリの実行、新しい
+可観測性データの構築、あるいは単に個人（例：テックリードや諮問委員会）との対話など、適切な手段を通じて行うことができる。 信頼性やレジリエンスに関する、<em>新しく実用的な</em>
+データとなるこれらの回答は、その後、
+関連するステークホルダーに提示される
+組織の集約された知識（例：レポート）の一部となる。</p>
+</div></section>
+<section data-pdf-bookmark="Probabilities" data-type="sect2"><div class="sect2" id="ch17_probabilities">
+<h2>確率</h2>
+<p>リスク<a data-primary="risk management" data-secondary="failure probabilities" data-type="indexterm" id="rskman_failprob"></a><a data-primary="resilience" data-secondary="risk management" data-tertiary="failure probabilities" data-type="indexterm" id="res_rskman_failprob_rskman"></a><a data-primary="failure probabilities, risk management" data-type="indexterm" id="failprob_rskman"></a>の評価における精度の確保は、非常に困難な場合がある。古典的なリスク
+計算式――発生確率と影響度を乗算する――は、確率または影響度の
+いずれかが極めて低い場合、有用な値を提供しない。これは
+影響度の低い失敗については問題ない。なぜなら、それらを誤って処理しても、
+結果には自然な上限があるからだ。 しかし、レジリエンスがより重視するのは、
+発生確率は低いが影響が大きい失敗である。なぜなら、こうした失敗は
+ビジネスの存続可能性に影響を及ぼす結果を招く恐れがあり（そしてほとんどの
+組織は最大限の存続可能性を目標としているからだ）。したがって、失敗の
+発生確率がレジリエンスの設計指針となる。この<a data-primary="cost-based view of ecosystem risks" data-type="indexterm" id="id2452"></a> は、<em>コストに基づく</em>
+エコシステムリスクの見方である。</p>
+<p class="fix_tracking">発生確率が高い、あるいは中程度の失敗については、影響の大小にかかわらず、
+実行および維持に低コストなシナリオを策定し、対応することを
+推奨する。これらの緩和策は、デフォルトで有効になっているか、あるいは手動で
+実行しても簡単かつ安全であるべきだ。まずは、
+容易かつ完全に、そしてインフラの可能な限り広い範囲で
+解決できる失敗から着手する。 問題はより迅速に解決され、エンジニアへの通知頻度を減らすため、
+自己修復（セルフヒーリング）の手法が推奨される。サーバのスロットリング、
+レート制限、ロールアウトブロックなどは、失敗を封じ込める（制限する）メカニズムの例である。すべてのオプション依存関係を無効化した（失敗注入により）
+サーバインスタンスに対して、必要な振る舞いを継続的に妥当性確認することは、
+レジリエンスのある振る舞いを妥当性確認する一つの方法である。</p>
+<p>発生確率が低く、影響も<em>小さい</em>失敗については、
+リスクを明示的に受け入れる――すべての作業を延期するが、その項目はバックログやリスク
+レジスタに残しておく。<sup><a data-type="noteref" href="ch17.html#id2453" id="id2453-marker" translate="no">2</a></sup></p>
+<p>発生確率は低いが影響<em>が大きい</em>失敗については、
+別の戦略を推奨する。まず、現時点でそのような
+失敗にどう対処するかという計画を策定する。予測される結果や
+その計画の堅牢性に満足できない場合は、対応が必要だ。各失敗の計画について、
+信頼性の高い解決策を実装するためのコストを推定する。 そうすれば、
+エンジニアリングチームがそれらをどの順序で処理すべきか、
+またそれには何ヶ月あるいは何年かかるかを定義する準備が整う。すべてのリスクを
+即座に是正するための技術的解決策を導入しようとせず、代わりに、
+まずいくつかのリスクを完全に解決することに注力し、その後、
+次に価値の高いリスクへと移る。リスクを優先順位付けするための
+大まかなガイドラインを、高い順から低い順に以下に示す：</p>
+<ol>
+<li>
+<p>システムはすでに失敗を経験している（例：誤って
+データを削除してしまった場合など）。</p>
+</li>
+<li>
+<p>システム自体はその失敗を経験していないが、他のシステムでは発生している（例：
+復元不可能なバックアップ）。</p>
+</li>
+<li>
+<p>組織内でその失敗を経験した者はいないが、その現実性を認識している者が大半である
+（例：転送中のデータ破損）。</p>
+</li>
+<li>
+<p>その他すべて（既知の未知）。</p>
+</li>
+</ol>
+<p>すべてのシナリオ（計画や振る舞い）は、定期的なテストが必要だ。適切な
+メソッドに関する詳細は、<a data-type="xref" href="ch14.html#ch14">第14章を</a>参照のこと。</p>
+<p>要約すると、危険性管理では、適切なレベルのレジリエンスを実現するために必要な
+重要な意思決定を「シフトレフト」させ、ソフトウェア開発ライフサイクルの
+より早い段階へと移行させるべきだ。これは、リスクに関するデータと失敗時の
+パフォーマンスに関するデータを組み合わせ、分散型チームを通じて中央のリーダーシップに
+提供し、発生確率、影響度、および<a data-primary="risk management" data-secondary="failure probabilities" data-startref="rskman_failprob" data-type="indexterm" id="id2454"></a><a data-primary="resilience" data-secondary="risk management" data-startref="res_rskman_failprob_rskman" data-tertiary="failure probabilities" data-type="indexterm" id="id2455"></a><a data-primary="failure probabilities, risk management" data-startref="failprob_rskman" data-type="indexterm" id="id2456"></a> 技術的な実現可能性に基づいて優先順位を
+付けることで実現できる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Change Management" data-type="sect1"><div class="sect1" id="ch17_change_management">
+<h1>変更管理</h1>
+<p><a data-primary="risk management" data-secondary="change management" data-type="indexterm" id="rskman_chngman"></a><a data-primary="resilience" data-secondary="change management" data-type="indexterm" id="res_chngman"></a><a data-primary="change management" data-secondary="risk management" data-type="indexterm" id="chngman_rskman"></a> 技術の変更は必要ではあるものの、絶え間ないリスクの源でもある。
+変更の範囲が広ければ広いほど、影響を受ける可能性のある領域も広くなり、
+変更の前、最中、そして後に、より綿密な安全対策が必要となる。
+さらに、変更は本番環境や運用に関わるすべてのシステム、チーム、
+ワークフローに波及する。</p>
+<p>Googleは、本番システムで一度に多くの変更を急いで行うことを避けている。これには、
+1回の更新であまりにも多くの構成要素を変更することや、
+同じ構成要素に対して複数の更新を行うことも含まれる。核心となる問題は、
+開発のスピードを求める必要性と、
+理解しやすく管理しやすいシステムを求める必要性との間の
+せめぎ合いだ。特にAI時代において、システムがますます複雑化し、
+急速に進化するにつれ、以下の点が
+ますます明らかになってきている：</p>
+<dl>
+<dt>速度は極めて重要だ。</dt>
+<dd>
+<p>ビジネスの要求に歩調を合わせ、
+失敗に対応するためには、迅速な開発が不可欠だ。</p>
+</dd>
+<dt>わずかな変更が必要だ。</dt>
+<dd>
+<p>変更は、システムの振る舞いについて
+容易に推論できるよう、小規模かつ
+管理可能なものでなければならない。
+特に、システム間のやり取りの複雑さが
+超線形に増大する場合に、これは重要だ。</p>
+</dd>
+<dt>バランスが鍵となる。</dt>
+<dd>
+<p>変更が小さすぎると、開発の
+ペースが鈍化する。変更が大きすぎると、システムへの影響が
+複雑すぎて推論ができなくなり、信頼性の問題につながる。</p>
+</dd>
+</dl>
+<p>Googleの変更管理ポリシーと基準は、エンジニアが
+あらゆる規模の変更に内在するリスクを理解し、管理するのに役立つ。この
+セクションでは、<a data-primary="risk management" data-secondary="change management" data-startref="rskman_chngman" data-type="indexterm" id="id2457"></a><a data-primary="resilience" data-secondary="change management" data-startref="res_chngman" data-type="indexterm" id="id2458"></a><a data-primary="change management" data-secondary="risk management" data-startref="chngman_rskman" data-type="indexterm" id="id2459"></a> システムのライフサイクル全体を通じて、
+変更に対するレジリエンスを高めるための実践例について解説する。</p>
+<section data-pdf-bookmark="Progressive Rollout" data-type="sect2"><div class="sect2" id="ch17_progressive_rollout">
+<h2>段階的な展開</h2>
+<p>すべての<a data-primary="risk management" data-secondary="change management" data-tertiary="progressive rollouts" data-type="indexterm" id="rskman_chngman_progrol"></a><a data-primary="resilience" data-secondary="change management" data-tertiary="progressive rollouts" data-type="indexterm" id="res_chngman_progrol"></a><a data-primary="change management" data-secondary="risk management" data-tertiary="progressive rollouts" data-type="indexterm" id="chngman_rskman_progrol"></a>タイプ（バイナリ、データ型、設定など、あるいは
+実験の実施時など）の変更は、範囲を段階的に拡大しつつ、
+ロールアウトフェーズの初期段階で失敗を検出できるペースで
+実施すべきである。 検出は、影響を緩和し、
+その後のロールアウトフェーズでSLOが影響を受けないという信頼性を
+確立できるほど十分に早い段階で行われなければならない。ここでの単純な目標は、予期せぬ振る舞いが
+サービス提供能力の大部分に影響を及ぼし、エラーバジェットの許容範囲を超える部分を消費してしまう前に、それを特定することである。</p>
+<p>複数の障害ドメインにまたがって使用されるデータ<a data-primary="data management" data-secondary="change management" data-type="indexterm" id="id2460"></a>への変更には、特別な
+リスクが伴う。このリスクのカテゴリーには、すべての障害ドメインで
+一貫性が期待されるグローバルデータが含まれ、そのため変更は
+複数の場所で同時に実施されなければならない。 グローバルデータは明確に
+特定する必要があり、データ自体についても、それを提供するシステムについても、
+段階的な展開を省略してはならない。例えば、データベーススキーマやメタデータの変更には
+バージョン管理を採用し、高速なデータプッシュによって
+有効化することを検討すべきだ。</p>
+<p>グローバルに一貫性<em>のある不正データを</em>扱う場合、
+変更監視（<a data-type="xref" data-xrefstyle="select:nopage" href="#ch17_change_supervision">「変更監視」</a>で解説）に割り当てられた時間に反比例して、
+失敗発生の確率が高まる。この確率を補うため、
+グローバルデータのクライアントは、<a data-primary="risk management" data-secondary="change management" data-startref="rskman_chngman_progrol" data-tertiary="progressive rollouts" data-type="indexterm" id="id2461"></a><a data-primary="resilience" data-secondary="change management" data-startref="res_chngman_progrol" data-tertiary="progressive rollouts" data-type="indexterm" id="id2462"></a><a data-primary="change management" data-secondary="risk management" data-startref="chngman_rskman_progrol" data-tertiary="progressive rollouts" data-type="indexterm" id="id2463"></a> のユースケースに応じて、
+フェイルオープンまたはフェイルクローズモードで、
+予期される不正データと予期されない不正データの両方を処理する際の
+レジリエンスを向上させるべきだ。これについては
+<a data-type="xref" href="#ch17_input_validation">「入力検証」</a>で解説する<a data-type="xref" href="#ch17_input_validation">。</a></p>
+</div></section>
+<section data-pdf-bookmark="Change Concurrency" data-type="sect2"><div class="sect2" id="ch17_change_concurrency">
+<h2>変更の並行処理</h2>
+<p>個々の変更が安全であることが確認されるまでは、単一のロールアウトにおいて複数の<a data-primary="risk management" data-secondary="change management" data-tertiary="multiple changes" data-type="indexterm" id="id2464"></a><a data-primary="resilience" data-secondary="change management" data-tertiary="multiple changes" data-type="indexterm" id="id2465"></a><a data-primary="change management" data-secondary="risk management" data-tertiary="multiple changes" data-type="indexterm" id="id2466"></a>変更を行わないようにする。例えば、バイナリと
+システムで使用されるデータの更新は、別々に行う方が望ましい。そうしないと、
+どの変更がシステムの予期せぬ動作を引き起こしたのかが不明確になる可能性があるからだ。
+また、複数のゾーンで同時にシステムの更新を開始してはならない。
+その代わりに、段階的ロールアウトの初期段階では
+1つのゾーンのみを更新する。その後の段階では2つのゾーンを
+同時に更新し、さらに2つ以上を更新するようにする。</p>
+<p>システム内の複数の振る舞いを同時に変更するたびに、
+必要に応じてそれらの変更を元に戻すための時間、コスト、およびリスクが増大する。
+複数の変更による影響や副作用が相互作用すると、失敗が
+顕在化するまでに時間がかかり、複合化（最終的なサービス停止を
+悪化させる）し、原因となった変更を特定することが難しくなる。</p>
+<p>Googleのような複雑な環境では、本番環境のスタックの
+複数のレイヤーで同時に変更が行われていることがある。シリアライゼーションを
+実施することが不可能で、特定の時間ウィンドウ内で変更を並列に
+行わざるを得ない場合は、互いにやり取りする構成要素の変更は避けるべきだ。 例えば、アプリケーションの
+サーバコードを更新している間は、そのアプリケーションのクライアントや
+データベーススキーマの更新は避けるべきだ。ただし、そのアプリケーションのノードのネットワークファームウェア
+やOSパッケージを更新することは許容される場合もある。アプリケーションのクライアントコードとサーバコード間の
+やり取りに関する変更は、常にシリアライゼーションを行うようにする。</p>
+</div></section>
+<section data-pdf-bookmark="Change Supervision" data-type="sect2"><div class="sect2" id="ch17_change_supervision">
+<h2>変更の監視</h2>
+<p>変更は、<a data-primary="risk management" data-secondary="change management" data-tertiary="supervision" data-type="indexterm" id="rskman_chngman_supv"></a><a data-primary="resilience" data-secondary="change management" data-tertiary="supervision" data-type="indexterm" id="res_chngman_supv"></a><a data-primary="change management" data-secondary="risk management" data-tertiary="change supervision" data-type="indexterm" id="chngman_rskman_supv"></a>監視（例：自動化されたガードレールの使用）を行い、
+システムに導入された予期せぬ振る舞いを検出する必要がある。その際、
+エンドユーザに可能な限り近い位置で、エンドツーエンドの
+可観測性シグナルを活用する。
+GoogleのCanary Analysis Service（CAS）は、変更の対象となる各レプリカの
+健全性を自動的に監視し、複数のレプリカ（カナリア）が
+変更が安全であることを実証するまで、更新された
+バージョンを本番環境としてマークすることを保留できる。 例えば、CASは可観測性メトリック（その多くはすでにGoogleの本番プラットフォームに組み込まれている）を用いて、
+CPU/メモリ使用量の増加、エラー/例外、プロセスのクラッシュ、プローバー
+の結果などを監視する。よりシンプルな解決策としては、監視アラートに
+プレイブックを参照させ、ロールアウトを一時停止し、アラートが
+変更に関連しているかどうかを調査した上で、再開またはロールバックする手順を記述する方法がある。</p>
+<p>インフラプロバイダーや、他の多くのシステムにとって必須の依存関係にあるシステムなど、
+最も重要度の高いティアに属するシステムについては、より強力な監視が必要になるかもしれない。
+上位レベルのクライアント（変更対象システムの依存先のクライアント）の
+システムの健全性メトリクスを理解し、監視することは良い慣行だ。 実際には、
+ロールアウト中にシステムが正常に見えていても、自システムとやり取りする複数の
+システムで失敗が発生した場合、
+ロールアウトを一時停止して調査する十分な正当な理由となる。この監視を体系化するために、<a data-primary="risk management" data-secondary="change management" data-startref="rskman_chngman_supv" data-tertiary="supervision" data-type="indexterm" id="id2467"></a><a data-primary="resilience" data-secondary="change management" data-startref="res_chngman_supv" data-tertiary="supervision" data-type="indexterm" id="id2468"></a><a data-primary="change management" data-secondary="risk management" data-startref="chngman_rskman_supv" data-tertiary="change supervision" data-type="indexterm" id="id2469"></a>の依存関係からの健全性シグナルを、自システムの正常性の指標として含めることができる。</p>
+</div></section>
+<section data-pdf-bookmark="Safe Mitigations" data-type="sect2"><div class="sect2" id="ch17_safe_mitigations">
+<h2>安全な緩和策</h2>
+<p>チームは、<a data-primary="risk management" data-secondary="change management" data-tertiary="reverting changes" data-type="indexterm" id="rskman_chngman_rev"></a><a data-primary="resilience" data-secondary="change management" data-tertiary="reverting changes" data-type="indexterm" id="res_chngman_rev"></a><a data-primary="change management" data-secondary="risk management" data-tertiary="reverting changes" data-type="indexterm" id="chngman_rskman_rev"></a><a data-primary="mitigations" data-secondary="reverting system changes" data-type="indexterm" id="mit_revsyschng"></a>自身のシステムで何が変更されたかを把握し、汎用的なまたは具体的な緩和策を用いて、
+それらの変更を安全に元に戻せるようにすべきだ。いくつかの
+<a href="https://oreil.ly/F334I">汎用的な
+緩和策としては</a>、次のようなものがある：</p>
+<dl>
+<dt>排水</dt>
+<dd>
+<p>失敗の兆候が見られない他の場所へトラフィックを移行する。</p>
+</dd>
+<dt>ロールバックする</dt>
+<dd>
+<p>システムを正常が確認されている状態にロールバックする。最も一般的なのは、
+バイナリ（例：コードにバグがある場合）やデータ（例：ビルドパイプラインが
+新しいデータを誤って生成した場合）である。</p>
+</dd>
+<dt>サイズアップ</dt>
+<dd>
+<p>容量（例：
+レプリカ、クォータ）を追加して、オーバーロードやサービスコストの増加に対処する。これは費用がかかり一時的な措置となるが、システムをスケールさせるためのより
+恒久的な解決策を講じるまでの時間を稼ぐことができる。</p>
+</dd>
+<dt>劣化</dt>
+<dd>
+<p>機能の一部を制限してクラッシュを回避し、
+システムを稼働させたままにすることで、過負荷やその他の特定の状況を管理する。</p>
+</dd>
+<dt>ブロック</dt>
+<dd>
+<p>過度なリソースを消費する新たな「死のクエリ」や、
+システム全体に影響を与えるその他のクライアントの振る舞いに遭遇した場合は、
+それをブロックする仕組みを用意しておく。</p>
+</dd>
+</dl>
+<p>ロールバックを使用してシステムを元に戻すことは、望ましい安全な緩和策となり得る
+（バイナリ、設定データ、データについて）。これは、以前のバージョンが依然として動作するという信頼性がより高いからである（ただし、新しいロジックがすでにデータを変更しており、それが古いロジックと互いに同時使用できない場合など、
+常にそうであるとは限らない）。 ロールバックが役に立たない場合
+（例えば、以前の状態を有効に復元できなくなった場合など）、
+安全にロールフォワードを完了できるよう準備しておくことも賢明だ。</p>
+<p>必要な際に関連する緩和策が利用可能であり、正しく機能するよう定期的にテストされ（すなわち、
+予期せぬ副作用を伴わずに期待通りの変更が行われること）、また、
+担当者がその使用方法を理解し、躊躇なく実行できるよう、
+事前に練習しておくためのプロセスを確立すべきだ。
+例えば、ロールバックが可能だと思っていたが、
+障害発生時にそれができないことに気づく場合もある。事前に練習し、妥当性確認とテストを行う必要がある。</p>
+<p>最後に、緩和策は依然として、変更管理の
+すべての原則（段階的な展開、並行処理、監視）に準拠している必要がある。もし
+システムの状態が変更され、ロールバックを行うと新たな
+不具合状態が生じるだけとなる場合は、<a data-primary="risk management" data-secondary="change management" data-startref="rskman_chngman_rev" data-tertiary="reverting changes" data-type="indexterm" id="id2470"></a><a data-primary="resilience" data-secondary="change management" data-startref="res_chngman_rev" data-tertiary="reverting changes" data-type="indexterm" id="id2471"></a><a data-primary="change management" data-secondary="risk management" data-startref="chngman_rskman_rev" data-tertiary="reverting changes" data-type="indexterm" id="id2472"></a><a data-primary="mitigations" data-secondary="reverting system changes" data-startref="mit_revsyschng" data-type="indexterm" id="id2473"></a> を活用して早期にそれを検出するよう努めるべきだ。</p>
+</div></section>
+<section data-pdf-bookmark="Risk Tolerance" data-type="sect2"><div class="sect2" id="ch17_risk_tolerance">
+<h2>リスク許容度</h2>
+<p><a data-primary="risk management" data-secondary="change management" data-tertiary="risk sensitivity" data-type="indexterm" id="id2474"></a><a data-primary="resilience" data-secondary="change management" data-tertiary="risk sensitivity" data-type="indexterm" id="id2475"></a><a data-primary="change management" data-secondary="risk management" data-tertiary="risk sensitivity" data-type="indexterm" id="id2476"></a>システムや組織のリスク許容度が異常に低くなる
+時期があるかもしれない。こうした敏感な時期の変更には、さらなる
+精査が必要となる。重要なイベントの前には、停止の確率を低減するために、
+変更の頻度を減らしたり、監視を強化したりするとよいだろう。対策としては、変更の段階性を高めること、
+変更の同時実行数を減らすこと、変更を延期することなどが挙げられる。どのシステムが影響を受け、
+どのくらいの期間、どの程度の影響を受けるかは、状況次第である。</p>
+<p>感度が高まり、サービス停止のリスクが高まることを踏まえ、Googleでは
+本番環境への変更を最小限に制限する運用期間を定義し、定期的に
+適用している。これらの期間中は、安定性と
+信頼性を確保するため、本番システムへの非必須なコード
+デプロイが一時停止される。また、それほど敏感ではない、より日常的な
+本番環境の状況に対応するため、いくつかの中間レベルも定義されている。以下に
+各レベルの概要を示す：</p>
+<dl>
+<dt>標準感度</dt>
+<dd>
+<p>標準的な本番環境の運用手順に従って、
+機能開発とロールアウトを進める。</p>
+</dd>
+<dt>中感度</dt>
+<dd>
+<p>日常的なビルドや
+ロールアウトは通常通り進めるが、チームがリスクが高いと判断した変更は延期する。</p>
+</dd>
+<dt>高感度</dt>
+<dd>
+<p>ロールアウトを、影響範囲が
+狭い、または価値が高いとみなされる変更タイプ（不具合修正、定期的なクォータ変更、
+特定の場所に限定されたインフラの立ち上げ、あるいは重要なセキュリティ修正）のみに
+限定する。</p>
+</dd>
+<dt>最高感度</dt>
+<dd>
+<p>すべての任意の本番環境変更および
+進行中のロールアウトを一時停止する。バグ修正および重大なセキュリティ修正のみ
+継続を許可する。</p>
+</dd>
+</dl>
+<p>例えば、スタッフ数が少ない繁忙期の休暇期間や、
+会社が重要なリリースに向けて準備を進めており、
+サービス中断の可能性を最小限に抑えたい場合などに、
+類似の慣行を開発し、適用することができる。</p>
+</div></section>
+<section data-pdf-bookmark="Defense in Depth" data-type="sect2"><div class="sect2" id="ch17_defense_in_depth">
+<h2>多層防御</h2>
+<p><a data-primary="risk management" data-secondary="change management" data-tertiary="defense in depth" data-type="indexterm" id="id2477"></a><a data-primary="resilience" data-secondary="change management" data-tertiary="defense in depth" data-type="indexterm" id="id2478"></a><a data-primary="change management" data-secondary="risk management" data-tertiary="defense in depth" data-type="indexterm" id="id2479"></a><a data-primary="defense in depth" data-type="indexterm" id="id2480"></a>の一般的な原則として、問題はソフトウェア開発ライフサイクル全体および変更
+管理の過程で、可能な限り早期に
+検出されるべきだ。理想的には、本番環境へのすべての変更（手動・自動化を問わず）を、予期せぬ
+異常事態が発生した場合に、先手を打ってブロックできるよう
+実装しておくことが望ましい。 覚えておくべきことは、
+テストによって検出され展開が阻止された
+破壊的変更や、データプッシュ中にアプリケーションによって
+検出された変更については、インシデント対応担当者が
+緩和措置を講じる必要がなくなるため、アプリケーションの
+レジリエンスが発揮されるということだ。Googleのアプローチとして、機能フラグと緊急停止の2つの例を挙げることができる。</p>
+<p><em>機能フラグとは</em>、潜在的に
+大きな影響を及ぼす変更を完全に実装しつつ、設定
+フラグがデフォルトの「無効」から「有効」に変更されるまで無効にしておくコーディング<em>手法だ</em>。 これは、
+互いに同時使用できない振る舞いを導入する場合や、グローバル
+データ、あるいはそのようなデータを生成するシステムに変更を加える場合に利用できる。この解決策により、
+ロールバックは単純な設定変更で済むようになり、同時進行中の
+無関係な変更の影響を受けない。フィーチャーフラグは一般的に、
+バイナリのロールバックよりも依存関係が少ない。バイナリの取得、
+ファイルシステムの変更、コンテナの再構築を必要としないからだ。もし
+振る舞いを無効化することが安全であれば、フィーチャーフラグを使用することでダウンタイムを短縮できる。
+最大の価値を引き出すためには、開発者はフィーチャーフラグを適切に実装するための
+ガイドラインを一貫して遵守すべきだ（例：現在のすべての機能にフィーチャーフラグを
+導入し、フラグの衛生管理を維持することで、フラグの
+意図を推論しやすく、安全に使用できるようにする）。</p>
+<p><em>緊急停止とは</em>、あらかじめ定義された本質的に安全な方法で、システムに
+その活動を停止させたり、振る舞いを変更させたりするものだ。その安全性は
+信頼性にとって不可欠であるだけでなく、緩和策の発動を決定する際の
+心理的安全性にも寄与する。例えば、Googleには
+マシンのカーネルやファームウェアを更新するシステムがある。 予期せぬ振る舞いが確認され、
+その要因がまだ解明されていない場合、一部のマシンまたはすべてのマシンに対する
+変更を一時停止することが可能だ。この
+緊急停止の作動は周囲に大きく影響を与える可能性があるため、人々は、
+それによって新たな失敗が発生しないこと、また、
+より重要な移行が遅延している場合には展開を再開できることへの
+信頼性を必要とする。</p>
+<p>要約すると、一連の独立したシステムが、システムのソフトウェアスタックと実行環境の全体的な
+正常性を監視し、障害が検出された場合は進行中の変更を
+減速または停止させるべきだ。システムのクライアントからのシグナルは、
+状況認識を提供し、変更中のシステムの正常性を評価するのに役立つ。 最近の基準値と比較して
+より多くの障害が報告されている場合にアラートを発信できれば、チームは
+自システム外の要因を
+積極的に調査するようプロンプトされ、インシデント対応の効率が向上する。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Dependency Management" data-type="sect1"><div class="sect1" id="ch17_dependency_management">
+<h1>依存関係管理</h1>
+<p>依存関係管理<a data-primary="risk management" data-secondary="dependency management" data-type="indexterm" id="id2481"></a><a data-primary="resilience" data-secondary="dependency management" data-type="indexterm" id="id2482"></a><a data-primary="dependency management" data-type="indexterm" id="id2483"></a> とは、システムが他のシステムにどのように依存しているか、
+また、他のシステムが安全に自システムに依存できるようにする方法に関するものだ。これは、
+システムを構成する構成要素やアセットのレベルにも適用される。</p>
+<p>各チームは依存関係を積極的に管理し、システムの信頼性要件を満たすための
+適切な信頼性目標が設定されていないシステムへの依存を
+避けるべきだ。システム構成要素
+（例：RPCベースのマイクロサービス、データベース）やサプライチェーン
+（例：ソフトウェアライブラリ、ファームウェア、ハードウェア）が、
+ユーザが期待する全体的な機能にどのような影響を与えるかを理解すれば、
+エンジニアリングリソースをより効果的に配分し、リスクを管理できる。 また、依存関係を定期的に見直すことで、
+変化に積極的に対応できる。例えば、
+ごく一部のビジネスロジックが重要になったにもかかわらず、
+その依存関係に対して十分な信頼性が確保されていないことに
+気づく場合がある。</p>
+<p>関数の依存関係ツリーの階層が深ければ深いほど、単一の失敗が予期せぬ結果を招く可能性が高くなる。依存関係のループ
+（循環依存）や脆弱な依存関係は、実行時に
+デッドロックや連鎖的な失敗のリスクをもたらし、局所的あるいは
+全体的なサービス停止につながる可能性がある。 サプライチェーンの失敗（外部依存関係）は
+ビルドパイプラインを中断させ、サービス停止からの復旧やビジネスの
+成長を遅らせる可能性がある。レジリエンスを考慮した設計では、こうした可能性を想定しておく必要がある。</p>
+<p>システム開発者や運用担当者は、以下のことができる必要がある：</p>
+<ul>
+<li>
+<p><em>システムの構成を記述し</em>、その構成方法や依存関係の性質について、全員が一貫した理解を持てるようにする。</p>
+</li>
+<li>
+<p><em>システムの依存関係を文書化し</em>、重要度に応じて、
+静的およびリアルタイムの両方で、これらの関係を
+監視（および必要に応じて強制）できるようにする。</p>
+</li>
+<li>
+<p><em>システムの利用シナリオを定義し</em>、ユーザが
+安全かつ予測可能な方法でシステムに依存関係を構築できるようする。</p>
+</li>
+<li>
+<p>システムが処理する、あるいは処理しない<em>失敗シナリオを明示し</em>、
+ユーザが構築すべき追加のレジリエンスについて、
+十分な情報に基づいた意思決定を下せるようにする。</p>
+</li>
+<li>
+<p>システムによって間接的にサポートされている<em>ユーザのユースケースを把握し</em>、
+この情報がリスクバーンダウンの優先順位付けや
+関連するコンプライアンス対策に影響を与えるようにする。</p>
+</li>
+</ul>
+<p>これらの能力を組み合わせることで、組織が
+システム間の相互依存関係を分析、監視、監査、および管理し、
+レジリエンスのリスクを特定・管理できるようになる。</p>
+<section data-pdf-bookmark="Representations and Controls" data-type="sect2"><div class="sect2" id="ch17_representations_and_controls">
+<h2>表現と管理手段</h2>
+<p>有用な依存関係<a data-primary="risk management" data-secondary="dependency management" data-tertiary="system representation" data-type="indexterm" id="rskman_depman_sysrep"></a><a data-primary="resilience" data-secondary="dependency management" data-tertiary="system representation" data-type="indexterm" id="rsil_depman_sysrep"></a><a data-primary="dependency management" data-secondary="system representation" data-type="indexterm" id="depman_sysrep"></a>管理には、2つの
+相互に補完し合う成果をもたらすプロセスとツールが含まれる。すなわち、システムを正しく表現することと、
+依存関係に対する期待を維持するための制御を確立することである。</p>
+<p>システムを正しく表現することが最初のマイルストーンだ。システムに属する
+本番環境のアセットをすべて把握し、構成要素ごとに分類し、
+環境やタイプに関するメタデータを付加する必要がある。本番環境のアセットには、
+アプリケーションプロセス、データベース、ノード、およびシステムを
+構築し、起動し、本番環境で稼働させるために必要なその他のリソースが含まれる。
+それぞれについて最も重要な詳細を含め、必要に応じて粒度を高める。</p>
+<p>依存関係管理<a data-primary="risk management" data-secondary="dependency management" data-tertiary="controls" data-type="indexterm" id="id2484"></a><a data-primary="resilience" data-secondary="dependency management" data-tertiary="controls" data-type="indexterm" id="id2485"></a><a data-primary="dependency management" data-secondary="controls" data-type="indexterm" id="id2486"></a>の制御が次のマイルストーンだ。まず、
+構成要素が許可される依存関係を厳格に制限する仕組みが必要だ。
+例えば、ビルド時、設定時、起動時、または実行時に、
+コンパイル済みライブラリや許可された RPC エンドポイントを、
+定義された ACL に対して適切に照合するといった方法がある。次に、
+違反に対するアラートを設定し、望ましくない依存関係が導入された場合に
+通知されるようにする。 最後に、システムの
+表現が常に最新の状態であることを確認し、欠損値や誤ったデータを修正するために
+システム定義に変更を加える。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="ch17_modeling_a_dependency">
+<h1>依存関係のモデル化</h1>
+<p><a data-primary="dependency modeling" data-type="indexterm" id="depmod"></a><a data-primary="models" data-secondary="dependency modeling" data-type="indexterm" id="mod_depmod"></a>の依存関係をモデル化するには、システムの本質的な属性とその依存関係を定義することが役立つ。</p>
+<p>多くの場合、システムの表現は、
+妥当な精度で自動的に生成できる。より正確な表現を作成するには、システム定義を指定することができる。これは、システムの表現を構築する際に、システムを構成する技術資産をどのように分類すべきかを指定する構成ファイルである。</p>
+<p><em>システム定義</em> <a data-primary="system definitions" data-type="indexterm" id="id2487"></a>には、以下の概念を含めることができる。</p>
+<dl>
+<dt>システム</dt>
+<dd>
+<p>所有権、実装、機能、および
+責任に基づいてグループ化された
+運用資産のセットを表す。</p>
+</dd>
+<dt>構成要素</dt>
+<dd>
+<p>同じ機能を提供する
+本番環境のアセットをグループ化する。これらのアセットは、異なるリージョン、
+リリース段階、またはその他の組織単位で運用されている場合がある。</p>
+</dd>
+<dt>構成要素の種類</dt>
+<dd>
+<p>構成要素の中核となる目的（例：ユーザートラフィックの処理、バッチ処理の実行、監視、または運用変更の実行）を記述する。</p>
+</dd>
+<dt>環境</dt>
+<dd>
+<p>本番環境のアセットが
+ビジネスゴールを達成するコンテキストを表し、環境をまたいで一貫性がありながら
+分離されたシステム展開を可能にする。「prod」の構成要素は「staging」の
+ものよりもユーザに直接的な影響を与えるが、「staging」バージョンのシステムも
+「prod」バージョンと同様に動作しなければならない。重要な点として、本番システムは
+非本番環境のアセットに依存してはならない。</p>
+</dd>
+</dl>
+<p><em>依存関係</em> <a data-primary="dependency relationships, attributes" data-type="indexterm" id="id2488"></a>には、以下の属性を含めることができる：</p>
+<dl>
+<dt>メカニズム</dt>
+<dd>
+<p>依存関係が技術的にどのように実現されるか。これには
+次のような形態がある：</p>
+<ul>
+<li>
+<p><em>構成</em>：システム外部の要因に応じてシステムの動作パラメータが変更される場合
+（例：構成やデータのプッシュにより、システムがバックエンドや
+キャッシュに対して使用するアドレスやタイムアウト値が定義される）</p>
+</li>
+<li>
+<p><em>実行</em>：システムロジックの一部が、別の実行環境内の構成要素（例：RPC経由）や
+技術スタック層（例：オペレーティングシステムモジュール経由）によって提供・構成される場合</p>
+</li>
+<li>
+<p><em>物理的</em>：システムが、マシンや
+データセンターの運用に必要な電力・冷却といった有形のリソースを必要とする場合</p>
+</li>
+</ul>
+</dd>
+<dt>重要度</dt>
+<dd>
+<p>依存関係が失敗した場合のシステムへの影響。
+依存関係の失敗に備えるべき程度は、
+その依存関係が提供する機能の重要度によって決まる。重要なユーザージャーニーに
+必要な機能の障害は、ユーザーにとって
+極めて重大な影響を及ぼす可能性がある。依存関係は次のように分類できる：</p>
+<ul>
+<li>
+<p><em>オプション</em>：失敗が発生しても、重要な機能が失われることなく許容できる場合。システムはこの依存関係に対してフォールトトレラントであり、
+適切な場合にはフェイルオープンすべきである。</p>
+</li>
+<li>
+<p><em>要件</em>：失敗が発生すると重要な機能が中断される場合。システムは
+この依存関係に対してフォールトトレラントではなく、これを代替する十分なフォールバックが利用できない場合、
+「フェイルクローズ」または「フェイルセキュア」となる可能性がある。</p>
+</li>
+</ul>
+</dd>
+<dt>条件</dt>
+<dd>
+<p>依存関係が必要とされるシステムライフサイクルの段階。段階には以下が含まれる：</p>
+<ul>
+<li>
+<p><em>ビルド</em>：システムを構築するために要件である（例：コンパイルやインストール）</p>
+</li>
+<li>
+<p><em>起動</em>：システムがユーザが期待する機能の提供を開始するために要件がある</p>
+</li>
+<li>
+<p><em>実行時</em>：<a data-primary="risk management" data-secondary="dependency management" data-startref="rskman_depman_sysrep" data-tertiary="system representation" data-type="indexterm" id="id2489"></a><a data-primary="resilience" data-secondary="dependency management" data-startref="rsil_depman_sysrep" data-tertiary="system representation" data-type="indexterm" id="id2490"></a><a data-primary="dependency management" data-secondary="system representation" data-startref="depman_sysrep" data-type="indexterm" id="id2491"></a><a data-primary="dependency modeling" data-startref="depmod" data-type="indexterm" id="id2492"></a><a data-primary="models" data-secondary="dependency modeling" data-startref="mod_depmod" data-type="indexterm" id="id2493"></a> が稼働中のシステムが期待される振る舞いを行うために必須</p>
+</li>
+</ul>
+</dd>
+</dl>
+</div></aside>
+</div></section>
+<section data-pdf-bookmark="Resilience to Dependency Failures" data-type="sect2"><div class="sect2" id="ch17_resilience_to_dependency_failures">
+<h2>依存関係の失敗に対するレジリエンス</h2>
+<p>依存関係における予期せぬ振る舞いに対するレジリエンスを向上させるには<a data-primary="risk management" data-secondary="dependency management" data-tertiary="dependency failures" data-type="indexterm" id="id2494"></a><a data-primary="resilience" data-secondary="dependency management" data-tertiary="dependency failures" data-type="indexterm" id="id2495"></a><a data-primary="dependency management" data-secondary="dependency failures" data-type="indexterm" id="id2496"></a> 、まず
+広範な失敗カテゴリに焦点を当て、その後、最も頻繁に発生する
+失敗カテゴリへと範囲を広げていく。失敗シナリオを分析する際は、直接的な依存関係に重点を置きつつ、間接的な依存関係も考慮する。</p>
+<p>オプションの依存関係が実際にオプションであることを定期的に実証する。
+システム表現においてオプション（フォールトトレラント）とマークされた
+すべての依存関係に失敗を注入した場合、システムの
+可観測性により、重要な関数において新たな失敗が報告されることはないはずだ。
+アラートが発生した場合は、その原因を発見し、対策を講じる。
+依存関係がオプションであることを確認できない場合は、必須の依存関係とみなすべきだ。</p>
+<p>必須の依存関係については、失敗発生時に
+どのような動作が期待されるかを計画し、その計画が機能することを定期的に実証する。ある
+必須の依存関係に失敗を注入した際、受信するアラートは
+その特定の関数に関するものであり、それ以外のものであってはならない。 また、それらのアラートは、
+失敗の注入を停止した後、自動的に停止すべきであり、
+システムが自律的に回復していることを示すものである。実際に観察される状況が
+これと異なる場合は、そのギャップを発見し、対処する。詳細については、<a data-type="xref" href="ch14.html#ch14_testing_dependencies">「依存関係のテスト」</a>を参照のこと<a data-type="xref" href="ch14.html#ch14_testing_dependencies">。</a></p>
+<p>依存関係の耐障害性を調査・妥当性確認する際は、
+特定の本番環境アセットの種類に適した
+障害注入メカニズムを任意に利用できる。「ステージング」や「開発」といった
+本番環境以外の環境でシステムを使用し、システムの
+反応を観察し、期待される振る舞いに一致するまで改善を行う。また、許容可能な
+エラーバジェットの範囲内で、期待されるレジリエンスが維持されていることを確認するために、本番環境にも時折失敗を注入することを検討する。</p>
+</div></section>
+<section data-pdf-bookmark="Defense of Dependents" data-type="sect2"><div class="sect2" id="ch17_defense_of_dependents">
+<h2>依存関係の防御</h2>
+<p><em>依存関係</em>（<a data-primary="risk management" data-secondary="protecting dependents" data-type="indexterm" id="rskman_protdep"></a><a data-primary="resilience" data-secondary="protecting dependents" data-type="indexterm" id="rsil_protdep"></a><a data-primary="dependents, risk management" data-type="indexterm" id="dep_rskmanag"></a>）の逆は、<em>依存先</em>（<em>dependent）</em>である。つまり、
+システムに依存しているものである。この関係において、システムは別の
+システムの依存先となる。</p>
+<p>自システムの変更（および失敗）が、
+その依存関係、特にミッションクリティカルなシステムにどのような影響を与えるかを検討すべきだ。直接的な
+依存関係だけでなく、自システムを取り巻くより広範なエコシステムへの影響についても
+考慮する必要がある。具体的には、業務上の利用方法、オペレーターの習慣、運用マニュアル、
+システム間のやり取り、復旧手順などが挙げられる。</p>
+<p>障害により、要件を満たす依存関係が機能しなくなった結果、
+複数のシステムが性能低下状態に陥ると想像してみよう。インシデント対応担当者は、
+影響を受けたすべてのシステムに対して、限られたリソースと時間を
+どのように配分するかを決定しなければならない。</p>
+<p class="pagebreak-before less_space">もし依存関係管理プラットフォームが、障害発生したシステムの
+<em>依存先</em>やその重要度、CUJ、および所在地を特定するのに役立つなら：</p>
+<ul>
+<li>
+<p><em>インシデント対応担当者は</em>、重要な依存関係が
+必要とする機能を特定し、その復旧を優先させることができる。復旧に
+かかる時間が長くなるほど（数分から数時間）、この点は重要になる。</p>
+</li>
+<li>
+<p><em>メンテナンス</em>やその他のサービス中断を伴う変更（「制御された
+停止」；<a data-type="xref" href="ch08.html#ch08_implicit_slos">「暗黙のSLO」</a>を参照）<em>の計画担当者は</em>、影響を受ける依存対象が
+起こりうるあらゆる問題に備えるのを支援したり、重要度の低い依存対象が存在する場所から先に変更を開始したりできる。</p>
+</li>
+<li>
+<p><em>自動化を構築するエンジニアは</em>、停止が依存先に
+最も大きな影響を与える場所を特定し、それらの CUJ に対して
+安全な自動失敗処理を（数秒の順序で）優先的に実施できる。</p>
+</li>
+</ul>
+<p>変更管理システムが、各システムに対し、
+現在のリスク許容度を宣言し、それを検出可能にするよう支援する場合、
+依存関係管理システムは、障害の影響を受けたシステムを発見し、
+より厳格な変更審査の適用（または強制）を要請することが可能になる。
+これにより、インシデント対応担当者や自動化されたメンテナンスプロセスは、
+以下の措置を講じることができる：</p>
+<dl>
+<dt>残りの依存関係を保護する</dt>
+<dd>
+<p>システムが
+性能低下モードに入った際は、健全な依存関係に対し、
+変更を一時停止するよう依頼することで、残存機能を保護することが望ましい。例えば、
+それらのリスク許容度を「最高感度」に設定する（
+<a data-type="xref" href="#ch17_risk_tolerance">「リスク許容度」</a>を参照）。これは、
+ミッションクリティカルなシステムや、組織全体にわたる重要な
+変更を展開する際、優先度の低い変更が同時に行われることによるリスクを最小限に抑えるために特に有効だ。</p>
+</dd>
+<dt>フォールバック機能を保護する</dt>
+<dd>
+<p>同様に、システムのフォールバックメカニズム（<a data-type="xref" data-xrefstyle="select:nopage" href="#ch17_managing_fallbacks">「
+フォールバックの管理」</a>を参照）や運用機能（インシデント対応や復旧システムなど）の
+リスク許容度を下げることも検討すべきだ。これにより、すでに機能低下状態にあるシステムの復旧に、<a data-primary="risk management" data-secondary="protecting dependents" data-startref="rskman_protdep" data-type="indexterm" id="id2497"></a><a data-primary="resilience" data-secondary="protecting dependents" data-startref="rsil_protdep" data-type="indexterm" id="id2498"></a><a data-primary="dependents, risk management" data-startref="dep_rskmanag" data-type="indexterm" id="id2499"></a> 無関係な新たな障害が影響することを回避できる。</p>
+</dd>
+</dl>
+</div></section>
+<section class="pagebreak-before less_space" data-pdf-bookmark="Managing Fallbacks" data-type="sect2"><div class="sect2" id="ch17_managing_fallbacks">
+<h2>フォールバックの管理</h2>
+<p>チームは、<a data-primary="risk management" data-secondary="dependency management" data-tertiary="fallback availability" data-type="indexterm" id="id2500"></a><a data-primary="resilience" data-secondary="dependency management" data-tertiary="fallback availability" data-type="indexterm" id="id2501"></a><a data-primary="dependency management" data-secondary="fallback availability" data-type="indexterm" id="id2502"></a> 必要な依存関係の代替手段（フォールバック）の可用性を評価すべきだ。
+それらの依存関係が失敗した場合、許容範囲を超えて
+SLOに違反する可能性があるときは特にそうだ。影響を受けたシステムを、破損または欠陥のある依存関係の代替バージョンに
+「切り替える」ことができれば、停止時間を短縮できることが多い。</p>
+<p>例えば、システムの以前のバージョンを構築・維持したり、
+依存関係が少なく、かつ／または機能が限定された、
+完全に独立した実装を用意したりすることができる。Googleでは、
+メインシステムの機能が特に重要であり、
+避けられない追加コストを正当化できる状況において、
+これら両方のアプローチを慎重に活用している。それぞれに強みと短所がある：</p>
+<ul>
+<li>
+<p>以前のバージョン（古いリリースを使用するだけでよい）を、
+別の環境や障害ドメイン（次の
+セクションで説明する）で稼働させ続けるのは簡単だ。欠点は、そのバージョンが
+メインシステムと多くの部分を共有しており、それらの部分の失敗は、この
+「フォールバック」ではカバーされない点だ。</p>
+</li>
+<li>
+<p>完全な代替システムを構築するには、既存の実装との互換性や
+互換性を維持する必要があるため、はるかにコストがかかる。
+利点は、運命を共有する部分がほとんどない完全に独立したスタックを
+作成できることで、その結果、プライマリシステムとフォールバックの両方を
+機能停止に追い込む可能性のある失敗の種類が極めて少なくなることだ。</p>
+</li>
+</ul>
+<p>これを支えるため、多くの依存関係を持つシステムは、
+独自のフォールバック（例：以前のバージョン、依存関係の低い
+実装など）を提供する責任を負うべきだ。これらの代替手段を提供する必要性は、
+システムの重要度によって異なる――例えば、本番システムの管理に不可欠な
+システムには、より強力なフォールバックオプションが求められる。オプションの依存関係については、フォールバックを管理するコストが
+それに見合わない場合もある。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Failure Domains" data-type="sect1"><div class="sect1" id="ch17_failure_domains">
+<h1>障害ドメイン</h1>
+<p>サービス<a data-primary="risk management" data-secondary="failure domains" data-type="indexterm" id="rskman_fluredom"></a><a data-primary="failure domains" data-type="indexterm" id="faildoms"></a><a data-primary="resilience" data-secondary="failure domains" data-type="indexterm" id="res_faildom"></a><a data-primary="services" data-secondary="failure domains" data-type="indexterm" id="srvs_fluredoms"></a>を複数の独立した障害ドメインに分割することで、
+そのサービスにおける広範囲かつグローバルなサービス停止のリスクを低減できるが、それは
+正しく行われた場合に限られる。そうでなければ、安全という幻想に過ぎない可能性がある。もし
+障害ドメインが完全に独立していない場合、単一の
+障害ドメインがダウンするだけで他のドメインにもサービス停止が波及し、
+システム全体がダウンする恐れがある。</p>
+<p>システムに組み込まれた冗長性を最大限に活用するには、
+単一の失敗（または一連の関連する失敗）によって
+影響を受けるサービスインスタンスの数を制限することが重要だ。 そのためには、
+アプリケーションのサービス提供パス（クライアントから
+バックエンドまで）、内部の依存関係（構成要素間のやり取りや
+上流サービスとの連携）、そして上流インフラが
+保証できる失敗ドメイン（例：論理的および／または物理的な分離単位としての
+クラウドリージョン）を評価する必要がある。</p>
+<p>失敗を検討する際は、自らが制御できるものと、
+インフラが保証するものを区別する。どの失敗に対処すべきかを
+決定したら、インフラが<em>保証を</em>
+果たせなくなる事態に備えて計画を立てる。前述の通り、確率の高い失敗と低い失敗では、
+計画や準備の仕方を変える必要がある。</p>
+<p>目標は、あるドメイン（例：クラスタ、
+パーティション、リージョン）での失敗が、実用的かつ効率性の高い範囲を超えて
+他のドメインに混乱を及ぼさないようにすることだ。
+分離とコロケーションが最も重要な箇所を特定し、アプリケーションを
+自立したパーツに分割できるアーキテクチャと
+デプロイ戦略を目指す。 各部分は、必要なすべての依存関係
+（許可されたグローバルな上流システムや
+データを除く）を含み、利用状況の変化や
+失敗による局所的なボトルネックに対処できるよう、他の部分とは独立して
+容量を拡張したり修復したりできる必要がある。最も単純な戦略は、スタック全体をローカルで実行することだが、
+その場合でも、検討し最適化すべき<a data-primary="risk management" data-secondary="failure domains" data-startref="rskman_fluredom" data-type="indexterm" id="id2503"></a><a data-primary="failure domains" data-startref="faildoms" data-type="indexterm" id="id2504"></a><a data-primary="resilience" data-secondary="failure domains" data-startref="res_faildom" data-type="indexterm" id="id2505"></a><a data-primary="services" data-secondary="failure domains" data-startref="srvs_fluredoms" data-type="indexterm" id="id2506"></a>の選択肢がいくつか存在する。</p>
+<section data-pdf-bookmark="Type of Failures and Domains" data-type="sect2"><div class="sect2" id="ch17_type_of_failures_and_domains">
+<h2>失敗の種類とドメイン</h2>
+<p><a data-primary="risk management" data-secondary="failure domains" data-tertiary="types" data-type="indexterm" id="rskman_fluredom_tps"></a><a data-primary="failure domains" data-secondary="types" data-type="indexterm" id="faildoms_tps"></a><a data-primary="resilience" data-secondary="failure domains" data-tertiary="types" data-type="indexterm" id="res_faildom_tps"></a><a data-primary="services" data-secondary="failure domains" data-tertiary="types" data-type="indexterm" id="srvs_fluredoms_typs"></a>システムを障害ドメインに分割する方法は、多くの場合、
+期待される失敗の性質に依存する。大まかに言えば、アプリケーションの失敗は
+以下の原因で発生し得る：</p>
+<ul>
+<li>
+<p><em>クライアントの動作</em>（例：「死のクエリ」）</p>
+</li>
+<li>
+<p><em>アプリケーション構成要素の</em>振る舞いややり取り（例：最近のロールアウトやデータプッシュ後に、必須の依存関係がクラッシュし始めること）</p>
+</li>
+<li>
+<p><em>上流インフラの</em>障害（例：クラウドプロバイダーのAPIの停止）</p>
+</li>
+<li>
+<p><em>物理インフラの</em>障害（例：データセンターの冷却システムの障害により、
+ゾーン内の複数のマシンがシャットダウンされる）</p>
+</li>
+</ul>
+<p>障害の性質によって、適用可能な障害範囲が決まることが多く、
+それによってシステムアーキテクチャ内に「隔離壁」を構築する
+助けとなる。Googleでは、開発者が障害ドメインを定義する際、以下の種類の隔離が有用であることが分かっている：</p>
+<ul>
+<li>
+<p><em>論理的な地理的隔離</em>：システムを含むリージョン、ゾーン、およびノードの
+隔離。</p>
+</li>
+<li>
+<p><em>論理的な機能的隔離</em>：どのクライアントが使用を許可されているかに基づく、システム関数の隔離。</p>
+</li>
+<li>
+<p><em>インフラストラクチャの分離</em>：ハードウェアラックおよびネットワーク
+<span class="keep-together">インフラストラクチャを</span>横断した分離<span class="keep-together">。</span></p>
+</li>
+<li>
+<p><em>運用上の分離</em>：システムを変更するための十分な資格情報と権限を持つ、
+オペレーターと自動化の分離。</p>
+</li>
+</ul>
+<p>論理的な地理的分離は、失敗ドメインを定義する一般的な方法である
+（例：Cloudデプロイにおけるゾーンやリージョン）。 特定のアプリケーションにおいてグローバルなサービス停止が
+許容できない場合は、1つのリージョン内の複数のゾーンに、
+さらには複数のリージョンにデプロイする。これにより、
+特定の一般的な物理的失敗だけでなく、個々のシステム内の
+ソフトウェア失敗やロールアウトからも保護される。コスト削減のために
+保守的なフットプリントを選択する場合は、新しいリージョンでの迅速な
+立ち上げに向けた、明確かつ定期的にテストされた計画を準備しておく。</p>
+<p>論理的な機能分離は、特定の機能（論理パーティション分割）
+またはユーザグループ（ユーザーシャーディング）専用のアプリケーション
+スタックを実行することで実現できる。例えば、特定の機能や
+異なるユーザ層には、異なる形態のコンピューティングリソースやカスタマイズされたコンピューティングコンテナが必要となる場合があり、それぞれが
+独自の障害ドメインとなり得る。</p>
+<p>インフラストラクチャの分離により、すべての
+サーバが単一のラック内で稼働したり、単一のネットワーク
+ドメイン経由でアクセス可能になったりすることを防ぐ（ラックやネットワークが論理的か物理的かを問わない）。これらの
+失敗ドメインに対する可視性と制御は、利用可能なインフラストラクチャの
+機能の一つであり、理想的にはデフォルトで適用されるものである。もし
+そのような失敗が発生した場合は、独自の
+緩和策を開発する必要があるかもしれない。</p>
+<p>運用上の分離とは、変更管理の原則に従いながらも、システムが機能し続け、ユーザの需要に応えるために必要な運用
+能力の喪失を回避することに重点を置くものである。これには、通常の更新や失敗後の修復なども
+含まれる。 例えば、
+システムを迅速かつ安全に変更できるほど十分に理解しているオンコール担当者が
+必要であり、そうしたオンコール担当者には適切なプレイブックや
+ツールが求められる。Googleでは通常、オンコールチームを2つのシャードにパーティション分割し、
+異なる時間帯でオンコール業務を担当させ、各シャードから2名のオンコール担当者（プライマリとセカンダリ）を
+同じシステムに代入している。 その結果、現在のオンコール担当者は
+1人のローカル・フォールバック担当者と、リモート・フォールバックチームからさらに2人の支援を受けられるため、
+シフト中にオンコール担当者が利用できなくなっても
+システムはレジリエンスを維持できる。さらにGoogleでは、通常のプレイブックサーバが
+障害の影響を受ける場合に備え、オンコール担当者がプレイブックに
+アクセスできる方法を複数用意している。その結果、運用能力も
+上流のインフラ障害から隔離される。</p>
+<p>まず、どの障害ドメインのカテゴリに備えるかを決定し、
+残りの対応については反復的に進める。組織レベルでは、
+製品の要件やビジネスニーズを考慮した適切な障害ドメインの分類法を定義し、
+開発者やSREが何を優先すべきか、<a data-primary="risk management" data-secondary="failure domains" data-startref="rskman_fluredom_tps" data-tertiary="types" data-type="indexterm" id="id2507"></a><a data-primary="failure domains" data-secondary="types" data-startref="faildoms_tps" data-type="indexterm" id="id2508"></a><a data-primary="resilience" data-secondary="failure domains" data-startref="res_faildom_tps" data-tertiary="types" data-type="indexterm" id="id2509"></a><a data-primary="services" data-secondary="failure domains" data-startref="srvs_fluredoms_typs" data-tertiary="types" data-type="indexterm" id="id2510"></a> どのように実装すべきかを
+指針とする。</p>
+</div></section>
+<section data-pdf-bookmark="Aligning Failure Domains" data-type="sect2"><div class="sect2" id="ch17_aligning_failure_domains">
+<h2>障害ドメインとの整合</h2>
+<p><a data-primary="risk management" data-secondary="failure domains" data-tertiary="aligning deployments to" data-type="indexterm" id="rskman_fluredom_algndep"></a><a data-primary="failure domains" data-secondary="aligning deployments to" data-type="indexterm" id="faildoms_algndeps"></a><a data-primary="resilience" data-secondary="failure domains" data-tertiary="aligning deployments to" data-type="indexterm" id="res_faildom_algndeps"></a><a data-primary="services" data-secondary="failure domains" data-tertiary="aligning deployments to" data-type="indexterm" id="srvs_fluredoms_algndep"></a>システムのデプロイメントを障害ドメインに整合させることは、
+レジリエンス設計の中核であり、ハードウェア、
+ネットワーク、またはコーディングロジックの単一の障害によって、
+期待以上にシステムの広範囲が混乱することを防ぐ。適切に整合されたデプロイメントは、
+組織の運用、復旧、およびキャパシティ計画の能力を向上させる。</p>
+<p>システムのアーキテクチャを物理的
+および論理的なドメインの境界に合わせて設計する場合、構成要素のグループ全体を一度に失う準備ができていない限り、
+そのグループが単一の失敗ドメインにのみ存在してはならない。
+各グループが、該当する
+すべての種類の失敗ドメイン（例：リージョン、ゾーン、デバイス、ネットワークファブリックなど）にわたって、複数の失敗ドメインにまたがっていることを確認する。</p>
+<p><a data-type="xref" href="#ch17_fig01">図17-1を参照のこと。</a>任意のノードは、いずれかのゾーンおよび
+リージョンに属することになる。システムが2つのリージョンに均等に分散され、各リージョンに2つのゾーンがあり、ノードがそれらのゾーンに均等に分散されている場合、1つのゾーンが失われても、グローバル容量の最大25％の損失にとどまる。一方、リージョンごとに1つのゾーンしか使用せず、アンチアフィニティ対策を無視した場合、<sup><a data-type="noteref" href="ch17.html#id2511" id="id2511-marker" translate="no">3</a></sup> グローバル容量の50％を失うリスクが生じる。</p>
+<figure><div class="figure" id="ch17_fig01">
+<img alt="Diagram illustrating a global deployment split evenly across two regions and four zones, each hosting nodes for application instances." src="assets/sre2_1701.png"/>
+<h6><span class="label">図17-1. グローバル </span>デプロイの例</h6>
+</div></figure>
+<p>システムの本番環境スタックの下位層に共通の依存関係が存在するかどうかは、
+把握できていないかもしれない。<a data-type="xref" href="#ch17_fig01">図17-1</a>からわかるように、それらのノードも、あるゾーンに割り当てられたクラスタ内のデータセンターラックに配置されることになる。それらの
+層を管理するインフラチーム（またはクラウドサービスプロバイダー）も、
+障害ドメインを整合させるべきである。</p>
+<p>避けるべきもう一つのアンチパターンは、システム構成要素を
+過度に分散させることだ。これにより、レジリエンスが低下する可能性がある。システムに、別々のネットワークファブリック上に存在する
+2つの相互作用する構成要素がある場合、これは
+（ネットワークの多様性という点で）良いアイデアのように思えるかもしれないが、それは各ネットワークファブリックに、
+それぞれの構成要素のレプリカがあり、ローカルの対応構成要素とのやり取りを
+優先するように構成されている場合に限られる。そうでなければ、いずれかのネットワーク
+ファブリックが障害を起こした瞬間に、システムはそのやり取りを失うことになる。</p>
+<p>最後に、障害ドメインのインスタンスの規模を管理すべきだ。
+例えば、トラフィックが増加し、それに合わせて容量ニーズが一致する場合は、既存の
+ゾーンを拡大するのではなく、ゾーンを追加することを検討し、万が一失うことになり得る個々のゾーンの規模が
+許容範囲内に収まるようにすべきだ。 この種のスケーリング戦略は、
+成長の選択肢を増やすだけでなく、フェイルドメインが
+「大きすぎて失敗できない」状態になったり、サンダーリング・ハード効果（大規模なフェイルドメインが
+障害を起こすと、そのトラフィックがより小規模な代替フェイルドメインを圧倒し、再起動時には大規模ドメイン自体も
+過負荷に陥る現象）によって連鎖的な障害を引き起こすリスクを低減する。 大規模な失敗ドメインが失敗するたびに、そのセグメントのトラフィックを排出するといった一般的な緩和策は、
+残りのドメインへの負荷が増加するため、安全でなくなる可能性がある。そのような場合、
+トラフィックのシフトを制限することで、<a data-primary="risk management" data-secondary="failure domains" data-startref="rskman_fluredom_algndep" data-tertiary="aligning deployments to" data-type="indexterm" id="id2512"></a><a data-primary="failure domains" data-secondary="aligning deployments to" data-startref="faildoms_algndeps" data-type="indexterm" id="id2513"></a><a data-primary="resilience" data-secondary="failure domains" data-startref="res_faildom_algndeps" data-tertiary="aligning deployments to" data-type="indexterm" id="id2514"></a><a data-primary="services" data-secondary="failure domains" data-startref="srvs_fluredoms_algndep" data-tertiary="aligning deployments to" data-type="indexterm" id="id2515"></a> による副作用を管理する方が
+良い場合がある。</p>
+</div></section>
+<section data-pdf-bookmark="Recovering Failure Domains" data-type="sect2"><div class="sect2" id="ch17_recovering_failure_domains">
+<h2>障害ドメインの復旧</h2>
+<p>すでに<a data-primary="risk management" data-secondary="failure domains" data-tertiary="recovering" data-type="indexterm" id="rskman_fluredom_recvr"></a><a data-primary="failure domains" data-secondary="recovering" data-type="indexterm" id="faildoms_recvr"></a><a data-primary="resilience" data-secondary="failure domains" data-tertiary="recovering" data-type="indexterm" id="res_faildom_recvr"></a>述べたように、小規模な失敗を封じ込め、
+それが広範囲なサービス停止に発展しないようにすることの重要性は明らかだ。障害ドメインを整合させるための最低限の
+要件は、必要な
+依存関係がすべてローカルな障害ドメイン内で利用可能であることである（
+同じ依存関係を提供するリモート障害ドメインがいくつあるかには
+かかわらず）。これは、
+各システムごとの費用対効果や合理性の範囲内で、
+可能な限り多くの種類の障害ドメインについて当てはまるべきだ。</p>
+<p>しかし、複数の障害ドメインに対するレジリエンスを確保する設計、あるいは緩和に時間がかかりすぎて複数の障害ドメインがダウンしてしまうような失敗への対応を設計することも依然として重要だ。言い換えれば、すべての障害ドメインがダウンした場合に備えた戦略が必要である。 インシデント対応担当者は、安全な緩和策を適用し、より広範な緩和策を発動し、「最高感度」の変更モードを有効化することで、失敗の拡大を食い止めようとする。しかし、最終的に失敗の拡大が食い止められたとしても、容量の一部は依然として機能停止状態または使用不能なままである可能性がある。状況によっては、多くの失敗ドメインにわたって修正作業を繰り返さなければならない場合もある。</p>
+<p>システムのRTOが24時間であると仮定する。（RTO、RPO、RWOについては<a data-type="xref" href="ch16.html#ch16_slos">「SLO」</a>で解説している。）これは、24時間以内にサービスを復旧させる検証済みの方法を用意しなければならないことを意味する。その時間枠内で容量のギャップを埋め、必要な機能を復旧できない場合、約束は破られることになる。 システムが重要であり、ユーザがRTOをほぼゼロと期待している場合、これは正常なレプリカへのほぼ瞬時の
+フェイルオーバーを意味し、そのためには重要なデータを
+複数のレプリカにリアルタイムで書き込む必要があるかもしれない。失敗によって
+あまりにも多くのレプリカが影響を受けている場合、重大なSLO違反を防ぐ鍵は、
+失敗の拡大速度よりも速く、機能停止したレプリカを完全な機能状態に
+回復させることにある。</p>
+<p>複数の障害ドメインにわたる失敗の拡大を食い止め、
+アプリケーションを復旧させるためには、運用チームには少数の
+機能が必要となる。チームは以下の手順を実行する方法を知っておくべきだ：</p>
+<ol>
+<li>
+<p>システムの障害の影響を受けるドメインを<em>隔離する</em>。その障害ドメイン内の構成要素がクライアントへのサービス提供を行ったり、影響を受けていない障害ドメインに影響（「汚染」）を与えたりしないよう、それらの構成要素を、影響を受けていないドメインの意思決定および実行パスから事実上除去する。</p>
+</li>
+<li>
+<p>そこでシステムを<em>修復する</em>。他のドメインに依存することなく、隔離された失敗
+ドメイン内でシステムを修復する。便宜上、他の失敗ドメインを利用することは許容される場合もあるが、これが唯一の
+手段である場合、サバイバビリティのリスクが高まる。</p>
+</li>
+<li>
+<p>修復された隔離された失敗ドメインからシステムを<em>再構築する</em>。これにより、
+失敗ドメインの喪失によって失われたシステム容量が回復され、すべての失敗ドメインが失われた場合でも完全な
+復旧（サバイバビリティ）が可能となる。</p>
+</li>
+<li>
+<p>非局所的な失敗ドメインに<em>介入する</em>。この機能により、
+手順1から3を必要な回数だけ繰り返し、その都度
+1つの失敗ドメインを稼働状態に戻すことが可能になる。これらはすべて、単一の健全な
+失敗ドメイン（<a data-type="xref" href="#ch17_preventing_loss">「損失の防止」</a>で取り上げる「完全な」システムコピーなど）から行われる。</p>
+</li>
+</ol>
+<p>最も手っ取り早い方法は、既存の正常なレプリカから復旧を「シード」することだが、
+最大のサバイバビリティを求める場合には、この方法では不十分だ。なぜなら、
+アプリケーションが到達できる正常なレプリカが一つも存在しない状況（例：ネットワーク
+失敗やグローバルデータ内の潜在的なバグなど）を考慮していないからである。 システムの他の部分から切り離して、ローカルな失敗ドメインの復旧を優先することで、発生確率は低いものの
+、すべてのレプリカが機能しなくなったという想定可能なケースにおいて、大規模な損失に対するレジリエンスを高めることができる。</p>
+<p>便宜性も重要だ。なぜなら、システムが故障状態や孤立状態にあると、
+使用可能な状態に戻るまで組織の業務に支障をきたすからだ。
+「修復中」に置かれた構成要素は、
+セキュリティや互換性の変更を含む定期的な更新を受けられなくなる。
+構成要素をオンラインに戻す際、以前に隔離されていた失敗ドメインを再構築する過程で、
+データの一貫性やロジックの一貫性に関する問題を解決しなければならない可能性があることを
+念頭に置いておく必要がある。</p>
+<p>留意すべきその他の落とし穴：</p>
+<ul>
+<li>
+<p>非局所的な失敗ドメインの復旧には、1つのアクターが複数の
+（あるいはすべての）失敗ドメインにわたって変更を加えることによるリスクを緩和するためのチェックとバランスを組み込む必要がある。これは、ある問題を修正した結果、別の問題を引き起こすような状況を避けるという、変更管理の
+原則に従ったものである。</p>
+</li>
+<li>
+<p>本質的にグローバルな権限を持つ復旧機能は、
+安全性が選択された場所でのみ実行されなければならない。これにより、
+停電や侵害・悪用によってこれらの機能が利用不能になるリスクを低減できる。この原則は、フリート全体の復旧作業で使用するセキュリティキーを、ノートPCではなく金庫に保管するのと同様の類似性がある。金庫の方がより安全だからだ。</p>
+</li>
+</ul>
+<p>アプリケーションによっては、障害ドメイン間でトラフィックを分散させる方法をカスタマイズする必要がある場合もある。地理的な分離の場合、ロードバランサを使用するのが標準的な手法であり、例えばクライアント、サーバの
+近接性に基づいて行われる。 機能的な分離の場合、ロードバランサは
+どのユーザのシャードをどのバックエンドグループが処理するかを
+区別する手段を必要とする。これには、ユーザごとの名前付けや、アプリケーション
+バックエンドにおける対応ロジックが必要になる場合がある。物理的な障害ドメインについては、
+必要なインフラストラクチャは通常ドメイン設計の一部であるため、特別な措置は不要だ。ラック同士が相互接続されており、すべての<a data-primary="risk management" data-secondary="failure domains" data-startref="rskman_fluredom_recvr" data-tertiary="recovering" data-type="indexterm" id="id2516"></a><a data-primary="failure domains" data-secondary="recovering" data-startref="faildoms_recvr" data-type="indexterm" id="id2517"></a><a data-primary="resilience" data-secondary="failure domains" data-startref="res_faildom_recvr" data-tertiary="recovering" data-type="indexterm" id="id2518"></a>マシンが互いに到達できることを前提として、
+どのラックのどのマシンを使用するかを選択するだけでよい。</p>
+</div></section>
+<section data-pdf-bookmark="Preventing Loss" data-type="sect2"><div class="sect2" id="ch17_preventing_loss">
+<h2>損失の防止</h2>
+<p>失敗<a data-primary="risk management" data-secondary="failure domains" data-tertiary="global state loss prevention" data-type="indexterm" id="id2519"></a><a data-primary="failure domains" data-secondary="global state loss prevention" data-type="indexterm" id="id2520"></a><a data-primary="resilience" data-secondary="failure domains" data-tertiary="global state loss prevention" data-type="indexterm" id="id2521"></a>ドメインが、グローバル状態の喪失——システムを正しく、あるいはユーザビリティのある既知の状態に戻す能力を制限しうる状態——を防ぐのにどのように役立つかについては、注目に値する。グローバル状態はしばしば避けられず、その管理には特別な注意が必要だ。なぜなら、失敗は
+修復が困難、あるいは不可能なグローバルな混乱を容易に引き起こす可能性があるからだ。</p>
+<p>グローバル状態の一例として、システムがユーザに提供する分散データを保存しているすべての場所を発見するために使用される、
+グローバルにレプリケートされたメタデータが挙げられる。十分な時間があれば、そのような情報を再構築することは可能かもしれないが、
+復旧には非常に長い時間を要し、成功も確実ではない。場合によっては、グローバルデータを静的にコンパイルして配布することで、再構築の必要性を完全に回避できる。実用的な範囲であれば、通常これはより良い選択肢である。</p>
+<p>一般的な原則として、本質的にグローバルなすべての構成要素や関数は、
+少なくとも1つの失敗ドメイン内において、その
+完全かつ正常な状態（データ、設定、バイナリ）を維持できるよう設計されるべきだ。データのバックアップは重要だが、それだけでは
+不十分である。 また、システムが以前にバックアップしたデータを読み込めるように、
+システムの構成要素を（バイナリを正しく設定・起動することで）
+動作可能な状態に復元できなければならない。</p>
+<p>障害ドメインは、システムの
+グローバル状態のコピーを保持することで損失を防ぐのに役立つが、実際にはこれは
+期待以上に困難である。 システムの「完全な」フォールバック用コピーを保持するために、少数のフェイルドメインを指定し、
+それらのコピーを損傷または
+破壊する可能性のある失敗の波及を最小限に抑えるための追加の
+分離層を設けることができる。ソフトウェアロジックにおける偶発的または悪意のあるエラーに起因する失敗（リアルタイムのものや遅延型（「時限爆弾」））は、
+これらのフェイルドメインでの変更が最後に行われ、変更の頻度が
+大幅に低減されれば、
+軽減される可能性がある。 例えば、
+論理パーティション（ユーザやトラフィックの分離など）を使用するシステムでは、
+ロールアウトが複数バージョン分または
+数週間遅延され、緊急ロールアウトが禁止され、監視トラフィックのみが
+許可される「無傷の」パーティションを作成できる。 このような失敗ドメインは、必ずしも「ウォーム
+スタンバイ」として機能するわけではない。これらは緊急トラフィックを処理するためではなく、保存されたグローバル状態を用いて
+他の失敗ドメインを復旧させるためにのみ使用される。</p>
+<p>これが組織にとって価値ある投資であるかどうか、またそうである場合、どのように実装すべきかを判断するにあたって、考慮すべき質問がいくつかある。すべての機能を復旧させるために、
+完全な損失のリスクが高まる前に、いくつの障害ドメインを
+指定すべきか。機能を復旧するために必要なデータは利用可能か、
+そしてその障害ドメイン内で使用できるか。セキュリティ対策が、
+障害発生時に「フェイルクローズ」するように設計されているため、
+復旧を妨げる可能性はないか。</p>
+<p>多層防御は、特に期待される原因や予期せぬ原因によるオーバーロードへの対応に関して、
+リスクの一部を軽減できる。これについては
+次に説明する。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Overload Management" data-type="sect1"><div class="sect1" id="ch17_overload_management">
+<h1>過負荷管理</h1>
+<p>障害ドメイン間の負荷分散<a data-primary="risk management" data-secondary="overload management" data-type="indexterm" id="rskman_ovrldman"></a><a data-primary="resilience" data-secondary="overload management" data-type="indexterm" id="res_ovrldman"></a><a data-primary="overload management" data-type="indexterm" id="ovrldman"></a><a data-primary="traffic management" data-secondary="overload management" data-type="indexterm" id="trafman_ovrldman"></a>と、水平スケーリング
+または障害ドメインの拡大を組み合わせることで、システムの一部への
+オーバーロードを回避するのに大いに役立つ。 しかし、これは、
+需要が急激に急増した場合（例：外部要因や「クエリ・オブ・デス」によるもの）や、
+需要を他の場所にシフトできない場合（例：
+トラフィック固有の要因や、他のすべての失敗ドメインがすでに機能停止している場合）といった
+エッジケースには対処できない。
+過負荷が避けられない場合でも、コンピューティングリソースを有効に活用し続けるためには、
+補完的な機能が必要となる。</p>
+<p>システムがクラッシュし始め、
+トラフィックの処理を完全に停止してしまうと、オーバーロードは広範囲にわたり深刻な被害をもたらす可能性がある。 過度のトラフィックを受け取るシステム
+（合計量かクライアントあたりか、一時的か持続的かを問わず）は、オーバーロードに見合わない形で障害を起こしたり、オーバーロードが終了した後に復旧するために手動介入を
+必要としたりしてはならない。例えば、
+Xの容量でプロビジョニングされているが実際には10Xのトラフィックを受け取っているシステムは、
+0に近い状態ではなくXに近い状態でサービスを提供し続け、オーバーロードが収まれば手動介入なしにXの提供に戻るべきだ。</p>
+<p>過負荷時には、定常時の信頼性が低下することはしばしば避けられないが、
+それは許容できるレジリエンスのトレードオフである。大まかに言えば、ここでは3つのアプローチが考えられる：</p>
+<dl>
+<dt>どのリクエストを優先し、どのリクエストを無視するかをサーバが選択する</dt>
+<dd>
+<p>優先度の低いトラフィックに割り当てられるコンピューティングリソースを削減し、場合によってはゼロにすることも
+適切かもしれない。これにより、優先度の低いトラフィックは、「何の問題もない」にもかかわらず、高い割合（最大100％）のエラーを受け取ることになる。</p>
+</dd>
+<dt>サーバが低品質なレスポンスを返す</dt>
+<dd>
+<p>結果は、古いキャッシュエントリを使用したり、依存関係とのやり取りを減らしたりして提供される可能性がある。例えば、20％の計算でレスポンス品質の80％を達成できる場合、これは有効な選択肢となる。</p>
+</dd>
+<dt>クライアントがサーバへの負荷を軽減する</dt>
+<dd>
+<p>サーバがオーバーロードの兆候を見せ始めたら、クライアントはリクエストレートを調整し、最も有用でコストの低いリクエストを優先させることができる。</p>
+</dd>
+</dl>
+<p>システムは、オートスケーリング、負荷分散、過負荷時の負荷制限、クライアントごとまたはユーザごとのソフトおよびハード
+クォータなどを組み合わせて設計し、過負荷管理手順の有効性を定期的に検証すべきだ。 クライアントコードは、サーバがオーバーロード状態にある際に、
+クライアント側の適応型スロットリング、指数関数的バックオフによる再試行ロジック、
+およびコストや重要度に基づくトラフィックのラベリングを用いて、
+需要を低減するように設計すべきだ。これらすべてが、オーバーロード時の信頼性の低下を軽減する。</p>
+<p>システムのオーバーロードに対するレジリエンスをテストするには、観測されるグッドパットが安定するまでトラフィックを段階的に増加させればよい。グッドパットとはシステムの実効スループットを表し、具体的にはクライアントのリクエストを満たすために正常に完了した作業量を測定する（失敗したリクエストや再試行は含まない）。安定したグッドパットは、いかなるレベルのオーバーロード下でもシステムが確実に実行できる有用な作業量を示す。</p>
+<p>全体的な目標は、過負荷状態でも有用な処理を継続することだ。成功の可否は、システムが最も価値の高い操作を処理し続けられる程度によって判断される。その能力がゼロに低下した場合、システムは事実上機能不全に陥る。レジリエンスの高い<a data-primary="risk management" data-secondary="overload management" data-startref="rskman_ovrldman" data-type="indexterm" id="id2522"></a><a data-primary="resilience" data-secondary="overload management" data-startref="res_ovrldman" data-type="indexterm" id="id2523"></a><a data-primary="overload management" data-startref="ovrldman" data-type="indexterm" id="id2524"></a><a data-primary="traffic management" data-secondary="overload management" data-startref="trafman_ovrldman" data-type="indexterm" id="id2525"></a>システムは、その能力を可能な限り長くゼロ以上に維持し、万が一ゼロに低下した場合でも迅速な復旧を可能にする。</p>
+<section data-pdf-bookmark="Avoiding Cascading Failures" data-type="sect2"><div class="sect2" id="ch17_avoiding_cascading_failures">
+<h2>連鎖的な失敗の回避</h2>
+<p>連鎖的な障害は<a data-primary="risk management" data-secondary="overload management" data-tertiary="cascading failures" data-type="indexterm" id="id2526"></a><a data-primary="resilience" data-secondary="overload management" data-tertiary="cascading failures" data-type="indexterm" id="id2527"></a><a data-primary="overload management" data-secondary="cascading failures" data-type="indexterm" id="id2528"></a><a data-primary="cascading failures" data-type="indexterm" id="id2529"></a> 非常に危険であり、容易に
+システム全体の停止につながる可能性がある。「連鎖」、すなわち「ドミノ効果」は、ある障害が
+システムの一部に損害を与え、その処理能力を低下させ、他の部分にも損害を与えることで発生する。これにより処理能力がさらに低下し、正のフィードバックループが生じて、すぐに制御不能な状態に陥る。</p>
+<p>オーバーロードはリソース不足を招く。CPU、メモリ、
+スレッド、ファイルディスクリプタ、あるいはネットワーク帯域幅の不足は、さまざまな
+二次的影響として現れ、それが雪だるま式に増幅して失敗へと発展する。例としては以下が挙げられる：</p>
+<dl>
+<dt>リクエストの長いキュー</dt>
+<dd>
+<p>CPUが流入するリクエストを
+プロセスしきれないためリクエストが蓄積し、各リクエストに割り当てられたリソースは
+解放されない。</p>
+</dd>
+<dt>リクエストの期限切れ</dt>
+<dd>
+<p>リクエストの遅延が増加すると、RPCのタイムアウトが発生し、リクエストの繰り返しやリソースの浪費につながる。</p>
+</dd>
+<dt>コンテナの再起動</dt>
+<dd>
+<p>コンテナは、割り当てられた制限を超過したり、正常性確認に時間内に応答しなかったりした場合、
+再起動されたり、強制終了されたりする可能性がある。
+これには、スレッドプールやファイルディスクリプタの枯渇によるものも含まれる。</p>
+</dd>
+<dt>キャッシュの無効化</dt>
+<dd>
+<p>再起動されたコンテナ内のプロセスはキャッシュが
+空になっており、これを再構築する必要があるため、計算およびストレージサブシステムに余分な負荷がかかる。</p>
+</dd>
+</dl>
+<p>オーバーロードによる連鎖的な失敗を回避するには、
+システムが失敗せずに耐えられるレベルまでトラフィック量を低減し、
+すでに失敗した処理能力の復旧を可能にする仕組みが必要だ。</p>
+</div></section>
+<section data-pdf-bookmark="Server-Side Controls" data-type="sect2"><div class="sect2" id="ch17_server_side_controls">
+<h2>サーバ側制御</h2>
+<p><a data-primary="risk management" data-secondary="overload management" data-tertiary="load shedding and graceful degradation" data-type="indexterm" id="id2530"></a><a data-primary="resilience" data-secondary="overload management" data-tertiary="load shedding and graceful degradation" data-type="indexterm" id="id2531"></a><a data-primary="overload management" data-secondary="load shedding and graceful degradation" data-type="indexterm" id="id2532"></a><a data-primary="load shedding" data-secondary="overload management" data-type="indexterm" id="id2533"></a><a data-primary="graceful degradation, overload management" data-type="indexterm" id="id2534"></a> のオーバーロードにレジリエンスのあるシステムは、2つの
+機能を備えて設計・構成されている。1つはオーバーロード時にリクエストを拒否すること、もう1つは
+残りのリクエストを、たとえ部分的であっても十分に処理することだ。これらは
+それぞれ、負荷制限とグレースフル・デグラデーションとして知られている。</p>
+<p><em>負荷制限は</em>、オーバーロード条件によってリクエストが失敗せざるを得なくなるまで待つのではなく、
+最初からリクエストを拒否することで、一部のリクエストに
+コンピューティングリソースを費やすことを回避する。それらのリクエストを部分的に処理することで無駄になっていたはずのリソースは、代わりに他のリクエストを完全に処理するために利用可能となる。</p>
+<p>設計上の期待には以下が含まれる：</p>
+<ul>
+<li>
+<p>システムは、リクエストキューの長さ、
+メモリ、利用可能なスレッド数などの客観的な指標を
+組み合わせて、オーバーロード状態を検知できる必要がある。</p>
+</li>
+<li>
+<p>システムは、リクエストに対するトラフィックラベリング（例：RPCサービス
+およびメソッド名、パラメータ）を備え、コストと重要度に基づいて、
+いつそれらを破棄してもよいか（例：中程度、深刻、または極度のオーバーロードレベル時）を示す必要がある。</p>
+</li>
+<li>
+<p>システムは、オーバーロードの状態と、クライアントが再試行すべきかどうかを
+明確に示すエラーステータスを返すべきである（例：「overloaded」は再試行をトリガーする可能性があり、「overloaded; don’t retry」は再試行しないことを示す）。</p>
+</li>
+</ul>
+<p><em>グレースフル・デグラデーションは</em>、受理された
+リクエストに費やすコンピューティングリソースを削減する。機能低下したレスポンスを返すことで、
+負荷制限によりリクエストが拒否された場合のように価値がゼロになるのではなく、ある程度の価値を提供できる。クライアントは、通常よりも精度が低かったりデータ量が少なかったりする
+レスポンスを受け取るが、そのコンピューティングリソースのコストは低くなる。</p>
+<p>設計上の期待事項には以下が含まれる：</p>
+<ul>
+<li>
+<p>システムは、サポートされている各リクエストタイプごとに明確な
+サービス品質低下オプションを備えており、レスポンスの有効性を維持できるようにすべきである（例：キャッシュエントリがどの程度古くなると提供が安全でなくなるか、あるいは部分的な検索結果を返す前に
+検索データの何パーセントをスキップできるか）。</p>
+</li>
+<li>
+<p>システムは、レスポンスの
+メタデータにオプションの品質指標（成功時の異なるステータスコードなど）を追加すべきである。これは、
+レジリエンスの妥当性確認（想定された性能低下が発生したかどうか）に使用され、
+クライアントがサービスの性能低下を検知して対応するのに役立つ。例えば、キャッシュの古さに関するタイムスタンプや、応答時に無視されたデータやバックエンドクエリの割合を含めることができる（ただし、これらの指標が
+誤って外部のエンドユーザに公開されない限り）。</p>
+</li>
+</ul>
+</div></section>
+<section data-pdf-bookmark="Client-Side Controls" data-type="sect2"><div class="sect2" id="ch17_client_side_controls">
+<h2>クライアント側の制御</h2>
+<p>レジリエンスの高いシステムでは、クライアントがクライアント側の<em>再試行ロジックや</em>
+<em>適応型スロットリング</em>を活用することで、オーバーロード状態のサーバへの
+負荷を先制的に軽減できる。このようなクライアントは、サーバが完全な失敗から復旧した際にも同様に反応できる。 （これは、例えばシステムのエンドツーエンドアーキテクチャの一部であるなど、
+システムが影響力を及ぼせるクライアントにのみ適用されることに注意が必要であり、
+また、システムまたは
+組織がクライアント側の制御に関する標準を規定していることを前提としている。）</p>
+<p><em>リトライロジックは</em>、リクエストが失敗した際にクライアントがどのように処理を進めるかを決定する（<a data-primary="risk management" data-secondary="overload management" data-tertiary="request retry logic" data-type="indexterm" id="id2535"></a><a data-primary="resilience" data-secondary="overload management" data-tertiary="request retry logic" data-type="indexterm" id="id2536"></a><a data-primary="overload management" data-secondary="request retry logic" data-type="indexterm" id="id2537"></a><a data-primary="retry logic, overload management" data-type="indexterm" id="id2538"></a> ）。ステータスコードが一時的な（再試行可能な）エラーを示している場合、
+クライアントはリクエストを再試行する可能性がある。設計上の目標は、再試行<em>の方法に関する</em>期待値を設定し、すべてのシステムがその標準に容易に従えるようにすることである。</p>
+<p>設計上の期待事項には以下が含まれる：</p>
+<ul>
+<li>
+<p>クライアントは、指数関数的バックオフを使用すべきである。これにより、サーバの負荷が軽減され、
+負荷制限の必要性が低減される。</p>
+</li>
+<li>
+<p>クライアントは、指数関数的バックオフをランダム化（ジッターを
+導入）すべきである。これにより、同じ短い時間ウィンドウ内でサーバの
+負荷制限の影響を受ける複数のクライアントによる負荷の急増を
+最小限に抑えることができる。これは、通常多くのクライアントを
+抱えるインフラシステムにおいて特に関連がある。</p>
+</li>
+<li>
+<p>クライアントは、サーバが利用できない間に大量の処理が
+キューに蓄積された場合、慎重に再試行を行うべきである。これにより、
+サーバ再起動時に発生しがちなオーバーロード状態を悪化させることを回避できる。これらの再試行は、クライアントのクライアントが
+再試行の連鎖を引き起こさないよう、単一レベルのクライアントに限定すべきである。</p>
+</li>
+</ul>
+<p><em>適応型スロットリングは</em>、成功率に基づいてクライアントのリクエストを動的に<a data-primary="risk management" data-secondary="overload management" data-tertiary="adaptive throttling" data-type="indexterm" id="rskman_olod_adthr"></a><a data-primary="resilience" data-secondary="overload management" data-tertiary="adaptive throttling" data-type="indexterm" id="tisl_olod_adthr"></a><a data-primary="overload management" data-secondary="adaptive throttling" data-type="indexterm" id="olod_adthr"></a><a data-primary="adaptive throttling, overload management" data-type="indexterm" id="adthr_olodman"></a>調整し、
+エラーの発生確率が高い場合にサーバリソースの浪費を避けるためトラフィックを削減する。
+クライアントが最近のリクエストの多くが失敗していることを検知した場合、新しいリクエストの送信を停止し（それらも失敗すると想定して）、最も重要な失敗したリクエストにのみ再試行ロジックを適用することを選択できる。これにより、サーバ側のオーバーロードを大幅に軽減できる。</p>
+<p>設計上の期待事項には以下が含まれる：</p>
+<ul>
+<li>
+<p>クライアントは、リクエストのエラーカテゴリとそれぞれの予想復旧時間を把握し、それに応じてリクエストのスキップタイミングを調整できるようにすべきだ。</p>
+</li>
+<li>
+<p>クライアントは、各カテゴリにおける直近のリクエスト失敗履歴に基づいて、
+エラーが発生する確率を計算し、自己調整を行うべきである。失敗したリクエストの数が増えるにつれて、計算された確率も上昇し、その結果、クライアントはサーバへの
+負荷をさらに低減させることになる。</p>
+</li>
+<li>
+<p>クライアントは、その
+確率を計算する際、重要度情報（例：
+依存関係管理システムの仕様など）を考慮すべきである。重要度の低いワークフローでは、より低いエラー閾値で
+十分である場合がある。</p>
+</li>
+</ul>
+<p>システムが常にクライアントコードを制御できるとは限らないため、
+（公開された仕様書などで）振る舞い指針を明記することは、
+潜在的なクライアントに情報を伝える上で重要だ。 システムが制御
+または影響<em>を与えられる</em>クライアントに対しては、クライアントライブラリを介してデフォルトの実装を提供することが
+さらに望ましい。このようなクライアントライブラリは、HTTPベースのサービスの前にあるAPI
+ゲートウェイに組み込むことも、ユーザー
+アプリケーションに直接組み込むこともできる。Googleでは、クライアント側の制御機能を備えた標準化されたクライアントライブラリを
+頻繁に利用しており、<a data-primary="risk management" data-secondary="overload management" data-startref="rskman_olod_adthr" data-tertiary="adaptive throttling" data-type="indexterm" id="id2539"></a><a data-primary="resilience" data-secondary="overload management" data-startref="tisl_olod_adthr" data-tertiary="adaptive throttling" data-type="indexterm" id="id2540"></a><a data-primary="overload management" data-secondary="adaptive throttling" data-startref="olod_adthr" data-type="indexterm" id="id2541"></a><a data-primary="adaptive throttling, overload management" data-startref="adthr_olodman" data-type="indexterm" id="id2542"></a>を通じてそれらを本番プラットフォームに統合している。</p>
+</div></section>
+<section data-pdf-bookmark="Isolating Overload" data-type="sect2"><div class="sect2" id="ch17_isolating_overload">
+<h2>過負荷の隔離</h2>
+<p>システムが<a data-primary="risk management" data-secondary="overload management" data-tertiary="isolating failures" data-type="indexterm" id="rskman_olod_isoflrs"></a><a data-primary="resilience" data-secondary="overload management" data-tertiary="isolating failures" data-type="indexterm" id="tisl_olod_isoflrs"></a><a data-primary="overload management" data-secondary="isolating failures" data-type="indexterm" id="olod_isoflrs"></a> でオーバーロード状態にある場合、失敗（エラー
+レスポンス）をオーバーロードの原因となっているクライアントのみに隔離し、他のクライアントに影響が及ばないようにするのが理想的だ。</p>
+<p>前のセクションで説明したサーバ側およびクライアントサイドの制御は、
+ユーザごとに適用できる。システムにおいてユーザごとの隔離が重要である場合は、
+使用量のコミットメントに基づくキャパシティのプロビジョニングや、
+そのコミットメントに基づいた<em>ユーザごとのクォータ</em>を検討するとよい。 そうすれば、
+ユーザごとの予算や、
+各過負荷対策メカニズム（負荷制限、グレースフル・デグラデーション、再試行ロジック、適応型スロットリングなど）を制御するパラメータを設計する際に、
+これらのリソースクォータを再利用できる。</p>
+<p>過負荷状態に陥りつつあるシステムにおいては、
+ユーザごとのクォータが超過した際には迅速に対応し、
+過度なトラフィックが過負荷の兆候と直接関連している場合には、
+さらに迅速に対応することが目標となる。例えば、
+CPU過負荷時には、CPU負荷の高いリクエストに対する
+ユーザごとの閾値が<em>比例して調整され</em>、<em>厳格に
+適用される</em>可能性がある。 その結果、影響を受ける各ユーザは、そのユーザのクォータに比例して、X％多くの負荷制限とY％少ない再試行を経験することになる。</p>
+<p>過負荷状態のサーバと通信するクライアントに対しては、過負荷に特有の
+エラーメッセージを通じて、過負荷状態のリソースを緩和するのに役立つ
+具体的な振る舞い変更をユーザに知らせるべきだ。クライアントの再試行
+予算を定義することで、ユーザに過負荷を通知する（例えば、「当面、
+リクエストの送信を一時停止してください」といったステータスメッセージを
+表示する）までの再試行継続時間を制御できる。 サーバ側では、
+オーバーロードに特有のエラーは、オーバーロード状態にあるリソースの負荷を軽減することを目的とすべきだ。</p>
+<p>設計上の期待事項には以下が含まれる：</p>
+<ul>
+<li>
+<p>サーバは、リクエストごとの再試行予算を実装すべきである。同じ
+種類のリクエストが X 回失敗した後、システムのバックエンドが
+オーバーロードになっている可能性が高いことから、オーバーロードエラーを介して
+その失敗をクライアントに伝達する。これは、システム
+またはその依存関係において、より永続的な状態にあることを示している。</p>
+</li>
+<li>
+<p>クライアントは、サービスごとの再試行予算を実装すべきである。クライアントが
+サーバに送信する全リクエストにおいて再試行
+比率がY%を超えた場合、その失敗をユーザに通知する。これにより、システムの
+障害ドメイン全体での再試行試行が制限されるが、これは
+それらの障害ドメインの多くがオーバーロード状態にある場合に限られる。</p>
+</li>
+</ul>
+<p>要約すると、適切に設計された環境であっても、ユーザは時折の過負荷を想定しており、その状況に自ら関与したか否かにかかわらず、何か対処できることがある場合は通知されることを期待している可能性がある。サーバとクライアントは、過負荷状態を検出し、可能な限り負荷を軽減するための措置を講じることで、内部的に過負荷を管理できるよう設計されるべきである。<a data-primary="risk management" data-secondary="overload management" data-startref="rskman_olod_isoflrs" data-tertiary="isolating failures" data-type="indexterm" id="id2543"></a><a data-primary="resilience" data-secondary="overload management" data-startref="tisl_olod_isoflrs" data-tertiary="isolating failures" data-type="indexterm" id="id2544"></a><a data-primary="overload management" data-secondary="isolating failures" data-startref="olod_isoflrs" data-type="indexterm" id="id2545"></a></p>
+</div></section>
+<section data-pdf-bookmark="Actionable Mitigations" data-type="sect2"><div class="sect2" id="ch17_actionable_mitigations">
+<h2>実行可能な緩和策</h2>
+<p>システム用に設定されたオーバーロードレスポンス（<a data-primary="risk management" data-secondary="overload management" data-tertiary="mitigations" data-type="indexterm" id="id2546"></a><a data-primary="resilience" data-secondary="overload management" data-tertiary="mitigations" data-type="indexterm" id="id2547"></a><a data-primary="overload management" data-secondary="mitigations" data-type="indexterm" id="id2548"></a>）が不十分で、連鎖的な失敗やその他のサービス停止に直面している場合、以下の緊急措置が役立つことがある：</p>
+<dl>
+<dt>過剰な需要のソースを遮断する</dt>
+<dd>
+<p>システムへのネットワークアクセスを拒否することで、特定の
+トラフィックソースを除去できる。システムが
+「クエリ・オブ・デス」の標的となっており、それらのクエリを特定してブロックできるのであれば、これが最初に取るべき措置となるかもしれない。</p>
+</dd>
+<dt>追加リソースの確保</dt>
+<dd>
+<p>過負荷によって
+あまりにも多くの障害ドメインや必須の依存関係が機能不全に陥り、
+システムが崩壊してしまう前に、既存障害ドメインのリソース割当を増やしたり、
+障害ドメイン間の利用率を最適化するために負荷分散を調整したり、システム構成要素の新しいレプリカを起動したりして、
+リソースの追加だけではシステムの安定性が確保できなくなるまで試みる。</p>
+</dd>
+<dt>サーバの再起動を防ぐ</dt>
+<dd>
+<p>インフラの正常性確認に応答しなくなった構成要素を
+リセットしようとしている可能性のある本番環境の自動化処理を
+すべて無効にする。オーバーロード状態のシステムでは
+こうした症状が現れやすいが、再起動を行うと確実に
+処理能力が除去される。</p>
+</dd>
+<dt>サーバの再起動を迅速化する</dt>
+<dd>
+<p>過負荷状態の
+サーバが有効スループットを生み出していないと判断した場合は、制御された方法で
+それらを再起動することで、失われた処理能力を回復できる可能性がある。</p>
+</dd>
+</dl>
+<p>また、ユーザがサービスの復旧を確認しようと焦ってクライアントの再読み込みを試みている間、システムをコールドスタートするための計画も立てておくべきだ。クライアントの再起動による考えられる副作用として<a data-type="xref" href="#ch17_aligning_failure_domains">、
+「障害ドメインの整合」</a>で言及された「サンダーリング・ハード」問題がある<a data-type="xref" href="#ch17_aligning_failure_domains">。</a>
+クライアントが再試行を過剰に送信すると、システムが
+実際に着信リクエストに応答できる十分な状態に到達できなくなる可能性があるため、復旧が著しく妨げられる恐れがある。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Input Validation" data-type="sect1"><div class="sect1" id="ch17_input_validation">
+<h1>入力検証</h1>
+<p>データは、<a data-primary="risk management" data-secondary="input validation" data-type="indexterm" id="id2549"></a><a data-primary="resilience" data-secondary="input validation" data-type="indexterm" id="id2550"></a>におけるレジリエンスの課題となるもう一つの要因だ。システムへの入力は、
+品質やセキュリティ管理の程度が異なるソースから
+得られる可能性がある。コンピューティングにおける<a href="https://oreil.ly/9lT7W">堅牢性の原則</a>、
+すなわち「送信するデータには慎重に、受け入れるデータには寛容に」という考え方は、システムが
+すべての入力をどのように扱うべきかにも適用される。 システムを利用するユーザには
+規則に従ってほしいと思うかもしれないが、それでも偶発的（あるいは悪意のある）な不正な入力が発生する可能性を期待しておくべきだ。システムは、不正なデータに遭遇した後も機能を維持するようなフェイルセーフな設計であるべきだ。</p>
+<p>システムは、欠陥が生じうるあらゆる場所――
+システム外部から由来するデータ、依存関係から提供されるデータ、
+ストレージから読み込まれるデータなど――において、
+不正なデータを期待し、それに対処する準備を整えておくべきだ。
+入力失敗がユーザやミッションに悪影響を及ぼす前に
+対処するための徹底した取り組みは、必ず報われる。</p>
+<section data-pdf-bookmark="Validation Outcomes" data-type="sect2"><div class="sect2" id="ch17_validation_outcomes">
+<h2>妥当性確認結果</h2>
+<p>エンジニアや組織のリーダーとしては、不正な入力によるサービス停止のリスクを最小限に抑えたいものだ。設定やコードといった入力は制御要素であり、実行ロジックを変更し、さまざまな失敗を引き起こす可能性がある。それを許してはならない！</p>
+<p>設計上の期待事項には以下が含まれる：</p>
+<ul>
+<li>
+<p>設定の不具合や不正なユーザーコンテンツの疑いがある場合は、重大な影響が生じる前に、迅速かつ正確に、自動的に検出する必要がある。エンジニアリング部門は、チームが入力リスクのソースを
+認識できるよう支援し、推奨される
+対応戦略と実装のセットを維持することに注力する。適切なアルゴリズムを
+使用して、関連するすべての種類の不正な入力を検出する。</p>
+</li>
+<li>
+<p>不正なデータに起因するサービス停止は、
+適切な是正措置を決定した後、
+定義された妥当な時間内（数時間ではなく数分）に
+緩和できるべきだ。 エンジニアリングは、
+既知および潜在的なシナリオに対する是正措置（安全かつ広範な緩和策）の
+特定と準備に注力する。これには、データのロールバックの実装や許可リスト・拒否リストの修正、および
+手動による是正措置のための呼び出し元側でのレスポンスが含まれる。目標は、不正データの
+検出が失敗したり、リグレッションが発生したりした場合に備えた多層防御である。</p>
+</li>
+</ul>
+<p>ここで注目すべきは、ソフトウェア開発ライフサイクル中の変更ではなく、システムの実行中の変更に対するレジリエンスに焦点を当てている点だ。前者については<a data-type="xref" href="#ch17_change_management">「変更管理」</a>で扱われている<a data-type="xref" href="#ch17_change_management">。</a></p>
+</div></section>
+<section class="pagebreak-before less_space" data-pdf-bookmark="Types of Bad Input" data-type="sect2"><div class="sect2" id="ch17_types_of_bad_input">
+<h2>不正な入力の種類</h2>
+<p>システム<a data-primary="risk management" data-secondary="input validation" data-tertiary="bad input types" data-type="indexterm" id="id2551"></a><a data-primary="resilience" data-secondary="input validation" data-tertiary="bad input types" data-type="indexterm" id="id2552"></a> が不正なデータにどのように反応するかは、入力の性質によって異なる。不正な入力には次のようなものがある：</p>
+<dl>
+<dt>更新の削除</dt>
+<dd>
+<p>既存のデータを空の更新で置き換えることは、
+削除に等しくなる可能性がある。その結果は甚大になり得る――例えば、ACLが空になったために
+ユーザーがシステムから締め出されたり、ファイルの
+権限エラーにより重要なバックエンドのセットが空であることが発見された際に
+サーバがクラッシュしたりする。入力が空であるかどうかを常に確認し、
+それが妥当な可能性であるかどうかを評価する必要がある。</p>
+</dd>
+<dt>部分的な更新</dt>
+<dd>
+<p>空の更新と同様に、切り捨てられた更新も
+部分的な削除に相当する可能性がある。ストリーミング RPC の最中に
+エラーが発生した場合、システムは更新の一部しか受信していないことを認識するかもしれない。
+しかし、生成元コードによって切り詰められたデータは、
+正確に検出するのが難しく、検出されなかった場合に
+後で診断するのも困難になり得る。例えば、システムはどのようにして、データのプッシュが
+通常より10％短くなるよう意図されていたことを確認できるだろうか。データの整合性を検証できる追加情報を確認する必要がある。</p>
+</dd>
+<dt>破損した更新</dt>
+<dd>
+<p>最小のデータ要素（バイトやビットなど）については、
+チェックサムなどのエラー検出メカニズムが必要となる。これらは
+データ転送および保存プロトコルのあらゆる層で適用できる（多くの場合、デフォルトでこれが行われている）。例えば、サイドバー<a data-type="xref" href="ch16.html#ch16_case_study_file_corrupted_during_replication">「ケーススタディ：レプリケーション中にファイルが破損した」</a>で説明されているように、整合性チェックにより、不良なネットワークケーブルによって破損したビットを検出できる<a data-type="xref" href="ch16.html#ch16_case_study_file_corrupted_during_replication">。</a></p>
+</dd>
+<dt>新しい誤ったデータ</dt>
+<dd>
+<p>許容される形式（「正しい」もの、
+つまり許可リスト）がアプリケーションロジックで完全に指定されていない場合、
+受け入れたデータは実行フローの後半で失敗する可能性がある。例えば、
+システムが「不正な」もの（拒否リスト）のみを定義しようとすると、
+エッジケースを見逃してしまう恐れがある。</p>
+</dd>
+<dt>有効期限が切れた既存データ</dt>
+<dd>
+<p>データの最新バージョンが届かない場合、既存のデータは古くなり、システムは
+段階的に機能を低下させる必要があるかもしれない。例えば、参照されるオブジェクト（正常なバックエンドのアドレスなど）が急速に変化する場合、キャッシュされた情報は価値を失う。</p>
+</dd>
+</dl>
+<p>システムは、すべての不正な
+入力を検査・検知し、適切に拒否しなければならない。また、不正な
+入力の処理状況、特にその防止および緩和
+メカニズムの有効性についても、定期的にテストを行うべきである。</p>
+</div></section>
+<section data-pdf-bookmark="Actionable Hardening" data-type="sect2"><div class="sect2" id="ch17_actionable_hardening">
+<h2>実用的な強化策</h2>
+<p><a data-primary="risk management" data-secondary="input validation" data-tertiary="system hardening" data-type="indexterm" id="id2553"></a><a data-primary="resilience" data-secondary="input validation" data-tertiary="system hardening" data-type="indexterm" id="id2554"></a> システムが不正データに対して強化されている場合、
+不自然な入力に対しては、以前の状態のまま動作を継続するか、
+エラー処理テクニック（<a data-type="xref" href="#ch17_overload_management">「過負荷管理」</a>で解説）に頼ることで対応する。このレジリエンスは、
+<a data-type="xref" href="ch16.html#ch16">第16章で</a>取り上げた障害シナリオへの備えを補完するものである。</p>
+<p>Googleが社内で経験したいくつかのサービス停止事例において、もしシステムが
+単に以前の動作を継続し、コントロールプレーンからの
+新たな不審な指示を無視していれば、そのサービス停止は
+回避できていたはずだ。</p>
+<p>設計上の期待には以下が含まれる：</p>
+<ul>
+<li>
+<p><em>差分が大きすぎる場合</em>：新旧データの差分が
+異常に大きいことをシステムが認識し、その差分に対して追加の
+チェックを行い、疑わしい場合は拒否するように設計する。例えば、
+クォータ制限や認可済みユーザリストが大幅に縮小または拡大した場合、
+その変更が意図的なものであることを示す追加の指標を要件とする。</p>
+</li>
+<li>
+<p><em>部分的な更新</em>：冗長性を提供することで、データの完全性を
+容易に検証できるように入力を設計する。例えば、許可された識別子のセットを持つデータ
+構造には、そのセットの予想サイズを示すフィールドを
+含めることができる。</p>
+</li>
+<li>
+<p><em>新しい誤ったデータ</em>：正しい形式が1つだけになるよう入力を設計し、「正しい」状態を定義しやすくするとともに、「誤った」状態を定義しようとする手間を省く。例えば、
+繰り返し出現するフィールドには安定した順序付けを使用し、必要に応じて重複を禁止する。</p>
+</li>
+<li>
+<p><em>正しいデータを保持する</em>：システムリソースの回収やデータ
+取り扱いポリシーの遵守に必要な場合を除き、正しいデータを
+破棄しないようシステムを設計する。例えば、データの以前のバージョンを
+メモリ内に保持し、元の安定したストレージから検索するのではなく、
+メモリポインタを変更するだけでそのバージョンにロールバックできるようにする
+（旧バージョンが依然として可読性を持っていることを前提とする）。</p>
+</li>
+</ul>
+<p>堅牢化されたシステムは、不正な入力を受信した際にもアラートを発すべきだ。これは
+手動での対応が必要な場合だけでなく、失敗の傾向やパターンに関する
+実用的なデータを収集し、危険性管理を改善するためにも行われるべきである。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Data Resilience" data-type="sect1"><div class="sect1" id="ch17_data_resilience">
+<h1>データのレジリエンス</h1>
+<p>データ管理におけるレジリエンス<a data-primary="risk management" data-secondary="data loss" data-type="indexterm" id="rskman_datres"></a><a data-primary="resilience" data-secondary="data loss" data-type="indexterm" id="resil_datres"></a>は極めて重要だ。なぜなら、データ失敗は他の種類の失敗とは根本的に異なるからである。<a data-type="xref" href="ch16.html#ch16">第16章では</a>、データが失われた場合、その復旧がいかに困難になるか、あるいは不可能になるか、また、発生確率の高い多くの失敗によるデータ損失の機会を減らすためにシステムがどうすべきかについて解説した。本章では、連携するシステム間の予期せぬやり取りやギャップに起因するデータ損失という、より高層レベルの問題に焦点を当てる。</p>
+<p>組織やシステムでは、おそらく物理ストレージ、生
+論理ストレージ、分散データベース、派生データ用のパイプラインなど、
+複数のストレージシステムを使用してユーザデータやインフラストラクチャ
+データを管理しているだろう。
+すべての層に冗長性が設計されていても、ユーザデータや
+組織のデータが永久に失われるという、ある種のシステミックなリスクに
+備えておく必要がある。</p>
+<p>以下に、計画に盛り込むべき、発生確率は低いものの影響が大きい
+シナリオの理論的な例をいくつか挙げる：</p>
+<ul>
+<li>
+<p>ストレージシステム内での<em>メタデータ損失の復旧</em>――例えば、
+冗長性のためのデータの保存場所に関する情報や、暗号化されたデータバイトへの
+アクセスを可能にする上でのその重要度など。</p>
+</li>
+<li>
+<p>データバイトを権限のない使用から保護するセキュリティ制御を実装する、データ暗号化キー（DEK）やキー暗号化キー（KEK）などの<em>暗号化キーの復旧</em>。データの復元プロセスでさえ、これらを必要とする。</p>
+</li>
+<li>
+<p>下位層のストレージシステムによる日常的な操作の二次的影響に起因する、<em>
+データの意図しない破壊</em>。例えば、データベースや
+ストレージデバイスのレプリカが、それらがミッションクリティカルなシステムの
+コピーであるという意味論的コンテキストを欠いたまま、除去される場合などである。</p>
+</li>
+<li>
+<p>データ損失を制限することを目的とした<em>データ管理制御の失敗からの復旧</em>。
+例えば、「書き込み一回限り」のストレージシステムが、
+データの上書きをブロックする機能を失った場合などである。</p>
+</li>
+</ul>
+<p>これらの失敗シナリオへの対応速度は、
+世界的な壊滅的な影響をもたらす可能性があるため極めて重要だ。<a data-type="xref" href="ch16.html#ch16">第16章の</a>
+関連する助言をすべて実装することで、対応時間を大幅に短縮し、
+システム横断的なデータ管理リスクの全体的なコストを低減できる。</p>
+<p>このセクションでは、データ損失やデータ復旧の遅延のリスクを低減するのに役立つ推奨事項を<a data-primary="risk management" data-secondary="data loss" data-startref="rskman_datres" data-type="indexterm" id="id2555"></a><a data-primary="resilience" data-secondary="data loss" data-startref="resil_datres" data-type="indexterm" id="id2556"></a>に提示する。</p>
+<section data-pdf-bookmark="Deglobalize Data Loss" data-type="sect2"><div class="sect2" id="ch17_deglobalize_data_loss">
+<h2>データ損失のグローバル化を解消する</h2>
+<p><a data-primary="risk management" data-secondary="data loss" data-tertiary="deglobalization" data-type="indexterm" id="rskman_datres_deglob"></a><a data-primary="resilience" data-secondary="data loss" data-tertiary="deglobalization" data-type="indexterm" id="resil_datres_deglob"></a> データに対するあらゆる操作――特に人間が関与する場合――は、
+システムの整合性に対する重大な脅威と見なすべきであり、それは
+意図しないグローバルな変更として現れる可能性がある。データ操作の
+デグローバリゼーションは、その影響を制限する一つの方法である。 ストレージ
+システムに対する管理操作を制限する構造的なセキュリティ障壁を構築できれば、
+いつでも本番環境のごく一部のみを
+更新できるようになる。これにより、人間のオペレーターやAIエージェントによる単一の
+エラーや操作が、瞬時にフリート全体にわたるデータ障害を引き起こすことは事実上不可能になる。</p>
+<p class="pagebreak-before less_space">以下に、変更管理がデータ損失のグローバル化を解消するのに役立ついくつかの方法を示す。</p>
+<ul>
+<li>
+<p>ストレージシステム（例：ブロックストレージノード）<em>の構成およびバイナリの
+ロールアウトは</em>、不適切なロールアウトがシステム全体に影響を及ぼさないよう、
+その範囲を制限すべきである。</p>
+</li>
+<li>
+<p>ストレージシステムで使用される<em>ノードやデバイスに対する変更操作</em>
+（例：OSのアップグレード、デバイスのアップグレード）は、その操作の影響を受けるデータセットのグローバルな
+冗長性が不十分な場合、一時停止すべきである。</p>
+</li>
+<li>
+<p><em>保存データに対する変更操作</em>（例：データ
+ブロブの即時削除）は、その範囲を限定し、理想的には元に戻せるようにすべきだ。</p>
+</li>
+</ul>
+<p>これらのカテゴリのうち複数が重なる可能性があるため、
+変更の並行性を管理することも重要だ（<a data-type="xref" href="#ch17_change_concurrency">「変更の並行性」</a>を参照）。</p>
+<p>追求すべき目標を定義すれば、その実施は
+段階的に進めることができる：</p>
+<ol>
+<li>
+<p>リスクの高い操作については可観測性を確保し、それらが
+グローバルな範囲にどのくらいの速さで波及するか、また期待される安全対策が
+適切に機能しているかを確認する。</p>
+</li>
+<li>
+<p>自動化や演算子の「グローバル化」を解消すべきである。これらは、
+ローカル範囲の操作を、場合によっては監視なしに何度も繰り返し実行し、
+事実上、グローバル化解消の目的を迂回してしまう可能性があるからだ。</p>
+</li>
+<li>
+<p>特権の昇格に対しては堅牢な対策を講じるべきだ。特権の昇格は本質的にグローバルであり、
+あらゆる脱グローバル化の制約を迂回する可能性があるからだ。</p>
+</li>
+</ol>
+<p>こうしたスコープの縮小は他の場所で非効率性を招く可能性があるため、どこまで許容できるかを判断する必要がある。例えば、
+上位のストレージ構成要素におけるスキーマ変更は、
+下位のストレージ<a data-primary="risk management" data-secondary="data loss" data-startref="rskman_datres_deglob" data-tertiary="deglobalization" data-type="indexterm" id="id2557"></a><a data-primary="resilience" data-secondary="data loss" data-startref="resil_datres_deglob" data-tertiary="deglobalization" data-type="indexterm" id="id2558"></a>システムにおいて、たとえ断続的であっても、大幅に多くのストレージ容量を必要とする場合がある。</p>
+</div></section>
+<section data-pdf-bookmark="Delete and Undelete Data Correctly" data-type="sect2"><div class="sect2" id="ch17_delete_and_undelete_data_correctly">
+<h2>データの削除と復元を適切に行う</h2>
+<p>データ削除<a data-primary="risk management" data-secondary="data loss" data-tertiary="deletion resilience" data-type="indexterm" id="rskman_datres_delres"></a><a data-primary="resilience" data-secondary="data loss" data-tertiary="deletion resilience" data-type="indexterm" id="resil_datres_delres"></a>をレジリエントにするため、段階的な削除のみを許可し、
+「ごみ箱へ移動」機能のような組み込みの猶予期間を設ける。この猶予期間は、データ所有者による明示的なリクエストや組織の特定のニーズに対応するための、完全に独立した厳重に管理されたプロセスを通じてのみ
+迂回可能とする。</p>
+<p>重要なデータ管理システムには、
+ユーザによる偶発的なデータ損失から保護するための安全機能を、
+安全なデフォルト設定とともに実装する。例えば、重要な削除済みデータは、
+データ所有者への保存期間の約束の範囲内で、少なくともX日間は保持されるようにする。これは、
+一時的なデータを自動的に削除するためのデフォルトの有効期限（TTL）を設定することとは正反対の措置である。 重要なデータに誤ってTTLを設定してしまうリスクがあることに
+留意すべきである。そのような状況は、意図の確認のために
+検知可能であるべきであり、あるいは適切であればコードロジックによって
+禁止されるべきである（<a data-type="xref" href="#ch17_input_validation">「入力検証」</a>を参照）。</p>
+<p>設計上の期待には以下が含まれる：</p>
+<ul>
+<li>
+<p>意図しないデータ損失を防ぐためのメカニズムを実装すべきである。これには、ユーザ操作に対する影響警告から、
+アプリケーションおよびストレージインフラストラクチャの適切なレイヤーにおける
+設定可能かつ自動化された削除保護までが含まれる。</p>
+</li>
+<li>
+<p>デフォルトの
+ソフト削除メカニズム（「復元」）、重要な
+資産に対する保存期間の拡張、およびシステム管理による復元期間が満了するまで
+削除済みデータの手動削除を防ぐ堅牢な保護機能を通じて、迅速なデータ復旧をサポートすべきである。</p>
+</li>
+<li>
+<p>システムは、基本的な統合復元機能から、
+削除耐性のあるバックアップ、さらには復元されたデータを稼働中のデータベースにユーザごとまたはシステムごとに再挿入する機能に至るまで、
+依存関係を最小限に抑えたデータ復元を可能にするべきである。</p>
+</li>
+</ul>
+<p>組織にとって有益な設計の期待については、
+段階的に進めることができる：</p>
+<dl>
+<dt>1. 削除に関する安全ガイドラインを定義する。</dt>
+<dd>
+<p>組織レベルでは、
+広く利用されているデータストレージシステムに適した
+安全対策を決定する。すべての期待が普遍的に適用されるわけではないため、ガイダンスは
+各システムの目的や制約の微妙な違いを考慮し、
+システムごとに具体的に策定すべきである。利用可能な機能を
+定期的に監査し、システム固有のデータ保護ポリシーを調整するとともに、一般的なガイドラインを洗練させる。将来のデータストレージシステムは
+このガイドラインに従い、監査の対象に含めるべきである。</p>
+</dd>
+<dt>2. 安全ガイドラインに基づいて不備を是正する。</dt>
+<dd>
+<p>各システムは、
+データのレジリエンスを確保するために、不足している安全機能を開発したり、デフォルト設定を変更したりするとともに、
+データセット全体にわたる機能の使用状況を可観測性で把握できるようにすべきだ。そうすることで、組織は広範な緩和策（
+<a data-type="xref" href="#ch17_safe_mitigations">「安全な緩和策」</a>で取り上げられているもの）を適用し、注意が必要な本番環境のアセットを特定できる。</p>
+</dd>
+</dl>
+<p>レジリエンスの高いデータ削除は、<a data-primary="risk management" data-secondary="data loss" data-startref="rskman_datres_delres" data-tertiary="deletion resilience" data-type="indexterm" id="id2559"></a><a data-primary="resilience" data-secondary="data loss" data-startref="resil_datres_delres" data-tertiary="deletion resilience" data-type="indexterm" id="id2560"></a>に
+より長く残る余分なバイトに対応するため、ストレージコストの増加を意味する可能性がある。これらのオーバーヘッドを導入する
+場所については、最も価値のある箇所を選ぶべきだ。</p>
+</div></section>
+<section data-pdf-bookmark="Independent Fallbacks for Critical Data" data-type="sect2"><div class="sect2" id="ch17_independent_fallbacks_for_critical_data">
+<h2>重要データに対する独立したフォールバック</h2>
+<p>システム<a data-primary="risk management" data-secondary="data loss" data-tertiary="critical data fallbacks" data-type="indexterm" id="rskman_datres_crtdatflbk"></a><a data-primary="resilience" data-secondary="data loss" data-tertiary="critical data fallbacks" data-type="indexterm" id="resil_datres_crtdatflbk"></a>のメタデータが失われると、その結果としてそのシステムを
+再構築して重要な機能を再開できなくなる場合、壊滅的な事態を招く恐れがある。そのため、この種のデータ、すなわち重要データには、多層防御が必要となる。</p>
+<p>重要なデータにバックアップを使用する場合、そのデータを利用するシステムと
+復元プロセスとの間に共通の依存関係
+（運命の共有）があってはならない。共通の依存関係が存在する場合、
+システムとその復元の両方が同じ失敗の影響を受けるため、必要な時に復元を完了できない
+可能性がある。このトピックの詳細については、
+<a data-type="xref" href="#ch17_dependency_management">「依存関係管理」</a>および<a data-type="xref" href="ch15.html#ch15_failure_domains">「失敗ドメイン」</a>を参照のこと。</p>
+<p>ストレージのメタデータ破損からの復旧について、
+2つの選択肢を検討してみよう：</p>
+<dl>
+<dt>基盤となるストレージのバックアップによる復旧</dt>
+<dd>
+<p>ストレージシステムXが
+メタデータを失い、かつXがその基盤となるストレージとしてストレージシステムYに依存している場合、システムXのメタデータを復元するには、システムYのメタデータが無傷である必要がある。 もしシステムYも損傷していた場合、再帰的に
+まずシステムYのメタデータを復旧する必要が生じ、そのシステムの基盤となる
+ストレージ（おそらくストレージシステムZ内）が無傷であり、データの復元が
+設定・テスト済みであることを期待することになる。これは機能するかもしれないが、長い時間を要し、
+グローバルな障害の最中には受け入れがたい事態となり得る。</p>
+</dd>
+<dt>独立したフォールバックバックアップからの復旧</dt>
+<dd>
+<p>その（発生確率は低いものの）
+不運な事態の組み合わせに直面した際の近道は、
+メタデータを、スタック全体が
+プライマリ・ストレージ・システムから独立した別のストレージ・システムにバックアップすることだ。
+<a data-type="xref" href="#ch17_managing_fallbacks">「フォールバックの管理」</a>で説明したように、適切な独立性の
+度合いを選択できる。例えば、PostgreSQLデータベースを使用するシステムでは、
+データベースのメタデータを別のPostgreSQLインスタンスに保存したり、アーキテクチャ上および
+組織的にPostgreSQLとは異なる別のデータベース管理システムに保存したりすることができる。</p>
+</dd>
+</dl>
+<p>どちらのアプローチにも長所と短所がある。設計中のシステムにおいてそのトレードオフが妥当である場合、理想的には両方を併用して、最大限のレジリエンスを実現すべきだ。</p>
+<p>フォールバック用バックアップシステムは、システムを横断するさまざまなレジリエンスニーズに再利用できる可能性がある。例えば、暗号化キーや関連するデータ検証メカニズムは、完全な損失にさらされてはならない。そうすると、データの永久的な損失につながるからだ。十分なセキュリティ対策を講じれば、バックアップデータを復元するために必要な復号キーと、復元されたデータを再暗号化して対象システムでのみ可読性を持つようにするために必要な暗号化キーを保存することができる。</p>
+<p>フォールバックバックアップシステムには適切な保護措置を講じるべきであり、そうすることで
+そのレジリエンスを信頼できるようになる。例えば、読み取り専用のバックアップシステムでは、<a data-primary="risk management" data-secondary="data loss" data-startref="rskman_datres_crtdatflbk" data-tertiary="critical data fallbacks" data-type="indexterm" id="id2561"></a><a data-primary="resilience" data-secondary="data loss" data-startref="resil_datres_crtdatflbk" data-tertiary="critical data fallbacks" data-type="indexterm" id="id2562"></a> いかなる読み書き機能もバックアップデータを破壊しないよう保証する必要がある。</p>
+</div></section>
+<section data-pdf-bookmark="Recover Fast from Data Loss" data-type="sect2"><div class="sect2" id="ch17_recover_fast_from_data_loss">
+<h2>データ損失からの迅速な復旧</h2>
+<p><a data-primary="risk management" data-secondary="data loss" data-tertiary="recovery" data-type="indexterm" id="rskman_datres_recov"></a><a data-primary="resilience" data-secondary="data loss" data-tertiary="recovery" data-type="indexterm" id="resil_datres_recov"></a> で想像しうる最も恐ろしい災害のいくつかは、データとメタデータの両方が
+失われた場合、あるいは複数のストレージ層が深刻な障害に見舞われた場合に発生する。これは
+、ブロックレベルおよびファイルレベルのストレージシステム、データベース、そして
+より高レベルの特殊化されたデータストアに広く当てはまる。</p>
+<p>実行すべき復旧計画がある場合、復旧スピードは
+極めて重要となる。これは組織の存続に関わる問題となり得るほか、
+復旧に失敗すればユーザに重大な影響を及ぼす可能性がある。</p>
+<p>設計上の期待には以下が含まれる：</p>
+<ul>
+<li>
+<p>ストレージシステムは、少なくともユーザのデータをバックアップから復元し始められる程度まで回復できる計画を定義すべきだ。その計画の実現可能性は、少なくとも
+1つの失敗ドメインについて妥当性確認されるべきである（<a data-type="xref" href="#ch17_recovering_failure_domains">「失敗ドメインの回復」を</a>参照）。</p>
+</li>
+<li>
+<p>ストレージシステムは、特にユーザにネイティブなバックアップ解決策を提供するシステムにおいて、
+ほとんどのユーザデータを復元できる状態まで回復するのに必要な時間を推定すべきである。
+この妥当性確認はすでにストレージシステム側で実施されているはずだが、そうでない場合は、復旧の演習を行うことで、すべてのユーザデータに対して十分なリソースクォータを確保できないといった予期せぬ障害が明らかになる可能性があることを念頭に置くべきである。</p>
+</li>
+<li>
+<p>ストレージシステムは、ユーザデータがない状態で対応を開始するか（その際、少なくとも状況を説明し、後で復元・調整する機会を確保しつつ）、
+あるいはデータセット全体が復旧するまで利用不可の状態を維持するかについて、明確な戦略を持って設計されるべきだ。</p>
+</li>
+</ul>
+<p>データ損失は運用能力に予期せぬ二次的影響を及ぼす可能性があるため、
+復旧計画の失敗や、<a data-type="xref" href="ch16.html#ch16_slos">「SLO」</a>で論じられているRPO/RTO/RWOの目標が達成されないリスクが高まる。これは予想されることであり、こうしたリスクを事前に発見し緩和する唯一確実な方法は、<a data-primary="risk management" data-secondary="data loss" data-startref="rskman_datres_recov" data-tertiary="recovery" data-type="indexterm" id="id2563"></a><a data-primary="resilience" data-secondary="data loss" data-startref="resil_datres_recov" data-tertiary="recovery" data-type="indexterm" id="id2564"></a>現実的な環境下での検証である。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Qualification" data-type="sect1"><div class="sect1" id="ch17_qualification">
+<h1>適格性評価</h1>
+<p>チームが開発を続けるにつれ、<a data-primary="risk management" data-secondary="validating resilience capability" data-type="indexterm" id="rskman_valres"></a><a data-primary="resilience" data-secondary="validating resilience capability" data-type="indexterm" id="resil_valres"></a>変更内容が引き続き
+要件を満たし、後方互換性を維持していることを確認する必要がある。これを実現するには、
+レジリエンスの検証が不可欠だ。検証とは、
+組織の製品や使命に対するユーザの信頼を維持・向上させる
+能力を立証するものと捉えることができる。以下に重点を置くべき領域を挙げる：</p>
+<dl>
+<dt>鮮度</dt>
+<dd>
+<p>停止時の教訓に応じて要件が変化するにつれ、
+テストも随時更新されるべきだ。これは<a data-type="xref" href="ch14.html#ch14">第14章</a>で取り上げられた
+すべてのテストカテゴリおよびメカニズムに当てはまり、
+システムおよび組織によって実装されたレジリエンス設計にも
+適用される。</p>
+</dd>
+<dt>現実性</dt>
+<dd>
+<p>レジリエンスの妥当性確認は、十分に現実的でありながら、
+依然として制御された状況下でシステムや
+チームを観察することに重点を置く。これを
+さらに細分化すると、システムやチーム内および
+それらを横断するワークフローを、通常時、緊急時、さらには
+災害モード（<a data-type="xref" href="#ch17_incident_modes">「インシデントモード」</a>で扱う）で
+稼働している際に網羅する必要がある。
+前の章で述べたように、期待される振る舞いが<em>現実的かつ</em> <em>
+十分に最近になって</em>検証されていない限り、<em>
+</em>レジリエンスを前提とすることはできない。 状況に応じて、本番前の環境と本番環境を
+組み合わせて活用する。</p>
+</dd>
+<dt>理論的</dt>
+<dd>
+<p>実地での妥当性確認が不可能な場合でも、理論的な
+演習は依然として大きな価値をもたらす。 例えば、
+全データ損失からの復旧に関する現実的なテストを実施すると、
+組織は存亡の危機にさらされる可能性がある。その代わりに、シナリオに基づいた「模擬」
+テスト（<a href="https://sre.google/sre-book/accelerating-sre-on-call">本書第1版の第28章</a>「災害ロールプレイング」を参照）を実施すれば、危険な操作を除外しつつ、関連するすべてのやり取りや活動を網羅できる。 これは<em>『ダンジョンズ＆ドラゴンズ』</em>に少し似ているが、プレイヤーは
+「魔法のような」IMAGプロトコル（<a data-type="xref" href="ch07.html#ch07_incident_management">「インシデント管理」</a>で解説）も知っている点が異なる。そして、理論的な演習の後、「プレイヤー」は、その演習中に明らかになったコマンドのより安全なバリエーションを実行することで、さらに練習することができる。</p>
+</dd>
+<dt>参加度</dt>
+<dd>
+<p>適格性評価活動が任意のものである場合、
+持続可能性は低い。その代わりに、低コストで、繰り返し可能で、
+自動化できるものを目指すべきだ。そうすることで、適格性評価プロセスが確立され、
+新たな失敗の発見と、是正済みの
+リスクの妥当性確認の両方に焦点を当てられるようになる。適切な場合には、
+適格性評価活動のスケジューリングや、その実施状況および
+結果に関する報告を自動化する。人の関与を必要としない活動はすべて自動化する。
+適格性評価にチーム間の依存関係がある場合は、所有権と
+責任を明確にし<a data-primary="risk management" data-secondary="validating resilience capability" data-startref="rskman_valres" data-type="indexterm" id="id2565"></a><a data-primary="resilience" data-secondary="validating resilience capability" data-startref="resil_valres" data-type="indexterm" id="id2566"></a>、認識しておくべきだ。</p>
+</dd>
+</dl>
+<section data-pdf-bookmark="Environments and Shifting Left" data-type="sect2"><div class="sect2" id="ch17_environments_and_shifting_left">
+<h2>環境と「シフト・レフト」</h2>
+<p>チームは<a data-primary="risk management" data-secondary="validating resilience capability" data-tertiary="test environment maintenance" data-type="indexterm" id="rskman_valres_tstenv"></a><a data-primary="resilience" data-secondary="validating resilience capability" data-tertiary="test environment maintenance" data-type="indexterm" id="resil_valres_tstenv"></a>、システムの十分なカバレッジを確保するため、主要な信頼性およびレジリエンス
+テストの種類すべてに対応する環境を維持すべきだ。
+組織は通常、これらの環境のプロビジョニングを
+すべての開発者に対するテスト戦略の一部とすべきだ。</p>
+<p>システム所有者は、各認定活動を適切な環境に合わせて調整すべきである。複数の環境を活用することで、
+安全なリスク配分と段階的な信頼性の構築とのバランスをとることができる：</p>
+<ul class="pagebreak-before less_space">
+<li>
+<p>すべての不具合が初期の認定フェーズ（例：
+統合テスト）で検出できるわけではない。なぜなら、テスト対象システムの忠実度は
+通常、システムの
+現実的な（「実運用時の」）体験を十分に反映していないからだ。しかし、早期に検出できる不具合が多ければ多いほど、
+認定の後期フェーズに持ち越される不具合は少なくなる。
+後期フェーズでは環境規模が大きくなり、多くの
+変更が同時にテストされるため、デバッグのコストが高くなるからだ。</p>
+</li>
+<li>
+<p>検証フェーズではテストをより頻繁に実行できるため、欠陥が発生した後でも
+より迅速に発見できる。これは、テストのコストが低い初期フェーズ（例：
+単体テスト）において、後期フェーズよりも頻繁に起こる。</p>
+</li>
+<li>
+<p>認定の後半段階で発見される不具合は、主に
+初期段階で検出されなかった新たな不具合や予期せぬ回帰であり、
+テストの大半は、以前にテストされた振る舞いの現実的な確認として
+合格しているべきだ。</p>
+</li>
+</ul>
+<p>適格性評価のカバレッジが安定した状態に達した後、より現実的な環境での
+コストのかかるテストの目的は、現実性が低い環境での
+低コストなテストが、引き続きすべての重要なレジリエンス振る舞いを
+適切に反映し、その適格性を確認できていることを確認することにある。より
+現実的な環境は、人的対応計画の検証にも使用でき、システムが
+設計上の基準から外れた場合に、演算子が適切な行動をとれることを保証する。新たな失敗シナリオを発見することも重要だ。</p>
+<p>その安定した状態に達するためには、本番環境の完全な複雑さを必要としない
+予想されるレジリエンス振る舞いのテストには、本番前の環境のみを使用する。
+これにより、テストの安全実績を確立することができ、<a data-primary="risk management" data-secondary="validating resilience capability" data-startref="rskman_valres_tstenv" data-tertiary="test environment maintenance" data-type="indexterm" id="id2567"></a><a data-primary="resilience" data-secondary="validating resilience capability" data-startref="resil_valres_tstenv" data-tertiary="test environment maintenance" data-type="indexterm" id="id2568"></a>本番環境で同じテストを繰り返した際に、そのテストがサービス停止を引き起こす確率を低減できる。</p>
+</div></section>
+<section data-pdf-bookmark="Realistic Environments" data-type="sect2"><div class="sect2" id="ch17_realistic_environments">
+<h2>現実的な環境</h2>
+<p>レジリエンスの検証<a data-primary="risk management" data-secondary="validating resilience capability" data-tertiary="test environments" data-type="indexterm" id="id2569"></a><a data-primary="resilience" data-secondary="validating resilience capability" data-tertiary="test environments" data-type="indexterm" id="id2570"></a> では、ある時点で、対象となる失敗シナリオに対して
+現実的かつ完全な条件を設定できるテスト環境を使用すべきだ。
+ここではいくつかの例を挙げるが、具体的な形を定義するのは読者の判断に委ねられる。これらの定義された条件外で行われる検証は、システムのレジリエンス能力に対する信頼を築くには不十分である。</p>
+<p>例えば、複数の
+テーブル行が失われた後の、ユーザーに可視的な復旧を確認するには、バックアップやスナップショットを復元し、そこから欠落したテーブル行を
+本番データベースにコピーした後、現在ユーザにエラーを返している本番システムインスタンスが機能を再開することを
+確認しなければならない。このようなテストで実際にテーブル行を削除することで、想定される復旧ワークフローの多くの部分を確実に検証できる。
+本番環境でこのテストを繰り返す前に、非本番
+環境で定期的にテストが成功することを確認し、このテストでは、この目的のために本番環境で作成・追加されたテストデータが使用されていることを確認する。</p>
+<p>別の例として、本番環境のルーターの「ロールバック」を検証するために、
+標準のアウトオブバンド
+ネットワークインタフェースを介して OS を再インストールおよび再設定する場合、そのルーターが通常のネットワークポートを使用して
+いかなるものともコミュニケーションできないよう、ネットワーク上で隔離されていることを確認する。
+その後、検証手順が完了したら、ルーターの隔離を解除し、
+正常に機能していることを確認する。</p>
+<p>現実的なテストのための環境を構築・維持するには、多額の費用がかかる場合がある。
+Googleでは、こうした環境を多目的に活用しており、
+それによってROIを高めている。これらの環境でシステムのレジリエンスを構築・テストすることは、
+レジリエンスをテストするエコシステムを構成する各システムの
+追加インスタンスを維持するための物理リソースのコストや
+運用上の労力を相殺するのに役立つ。</p>
+</div></section>
+<section data-pdf-bookmark="Practical Validation" data-type="sect2"><div class="sect2" id="ch17_practical_validation">
+<h2>実用的な妥当性確認</h2>
+<p>選択する<a data-primary="risk management" data-secondary="validation design considerations" data-type="indexterm" id="rskman_valdescons"></a><a data-primary="resilience" data-secondary="validation design considerations" data-type="indexterm" id="resil_valdescons"></a>テスト環境や、演習が
+理論的なものであるかどうかにかかわらず、妥当性確認は各ケースの価値とコストに見合った頻度で定期的に実施すべきだ。単一のテストまたは複数のテストの組み合わせによって達成できるが、復旧成果を達成するエンドツーエンドの集約ワークフローのみが、実用的な妥当性確認として認められる。</p>
+<p>設計上の期待には以下が含まれる：</p>
+<ul>
+<li>
+<p>レジリエントな振る舞い（変化する運用環境に対する
+予想される反応や回復措置）は、
+実運用環境で観察されるべきだ。重要なシステム構成要素ややり取りが
+多ければ多いほど、その妥当性確認にはより広範なカバレッジと現実性が求められる。現実性とは、
+実際のシステムまたはその高忠実度の複製からレジリエンスレスポンスを引き出す
+条件を設定し、そのレスポンスが期待通りであることを確認することを含む。</p>
+</li>
+<li>
+<p>チームは、自システムに適用されるあらゆる
+運用障害モード（<a data-type="xref" href="#ch17_incident_modes">「インシデントモード」</a>を参照）において、
+追跡されているリスク評価に比例して優先順位を付けた上で、
+運用能力を検証すべきである。これには、作業環境の
+設定（ワークステーション、ツールへのシェルまたはブラウザ経由のアクセスなど）、関連する標準運用手順書（プレイブック）の検索と参照、およびシステムの現実的なインスタンスを調査または修正するアクションの実行が含まれる。</p>
+</li>
+</ul>
+<p>例えば、Googleのレジリエンス・エンジニアリングチームは、
+災害状況をシミュレートした現実的な環境を準備し、
+多数の災害復旧シナリオを実用的に検証するとともに、
+インシデント対応担当者間の業務継続性をテストできるように調整する。
+この環境内では、システムを本番環境の他の部分から隔離し
+（例：DNSや負荷分散を不可にするなど、
+その他多くの重要な依存関係を無効化）、極めて価値のある
+DiRTテスト（<a data-type="xref" href="ch14.html#ch14_disaster_recovery_and_resilience">「災害復旧とレジリエンス」</a>を参照）の舞台を整える。これらのテストに参加するオンコール担当者は、検証対象とする障害状況と一致する条件下で復旧手順を練習できる。例えば、大規模なネットワーク障害をシミュレートするテストでは、これにより、特定のシステムを完全に使用不能にしていた（かつ修正が容易な）局所的な循環依存関係や振る舞いを発見できる可能性がある。</p>
+<p>別の例として、Googleのチームは時折、データセンターでの差し迫った
+停電に対処する。こうした状況では、影響を受けるクラスタの緊急電源遮断手順は、ローカルな
+インフラシステムの安全なシャットダウンに依存している。データセンターチームとSREチームによる合同緊急トレーニングでは、制御された環境下ではあるが完全に現実的な条件下で、実際のクラスタ再起動が行われる。</p>
+<p>これらの例は、Googleの技術スタックの複雑さゆえに、
+システムやチームが設計や
+理論的な演習のみに頼ることはできないことを示すものである。その代わりに、我々はレジリエンス能力の継続的な妥当性確認を通じて実証される成熟度を育むことを目指している。その成熟度は、「ワークフローXは、Zによって測定される限り、失敗Yに対してレジリエントである」という形式の、明確な記述の集合の拡大によって表すことができる。</p>
+<p><em>何を妥当性確認すべきか</em>（X、Y、Zのセット）は、システムが先を見越して定期的にレジリエンスシナリオ分析を実施し、
+特定されたギャップを（STPAやCASTなどのアプローチを用いて）優先順位付けし、<a data-primary="risk management" data-secondary="validation design considerations" data-startref="rskman_valdescons" data-type="indexterm" id="id2571"></a><a data-primary="resilience" data-secondary="validation design considerations" data-startref="resil_valdescons" data-type="indexterm" id="id2572"></a>の緊急モード下であっても、どのギャップに対処すべきかを選択することで定義できる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Emergency Mode" data-type="sect1"><div class="sect1" id="ch17_emergency_mode">
+<h1>緊急モード</h1>
+<p><a data-type="xref" href="ch10.html#ch10">第10章</a>で取り上げられているインシデント対応（<a data-primary="resilience" data-secondary="incident response" data-tertiary="emergency mode" data-type="indexterm" id="id2573"></a><a data-primary="incident response" data-secondary="emergency mode" data-type="indexterm" id="id2574"></a><a data-primary="emergency mode" data-secondary="incident response" data-type="indexterm" id="id2575"></a>）は、
+障害の緩和に焦点を当てている。しかし、障害が
+インシデント対応そのものを阻害し始めると、対応担当者にとって状況は正常ではなくなってしまう。
+Googleでは、こうした状況を<em>「緊急モード」</em>と呼んでいる。こうした状況に備えるため、考えられるあらゆる障害の組み合わせを予測しようとするのではなく、幅広い適用が可能な柔軟な対応能力のセットを設計した。</p>
+<p>例えば、インシデント対応担当者は通常、セキュリティ資格情報、ネットワーク
+アクセス、認可プロキシ、コミュニケーション手段、インシデント管理
+ソフトウェア、その他のツールを用いて、障害の優先順位付けを行い、
+緩和措置（例：迅速なロールバックやデータプッシュ）を実行する。これらの
+構成要素の一部（例：新しい資格情報の発行）に不具合が生じると、インシデント対応の一部も機能しなくなる。 影響を受けた対応担当者は、業務タスクを遂行するための代替手段を必要とする。こうした対応担当者は、この時点で緊急モードに入る。</p>
+<p>全体的な目的は、復旧のためのツールを含む
+中核的なサービスやインフラが機能不全に陥った場合でも、
+インシデント対応を継続できるようにし、それによって完全な機能停止を防ぐことにある。これは、
+アクセス、コミュニケーション、
+承認、およびその他の対応用CUJといった重要な機能に対して、
+独立した、レジリエンスの高いフォールバック
+メカニズムを作成することで達成できる。</p>
+<p>緊急モードへの設計には、組織全体および
+システム固有の投資が伴う。一般的に、障害の規模が大きければ大きいほど、
+インシデント対応を支援できるインフラは少なくなり、
+対応担当者はより多く緊急モードを余儀なくされ、その障害を緩和するために
+より効果的にコラボレーションする必要が生じる。こうした状況下では、対応担当者は、インシデント対応CUJの共通部分に対して、明確で組み合わせ可能な解決策を必要とする。</p>
+<section data-pdf-bookmark="Incident Modes" data-type="sect2"><div class="sect2" id="ch17_incident_modes">
+<h2>インシデントモード</h2>
+<p>インシデント・モード（<a data-primary="resilience" data-secondary="incident response" data-tertiary="incident modes" data-type="indexterm" id="res_incres_incmod"></a><a data-primary="incident response" data-secondary="incident modes" data-type="indexterm" id="incres_incmod"></a><a data-primary="emergency mode" data-secondary="incident modes" data-type="indexterm" id="ememod_incmod"></a>）とは、インシデント対応における階層的なアプローチであり、
+失敗の深刻度に基づいて運用状況を分類するものである
+（<a data-type="xref" href="#ch17_fig02">図17-2</a>）。重要な考慮事項は、その失敗が、インシデント自体の管理に使用されるツールやインフラにどのような影響を与えるかである（<a data-type="xref" href="#ch17_table_01">表17-1</a>）。</p>
+<figure><div class="figure" id="ch17_fig02">
+<img alt="Diagram illustrating the escalation of incident severity from Normal mode to Emergency and Disaster modes." src="assets/sre2_1702.png"/>
+<h6><span class="label">図17-2. </span>インシデントモードが災害レベルへと悪化するにつれて、<span class="label">インシデントの </span>深刻度は通常高まる</h6>
+</div></figure>
+<table id="ch17_table_01">
+<caption><span class="label">表17-1. </span>インシデントモードの<span class="label">比較 </span></caption>
+<thead>
+<tr>
+<th>モード</th>
+<th>主な特徴</th>
+<th>依存関係とツール</th>
+<th>対象となる対応者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>通常</p></td>
+<td><p>日常的なインシデントに対する標準的な運用モードであり、障害が日常的であり、インシデント対応プロセスを停止させない場合に使用される。</p></td>
+<td><p>高依存関係システム、標準インタフェース、そして豊富な機能を採用している。</p></td>
+<td><p>ほとんどの場合、すべてのユーザー向けだ。</p></td>
+</tr>
+<tr>
+<td><p>緊急時</p></td>
+<td><p>失敗が発生すると通常のインシデント対応ツールの使用が妨げられるが、対応者が標準的なインシデント対応プロセスをほぼ順守できるようにする堅牢なフォールバック手段を構築することで、こうした失敗を予測し、対策を講じることが可能だ。</p></td>
+<td><p>依存関係の低いフォールバックシステムを使用する。これらは、対応担当者が慣れ親しんだ標準的なインタフェースを維持できる場合がある。</p></td>
+<td><p>ほとんどの場合、全員が対象となるが、処理能力やセキュリティ上の制約が生じる可能性がある（通常モードで作業するインシデント対応者の大半は、最小限のトレーニングで、通常はその場で緊急モードのフォールバックに切り替えることができる）。</p></td>
+</tr>
+<tr>
+<td><p>災害</p></td>
+<td><p>壊滅的な事態における最後の手段となるモードであり、根本的な分散型サービスが利用できない場合（例：グローバルネットワークの障害）、対応担当者は専門的なスキルやツールに頼ることになる。</p></td>
+<td><p>依存関係の全くない構成要素を使用し、利用可能なインタフェースを相互に連携するように適応させる（例：コマンドラインツール、ネットワークへの直接アクセス）。</p></td>
+<td><p>高度な技術的スキルを習得するために厳格なトレーニングを受けた、小規模な専門運用チーム。</p></td>
+</tr>
+</tbody>
+</table>
+<p>本章では主に緊急モードに焦点を当てる。なぜなら、緊急事態は
+災害よりも発生確率がはるかに高く、エンジニアリング投資において
+優先されるべきだからだ。前述の通り、災害に対する計画も策定し、
+それらを管理するために十分なエンジニアリングリソースを割り当てるべきである。</p>
+<p class="pagebreak-before less_space">インシデントモードは、システム開発者とインシデント対応者の双方に明確なロードマップを提供し、障害発生時にも運用能力を維持するのに役立つ。リーダーシップにとって、インシデントモードを理解することは、それらのロードマップへの投資を継続し、<a data-primary="resilience" data-secondary="incident response" data-startref="res_incres_incmod" data-tertiary="incident modes" data-type="indexterm" id="id2576"></a><a data-primary="incident response" data-secondary="incident modes" data-startref="incres_incmod" data-type="indexterm" id="id2577"></a><a data-primary="emergency mode" data-secondary="incident modes" data-startref="ememod_incmod" data-type="indexterm" id="id2578"></a>長期にわたりその有効性を確保するのに役立つ。</p>
+</div></section>
+<section data-pdf-bookmark="For System Developers" data-type="sect2"><div class="sect2" id="ch17_for_system_developers">
+<h2>システム開発者向け</h2>
+<p>緊急モードへの備え<a data-primary="resilience" data-secondary="emergency response" data-tertiary="system developer considerations" data-type="indexterm" id="res_ememod_sysdev"></a><a data-primary="emergency mode" data-secondary="system developers" data-type="indexterm" id="ememod_sysdev"></a>は、多層的で相互依存関係の低いフォールバックを作成することで、
+レジリエンスを確保するためのシステム設計の指針となる。システム開発者は以下を行うべきだ：</p>
+<dl>
+<dt>依存関係を低く抑える設計を行う。</dt>
+<dd>
+<p>緊急モードでも動作し続けると期待されるシステムの
+簡略版を作成する。その際、必要な依存関係を最小限に抑え、
+障害ドメインの範囲も最小限に広げる。
+例えば、システム全体（依存関係を含む）が
+1台のマシンに収まり、そのマシン外のRPC依存関係がないことが理想的だ。実装上の制約を考慮すると、
+すべてのシステムにこのようなフォールバックが必要というわけではない。
+組織の技術スタックを、
+エンジニアの大半がシステム全体の復旧に
+関与できる状態まで立ち上げるために必要な、
+最小限の重要システムを優先する。</p>
+</dd>
+<dt>インタフェースの一貫性を維持する。</dt>
+<dd>
+<p>通常モードと緊急モードの
+構成要素が互換性のあるインタフェースを使用するようにし、
+対応担当者の移行作業を最適化する。例えば、フォールバックシステムに切り替える際、対応担当者は
+使用するシステムのアドレスを変更する必要があるが、ワークフローの
+中核となる要素を変更する必要はないはずだ。</p>
+</dd>
+<dt>フォールバック機能を定義する。</dt>
+<dd>
+<p>システムの各関数で利用可能な
+フォールバックに関する文書化モジュールを提供し、採用されたフォールバック解決策において、依存関係の低い機能を正しく有効にする方法を明記する。</p>
+</dd>
+<dt>モードの移行をサポートする。</dt>
+<dd>
+<p>システムは障害を検知し、
+ユーザにフォールバックや低依存モードの起動方法を提案し、
+緊急モードで動作している際には明確なインジケーターを表示できる必要がある。例えば、エラーメッセージには、
+フォールバックに切り替えるための具体的な手順を含めることができる。これにより、対応者の認知的
+負荷を大幅に軽減できる。</p>
+</dd>
+<dt>失敗時にもユーザビリティを維持する。</dt>
+<dd>
+<p>システムは、
+機能が使用不能になる失敗発生時においても（例：GUIやCLIの振る舞いを段階的に低下させるなどして）、安定性を維持すべきである。ユーザインタフェースの完全な機能停止を回避し、対応者の認知的負荷を軽減することで、長期的に見て大規模なインシデント管理の効率性が向上する。</p>
+</dd>
+<dt>セキュリティ態勢を維持する。</dt>
+<dd>
+<p>システム構成要素のセキュリティ態勢は、<em>
+</em>通常モードから緊急モード、災害モードへと移行する際にも<em>
+低下してはならない</em>。
+これにより、通常の
+システムを意図的に破壊してセキュリティを<a data-primary="resilience" data-secondary="emergency response" data-startref="res_ememod_sysdev" data-tertiary="system developer considerations" data-type="indexterm" id="id2579"></a><a data-primary="emergency mode" data-secondary="system developers" data-startref="ememod_sysdev" data-type="indexterm" id="id2580"></a>迂回しようとする試みを抑止できる。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="For Incident Responders" data-type="sect2"><div class="sect2" id="ch17_for_incident_responders">
+<h2>インシデント対応担当者向け</h2>
+<p>段階的なインシデントモード<a data-primary="resilience" data-secondary="emergency response" data-tertiary="incident responder considerations" data-type="indexterm" id="res_ememod_increspz"></a><a data-primary="emergency mode" data-secondary="incident responders" data-type="indexterm" id="ememod_incresp"></a>は、認知的
+簡素化のためのフレームワークとして機能し、対応担当者に複雑な障害を
+乗り切るための構造化された決定木を提供する。インシデント対応担当者は以下を行うべきだ：</p>
+<dl>
+<dt>意思決定フローに従う。</dt>
+<dd>
+<p>インシデントが発動された際、対応担当者は
+原則に基づいたシーケンスに従って状況を評価し、
+適切な運用モードを決定すべきである：</p>
+<ol>
+<li>
+<p>通常のワークフローは利用可能か？（この評価は暗黙的に行われる。）</p>
+<ul>
+<li>
+<p><em>はい</em>：<em>通常</em>モードを維持し、失敗の緩和に注力する。</p>
+</li>
+<li>
+<p><em>いいえ</em>：次の評価ステップに進む。</p>
+</li>
+</ul>
+</li>
+<li>
+<p>システムや手順は、緊急時の
+フォールバックの使用に関するガイダンスを提供しているか？</p>
+<ul>
+<li>
+<p><em>はい</em>：指定されたフォールバックを通常のワークフローに組み込み、<em>緊急</em>モードに移行する。</p>
+</li>
+<li>
+<p><em>いいえ</em>：ワークフローの所有者が修正するのを待つか、待てない場合は、
+最も関連性の高い
+経験と知識を持つ、対応可能な本番環境の専門家からなる専門の
+対応チームを調整し、<em>災害モード</em>に移行する。</p>
+</li>
+</ul>
+</li>
+</ol>
+</dd>
+<dt>フォールバックを活用する。</dt>
+<dd>
+<p>対応担当者は、モードの移行を
+フォールバックに切り替えるための単純化された二者択一と捉えるべきだ。この考え方は、
+最も極端な失敗シナリオにおいても有効性を確保する。</p>
+</dd>
+<dt>自動化よりもガイダンスを優先する。</dt>
+<dd>
+<p>障害発生中、自動化システムはシステムの状態全体や、自身のアクションが引き起こす可能性のある危険な副作用を把握できない場合がある。システムは、対応を完全に自動化するよりも、人間のレスポンス担当者に実行可能なガイダンスを提供することを優先すべきだ。レスポンス担当者は、推奨事項に基づいて行動する前に、その妥当性を確認すべきだ。</p>
+</dd>
+<dt>混合モードを想定する。</dt>
+<dd>
+<p>本番環境は複雑であり、
+個々の
+ツールやワークフローが、それぞれの
+依存関係の劣化に応じて移行するため、対応担当者は複数のモードを同時に運用することになる。例えば、Google
+Chatの停止を緩和するには、対応担当者は代替手段として二次的なコミュニケーションツールを使用する必要があるが、
+その他のすべてのレスポンス機能は依然として通常モードのままである可能性がある。</p>
+</dd>
+</dl>
+<p>緊急時のロールバックや、緊急時の
+容量増強の手順を検討する。これらは、障害の防止と
+緩和に不可欠な汎用的な安全対策であり、時間が
+限られている場合に変更を迅速に進めるために用いられる。通常、これらのアクションは、管理アプリやWebインタフェースでの
+いくつかの簡単な操作で実行できる（Googleではそうである）。
+しかし、緊急モードでは、対応担当者はエラーメッセージを目にして、同等のCLIコマンドを作成し、適切な環境で実行するための文書を参照することになるかもしれない。CLIはアプリとは異なるが、そのプロセスは概念的には標準的であり、対応担当者にとって馴染みのあるものだ。対応担当者はそのガイダンスに従い、<a data-primary="resilience" data-secondary="emergency response" data-startref="res_ememod_increspz" data-tertiary="incident responder considerations" data-type="indexterm" id="id2581"></a><a data-primary="emergency mode" data-secondary="incident responders" data-startref="ememod_incresp" data-type="indexterm" id="id2582"></a>わずかな遅延を伴いながらも、緊急措置を開始することができる。</p>
+</div></section>
+<section data-pdf-bookmark="For Leadership" data-type="sect2"><div class="sect2" id="ch17_for_leadership">
+<h2>リーダーシップ向け</h2>
+<p><a data-primary="resilience" data-secondary="emergency response" data-tertiary="leadership considerations" data-type="indexterm" id="id2583"></a><a data-primary="emergency mode" data-secondary="leadership" data-type="indexterm" id="id2584"></a>の緊急モードを理解することは、組織のリーダーシップが
+複雑な障害発生時のリスクに備え、その準備態勢を長期的に維持するのに役立つ。リーダーは以下に注力すべきだ：</p>
+<dl>
+<dt>広範な緩和策</dt>
+<dd>
+<p>チームは、影響を受けた重要な
+構成要素において、通常モード用にすでに準備されている関連する
+緩和措置を、適時に実行できる必要がある。例えば、大規模な障害発生後、システムは迅速に正常な障害ドメインへ移行し、その後、空いた障害ドメインを完全に復旧させる必要がある場合がある（例：データ損失を回避したり、失われた容量を取り戻したりするため）。</p>
+</dd>
+<dt>レジリエンスのあるワークフロー</dt>
+<dd>
+<p>チームおよびシステムは、緊急モードにおけるワークフローの回帰や不備を特定・修正し、他のチームがこれらのワークフローをどのように統合・文書化しているかについて、不備を報告すべきである。 よくある後退現象として、依存度の低いフォールバックが、そのメインシステム（フォールバック先となるシステム）に対して循環的な依存関係を形成し、その結果、フォールバックが信頼できなくなるケースがある。例えば、システムの依存関係を新技術にアップグレードする際、チームはメインとフォールバックの両方に同じ新しいバックエンドを設定してしまい、フォールバックには別の低依存度のバリエーションが必要であることを忘れてしまうことがある。こうした変更は速やかに検出し、元に戻さなければならない。</p>
+</dd>
+<dt>レスポンスCUJ</dt>
+<dd>
+<p>リーダーシップは、緊急モードでのインシデント対応に不可欠なCUJを定義し、選択し、推進すべきだ。その結果、基盤インフラの長期化または恒久的な障害が発生した場合でも、チームやシステムは、全社規模に至るまでの緩和策に、短期間で効果的に参加できるようになるはずだ。</p>
+</dd>
+</dl>
+<p>リーダーシップのもう一つの役割は、たとえその影響が深刻であると認識されていても、発生確率の低いリスクを優先順位から外してしまうという人々の自然な傾向を、規律
+（例：ポリシーや準拠チェック）によって補うことである。</p>
+</div></section>
+<section data-pdf-bookmark="Response CUJs" data-type="sect2"><div class="sect2" id="ch17_response_cujs">
+<h2>レスポンスCUJ</h2>
+<p>インシデント対応については、<a data-primary="resilience" data-secondary="incident response" data-tertiary="response CUJs" data-type="indexterm" id="res_incrsp_rspcuj"></a><a data-primary="incident response" data-secondary="response CUJs" data-type="indexterm" id="incresp_rspcuj"></a><a data-primary="CUJ (critical user journey)" data-secondary="incident response" data-type="indexterm" id="cuj_incres"></a><a data-primary="response CUJs" data-type="indexterm" id="respcujp"></a>2つの高レベルな
+影響要因の観点から考えることができる：</p>
+<ul>
+<li>
+<p>人々がすべきこと</p>
+</li>
+<li>
+<p>人を支えるシステムにできること</p>
+</li>
+</ul>
+<p class="fix_tracking">これらを総合することで、高レベルかつ十分で実用的な、最小限の<em>レスポンスCUJセット</em>が
+決定される。レスポンスCUJは、緩和に向けた任意のパスを可能にするために組み合わせ可能でなければならず、また、レスポンスの停滞を防ぐために信頼性が高く冗長性を持たなければならない。各CUJは、具体的な手順やシステムによって実装され、レスポンス担当者が通常行う業務との乖離を最小限に抑えた、1つ以上のバリエーションへと変換されなければならない。</p>
+<p>例えば、システム停止時には、対応担当者は経営陣に対して迅速な内部状況報告を
+行う必要があるかもしれない。しかし、一次または二次的な内部コミュニケーションツールがダウンしていたり、対応担当者がシステム停止の影響を迅速に把握できなかったりすると、その能力は制限される可能性がある。 したがって、
+以下のCUJに対しては複数の解決策を用意すべきである。すなわち、
+障害の影響を受ける構成要素の稼働状態を点検すること、および
+対応担当者同士や経営陣との間でコミュニケーションやコラボレーションを図ることである。これらの解決策には、稼働状態を点検するためのシステムや、緊急モードで点検を行うための文書化されたワークフローが含まれる可能性がある。</p>
+<p><a data-type="xref" href="#ch17_table_02">表17-2は</a>、緊急モードにおいて有用であると我々が考えるレスポンスCUJのカテゴリを示している。これらの接頭辞は、レスポンスCUJのIDを作成する際に使用できる。</p>
+<table id="ch17_table_02">
+<caption><span class="label">表17-2. </span>レスポンスCUJの<span class="label">分類 </span></caption>
+<thead>
+<tr>
+<th>プレフィックス</th>
+<th>カテゴリ</th>
+<th>説明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>通信</p></td>
+<td><p>
+<span class="keep-together">コミュニケーションの確立</span></p></td>
+<td><p>ChatやMeetといった通常のツールが利用できない場合でも、対応要員は互いに接続し、連携を図ることができる。</p></td>
+</tr>
+<tr>
+<td><p>画像</p></td>
+<td><p>レスポンスの調整</p></td>
+<td><p>対応要員は、IMAGプロトコルを使用して、インシデントのライフサイクル（宣言、役割、トラッキング、引き継ぎ）を管理できる。</p></td>
+</tr>
+<tr>
+<td><p>dash</p></td>
+<td><p>関係者への情報提供</p></td>
+<td><p>対応担当者は、社内で（経営陣に対して）または社外で（顧客に対して）タイムリーな最新情報を提供できる。</p></td>
+</tr>
+<tr>
+<td><p>reach</p></td>
+<td><p>システムへのアクセス</p></td>
+<td><p>対応担当者は、通常のネットワークやオフィスへのパスが利用できない場合でも、修正が必要なシステム構成要素（ハードウェアデバイス、サービスエンドポイント）や、インシデント対応・復旧のためのツールにアクセスできる。</p></td>
+</tr>
+<tr>
+<td><p>doc</p></td>
+<td><p>文書化へのアクセス</p></td>
+<td><p>対応担当者は、標準的なGoogle DocsやMarkdownへのアクセスが中断された場合でも、重要な文書化（手順書、ガイド）にアクセスできる。</p></td>
+</tr>
+<tr>
+<td><p>priv</p></td>
+<td><p>権限の有効化</p></td>
+<td><p>対応担当者は、必要に応じてモードに応じた多者間認可フローを含め、システムを変更するために必要な本番環境の権限を取得できる。</p></td>
+</tr>
+<tr>
+<td><p>dbg</p></td>
+<td><p>システムのデバッグ</p></td>
+<td><p>対応担当者は、システムの振る舞いを調査し、監視データを閲覧し、ログを読み取って、障害発生時の問題を診断できる。</p></td>
+</tr>
+<tr>
+<td><p>fix</p></td>
+<td><p>システムの変更</p></td>
+<td><p>対応担当者は、ロールバック、リソースの調整、設定変更、負荷分散の変更など、本番環境への変更を行うことができる。</p></td>
+</tr>
+</tbody>
+</table>
+<p>各CUJカテゴリ内で、実際のレスポンスCUJとその
+必須機能や属性（それらを実装するシステムを含む）を定義できる。以下に、「
+コミュニケーション確立（comms）」カテゴリにおける2つの実際のCUJを示す簡単な例を挙げる：</p>
+<ul>
+<li>
+<p><em>CUJ</em>：</p>
+<ul>
+<li>
+<p>対応担当者間のリアルタイムテキストメッセージ（「comms-text」）。</p>
+</li>
+<li>
+<p>対応担当者間のリアルタイム音声・映像会話
+（「comms-av」）。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><em>通常システム</em>：Google Chat、Google Meet、Gmail</p>
+</li>
+<li>
+<p><em>フォールバックシステム</em>：IRC、直接電話（携帯電話）</p>
+</li>
+</ul>
+<p>レスポンス CUJ をシステムや手順、および
+サポートされるインシデントモード（N：通常、E：緊急）にマッピングしておくと役立つ。<a data-type="xref" data-xrefstyle="select:labelnumber" href="#ch17_table_03">表17-3</a>、<a data-type="xref" data-xrefstyle="select:labelnumber" href="#ch17_table_04">17-4</a>、<a data-type="xref" data-xrefstyle="select:labelnumber" href="#ch17_table_05">および17-5は</a>、Googleにおける具体的な例を示している。簡潔さの観点から、3つのシステムのみを掲載している（各表の右側の列）。実際には、システムの数は異なる場合がある。これらの例に示されているシステムは以下の通りだ：</p>
+<dl>
+<dt>チャット</dt>
+<dd>
+<p>Google Chat：テキストや画像を用いたコミュニケーションに利用される</p>
+</dd>
+<dt>Meet</dt>
+<dd>
+<p>Google Meet：音声およびビデオコミュニケーションに使用される</p>
+</dd>
+<dt>フォールバック</dt>
+<dd>
+<p>緊急モード向けに設計された、
+依存関係が低い解決策を表す</p>
+</dd>
+<dt>IRM</dt>
+<dd>
+<p>サービス停止のライフサイクルに対応するGoogleの社内インシデント対応管理システム</p>
+</dd>
+<dt>Docs</dt>
+<dd>
+<p>Google Docs：動的で非構造化された
+情報のコラボレーションに利用される</p>
+</dd>
+<dt>GCS</dt>
+<dd>
+<p>Googleの公開<a href="https://oreil.ly/7pPao">サイト「Cloud Status</a>」</p>
+</dd>
+<dt>PSH</dt>
+<dd>
+<p>Googleの公開用「<a href="https://oreil.ly/W572P">パーソナライゼーション Service Health」サイト</a></p>
+</dd>
+</dl>
+<table class="pagebreak-before less_space" id="ch17_table_03" style="width: 85%">
+<caption><span class="label">表 17-3. </span>コミュニケーションに関する<span class="label">レスポンス </span>CUJ</caption>
+<thead>
+<tr>
+<th>CUJ ID</th>
+<th>説明</th>
+<th>チャット</th>
+<th>Meet</th>
+<th>フォールバック</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>comms-text</p></td>
+<td><p>対応担当者間のリアルタイムテキストメッセージ。</p></td>
+<td><p>N</p></td>
+<td></td>
+<td><p>E</p></td>
+</tr>
+<tr>
+<td><p>comms-av</p></td>
+<td><p>対応要員間のリアルタイム音声・映像会話。</p></td>
+<td></td>
+<td><p>N</p></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<table id="ch17_table_04" style="width: 85%">
+<caption><span class="label">表 17-4. </span>インシデント管理のための<span class="label">レスポンス </span>CUJ</caption>
+<thead>
+<tr>
+<th>CUJ ID</th>
+<th>説明</th>
+<th>IRM</th>
+<th>ドキュメント</th>
+<th>フォールバック</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>imag-declare</p></td>
+<td><p>インシデントを宣言し、適切にエスカレーションする。</p></td>
+<td><p>N</p></td>
+<td></td>
+<td><p>E</p></td>
+</tr>
+<tr>
+<td><p>imag-handoff</p></td>
+<td><p>役割とコンテキストを、現場に到着した対応要員に引き継ぐ。</p></td>
+<td><p>N</p></td>
+<td><p>N</p></td>
+<td><p>E</p></td>
+</tr>
+</tbody>
+</table>
+<table id="ch17_table_05" style="width: 85%">
+<caption><span class="label">表 17-5. </span>ステークホルダーへの通知に関する<span class="label">レスポンス </span>CUJ</caption>
+<thead>
+<tr>
+<th>CUJ ID</th>
+<th>説明</th>
+<th>IRM</th>
+<th>GCS</th>
+<th>PSH</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>dash-internal</p></td>
+<td><p>影響を受ける社内チームに状況の更新情報を一斉通知する。</p></td>
+<td><p>N</p></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><p>dash-external</p></td>
+<td><p>インシデントの状況について、外部ユーザに通知する。</p></td>
+<td></td>
+<td><p>N</p></td>
+<td><p>N</p></td>
+</tr>
+</tbody>
+</table>
+<p>緊急モードにおいて、これら（およびその他の）CUJをどのように実装するかは、各組織の判断に委ねられている。例えば、帯域幅を要する議論には電話を使用し、現在のIMAGの役割代入を公開するにはIRCチャネルのメッセージを利用し、メモの保存には外部企業のワークスペースサービスを利用することなどが考えられる。</p>
+<p>理想的なシナリオは、普段使用しているツールがこれらのCUJを引き続きサポートし続けることだ。しかし、「すべてがダウンした」状況でもレジリエンスを確保するためには、相当なエンジニアリング作業が必要になるかもしれない。<a data-primary="resilience" data-secondary="incident response" data-startref="res_incrsp_rspcuj" data-tertiary="response CUJs" data-type="indexterm" id="id2585"></a><a data-primary="incident response" data-secondary="response CUJs" data-startref="incresp_rspcuj" data-type="indexterm" id="id2586"></a><a data-primary="CUJ (critical user journey)" data-secondary="incident response" data-startref="cuj_incres" data-type="indexterm" id="id2587"></a>の各レスポンスCUJに対して、どの程度の追加の堅牢性への投資を行うかを決定する必要がある。</p>
+</div></section>
+<section data-pdf-bookmark="Training and Practicing" data-type="sect2"><div class="sect2" id="ch17_training_and_practicing">
+<h2>トレーニングと演習</h2>
+<p><a data-primary="resilience" data-secondary="incident response" data-tertiary="response CUJ training" data-type="indexterm" id="res_incrsp_rspcujtrn"></a><a data-primary="incident response" data-secondary="response CUJs" data-tertiary="training" data-type="indexterm" id="incresp_rspcuj_trn"></a><a data-primary="CUJ (critical user journey)" data-secondary="incident response" data-tertiary="training" data-type="indexterm" id="cuj_incres_trn"></a>緊急モードにおいて、対応用CUJを使用する能力を定期的に練習すべきだ。
+以下の考慮事項はあらゆるインシデントモードに当てはまるが、
+緊急モードや災害モードでは、エラーを許容できる余地がはるかに少ない。
+緊急モードに遭遇する機会はめったにないため、対応能力は自然に身につくものではなく、時間の経過とともに低下してしまう。したがって、インシデント対応担当者の準備状況に注意を払う必要がある。</p>
+<p>チームは、通常の状態とは異なる状況でのインシデント対応に
+備えておくべきだ。例えば、フォールバック実装では機能が
+最も重要なものだけに制限されることが多いため、手順やシステムの振る舞いが異なる可能性がある。
+中央のログインシステムやプロキシシステムが利用できない場合でも、オンコール担当者が障害発生中のシステムにアクセスできることが分かっていれば、障害の平均緩和時間（MTTM）が短縮されると期待できる。</p>
+<p class="pagebreak-before less_space">さらに、チームは、個人がプロジェクトやチームを異動したり休暇を取ったり、オフィス全体で現地スタッフが不在になったり
+した場合などに備え、システムに関する十分な集合的な専門知識を
+維持しておくべきだ。例えば、重要な
+技術的な細部について深い知識を持つのが2人しかいない場合、一人が休暇を取り、
+もう一人が病気になったらどうなるだろうか。こうした可能性を考慮することは、
+危険性管理の取り組みの一部である。</p>
+<p>チームの準備を進めるにあたり、トレーニングと実践の違いを
+理解することが重要だ。例えば：</p>
+<ul>
+<li>
+<p><em>トレーニング</em>を受けることで、利用可能なCUJの種類や
+その仕組み<em>を理解</em>できるようになる。</p>
+</li>
+<li>
+<p><em>実習を行うことで</em>、停電時に実際に使用する必要が生じる前に、CUJを実行する<em>経験を</em>積むことができる。</p>
+</li>
+<li>
+<p><em>すべてのトレーニングに実践が含まれるわけではない</em>。例えば、オンラインコースでは常に
+トレーニングが提供されるが、実践の機会が提供されるのは場合による。</p>
+</li>
+<li>
+<p><em>すべての練習にトレーニングが必要なわけではない</em>。例えば、ワークフローが
+必要な知識をすべてカプセル化していても、個人固有の設定によるリスクを
+排除するためには練習が必要となる場合がある。</p>
+</li>
+</ul>
+<p>緊急モードに対するトレーニングや実践は、コスト対効果の
+比率が高い（これは当然のことだ）。したがって、発生頻度が最も高く、
+通常モードのバリエーションから最も大きく逸脱する対応CUJを
+優先すべきだ。そうしたコストをいつ負担すべきかについて、いくつかのアイデアを挙げる。</p>
+<p>トレーニングが必要となるのは、次のような場合だ：</p>
+<ul>
+<li>
+<p>新しいツールが導入され、全員の通常の
+レスポンス
+<span class="keep-together">プロセスの</span>一部が置き換えられる<span class="keep-together">。</span></p>
+</li>
+<li>
+<p>まったく新しいプロセスが導入され、全員の出発点が変化する。</p>
+</li>
+<li>
+<p>対応担当者が、
+既存の手順やツールについて十分なトレーニングを受けていないという証拠がある。</p>
+</li>
+</ul>
+<p>実践は、次のように優先される可能性がある（すべてのカテゴリの
+レスポンスCUJにわたり）：</p>
+<ol>
+<li>
+<p>本番環境を修復するための前提となる中核的なアクション（「reach」、「comms」、
+「priv」、「doc」、「imag」）</p>
+</li>
+<li>
+<p>本番環境を復旧するために必要な一般的な要件（「dash」、「dbg」、「fix」）</p>
+</li>
+<li>
+<p>自社のシステムのみを修復するために特別に開発された独自のアクション</p>
+</li>
+</ol>
+<p>例えば、本番環境のサーバを調査・デバッグ・修復するには、まず
+本番環境にアクセスし、インシデントの状態を評価し、対応者間で
+コミュニケーションを図り、十分な権限を取得し、状況に応じた
+文書化にアクセスする必要があることは容易に理解できる。したがって、確固たる基盤を築くために、これらの核心的なアクションを
+最初に実践すべきだ。</p>
+<p>持続可能性を実現するには、トレーニングを低コストかつ
+スムーズに行えるようになるまでは、トレーニングを継続するのは難しい。特定の緊急モードでの行動を日常的に
+実行できる能力を示している対応担当者は、それらの行動に関するトレーニングや練習を要件とされないようにすれば、助けになるだろう。その代わりに、彼らは、古くなってきている、あるいは<a data-primary="resilience" data-secondary="incident response" data-startref="res_incrsp_rspcujtrn" data-tertiary="response CUJ training" data-type="indexterm" id="id2588"></a><a data-primary="incident response" data-secondary="response CUJs" data-startref="incresp_rspcuj_trn" data-tertiary="training" data-type="indexterm" id="id2589"></a><a data-primary="CUJ (critical user journey)" data-secondary="incident response" data-startref="cuj_incres_trn" data-tertiary="training" data-type="indexterm" id="id2590"></a><a data-primary="response CUJs" data-startref="respcujp" data-type="indexterm" id="id2591"></a>これまで一度も扱ったことのないレスポンスCUJに焦点を当てるべきだ。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Outlook" data-type="sect1"><div class="sect1" id="ch17_outlook">
+<h1>展望</h1>
+<p>この章では多くの内容を扱った。締めくくる前に、
+いくつかの役立つ指針を紹介したい。</p>
+<section data-pdf-bookmark="Drivers and Costs" data-type="sect2"><div class="sect2" id="ch17_drivers_and_costs">
+<h2>推進要因とコスト</h2>
+<p>レジリエンスのある<a data-primary="resilience" data-secondary="investing in" data-type="indexterm" id="id2592"></a>システムを構築することは、多額の費用を要する取り組みとなり得る。また、
+これらのシステムに対する将来の脅威を排除するという行為そのものが、レジリエンスの
+向上を実証することを困難にする可能性がある（つまり、
+<a href="https://oreil.ly/QudSV">「否定」を証明することになる</a>からだ）。
+しかし、このことで行動を躊躇してはならない。</p>
+<p><a data-type="xref" href="#ch17_higher_and_lower_probability">「発生確率の高低」</a>では、<a data-type="xref" href="#ch17_higher_and_lower_probability">発生確率の高い</a>失敗<a data-type="xref" href="#ch17_higher_and_lower_probability">と</a>低い失敗の優先順位付けについて論じた。まず発生確率の高い失敗に焦点を当てることで、（例えば、それらの失敗の影響を軽減または排除するなど）実証しやすい改善がもたらされ、それによって、発生確率は低いものの依然として影響力の大きい脅威への対処に、組織が投資する意欲を高めることができる。一般的な指針として：</p>
+<ul>
+<li>
+<p>まず、頻繁に発生しており、関連コストを推定できる失敗に対処する。</p>
+</li>
+<li>
+<p>次に、発生させては絶対にならない低確率のシナリオを特定し、「状況を一変させる」ことのできる計画を立てる。</p>
+</li>
+</ul>
+<p>レジリエンスの取り組みが、
+ビジネスの成長、ユーザ満足度、セキュリティの改善など、
+組織の他の優先事項と優先順位の競合になっても驚かないでほしい。</p>
+<p>組織が業界の規制の対象となっている場合、
+事業継続やレジリエンスに関する要件により、
+レジリエンスを実証することが義務付けられている可能性がある。これらの規制要件は、レジリエンスに対する具体的な期待値へと変換する必要がある。それらの期待値を明確にした後、本章や他の章で述べられている考え方が、適切なアプローチを特定する助けとなるだろう。</p>
+</div></section>
+<section data-pdf-bookmark="Taking a Snapshot" data-type="sect2"><div class="sect2" id="ch17_taking_a_snapshot">
+<h2>現状把握</h2>
+<p>レジリエンス<a data-primary="resilience" data-secondary="evaluating current state" data-type="indexterm" id="id2593"></a>を実用的なものにするには、まず
+すでに備わっているレジリエンスの現状を把握し、その後、
+今後のレジリエンス戦略を定義することから始めよう。</p>
+<p>以下の質問を自問してみよう：</p>
+<ol>
+<li>
+<p>レジリエンスに対する理解は、
+チームメンバー間でどのように異なるか。一貫した選択を効果的に行うために、
+レジリエンスに関する認識は十分に統一されているか。</p>
+</li>
+<li>
+<p>システムの現在のレジリエンス態勢は、失敗に関するユーザの期待と
+どのような点で一致し、どのような点で食い違っているか？</p>
+</li>
+<li>
+<p>どのレジリエンス改善策を優先すべきかを選択するための
+戦略は何か？</p>
+</li>
+</ol>
+<p>レジリエンス戦略が以下の領域を網羅しているか確認する：</p>
+<ol>
+<li>
+<p>システムがサポートしなければならないミッションクリティカルな目標</p>
+</li>
+<li>
+<p>それらのミッションクリティカルな目標を失敗させる可能性が最も高い失敗シナリオ</p>
+</li>
+<li>
+<p>許容可能なコストで失敗に対処するための技術的解決策</p>
+</li>
+<li>
+<p>障害対応解決策の耐久性を妥当性確認するための計画</p>
+</li>
+</ol>
+<p>エンジニアやリーダーシップがこれらの詳細を把握したら、実践的な改善策を反復的に検討し始めることができる。</p>
+</div></section>
+<section data-pdf-bookmark="Making It Practical" data-type="sect2"><div class="sect2" id="ch17_making_it_practical">
+<h2>実践への展開</h2>
+<p>組織のシステムやユーザの期待される振る舞いを調査し、
+その期待値を調整すべきか、あるいは振る舞いそのものを
+調整すべきかを判断するには、体系的な<a data-primary="resilience" data-secondary="systematic approach to" data-type="indexterm" id="id2594"></a> アプローチが必要だ：</p>
+<ol>
+<li>
+<p>何がうまくいかない可能性があるかについて評価基準を定義し、その基準の各項目に基づいて期待される振る舞いを評価・優先順位付けできるようにする。例えば：</p>
+<ul>
+<li>
+<p>失敗による影響の全体的な影響と局所的な影響</p>
+</li>
+<li>
+<p>失敗発生時の「フェイルオープン」または「フェイルクローズ」の対応</p>
+</li>
+</ul>
+</li>
+<li>
+<p>まず、ユーザへの影響を防ぐための期待される振る舞いが得られないことに対する正当性が最も低い領域から着手する。</p>
+</li>
+<li>
+<p>システム設計者によって除去できない依存関係を確認する。
+それらの依存関係における失敗の影響は無視できない。</p>
+</li>
+<li>
+<p>ビジネス上の利点、競争優位性、あるいは
+存続の保護との整合性を確認する。</p>
+</li>
+<li>
+<p>グリーンフィールドシステムとブラウンフィールドシステムの間で
+改善戦略に違いがないか確認する。アプローチが異なる可能性があるからだ。</p>
+</li>
+</ol>
+<p>調査の発見を優先順位付けした後は、どの側面も完全に無視してはならない。
+レジリエンス改善のROIが低いと評価されたカテゴリーであっても、
+そのカテゴリーに属するシステムとの少数のやり取りを通じて、その評価を必ず確認することだ。</p>
+</div></section>
+<section data-pdf-bookmark="Failures Without People" data-type="sect2"><div class="sect2" id="ch17_failures_without_people">
+<h2>人が関与しない失敗</h2>
+<p><a data-primary="resilience" data-secondary="AI role" data-type="indexterm" id="id2595"></a><a data-primary="AI (artificial intelligence)" data-secondary="role in resilience" data-type="indexterm" id="id2596"></a> が掲げるレジリエンスの将来に向けた野心的な目標の一つは、稼働中のシステムにおける日常的な失敗への対応から
+エンジニアを除去することだ。これにはいくつかの有益な効果がある：</p>
+<ul>
+<li>
+<p>障害発生時には、通常、実行のスピード向上、
+ミスの削減、結果の予測可能性の向上により、
+緩和が加速される。</p>
+</li>
+<li>
+<p>エンジニアにとっては、安全に自動化できるほど単純かつ一貫性のある
+失敗シナリオによって生じる負担を、
+通常は軽減する。</p>
+</li>
+<li>
+<p>信頼性とレジリエンスに関しては、投資を
+イノベーションに向けた方向性に保ち続ける。</p>
+</li>
+</ul>
+<p>AIの進歩に伴い、エージェントは安全な緩和策を適用し始め、
+ひいてはより複雑な障害への対応を支援できるようになるかもしれない。これにより、エンジニアは時間と注意力を最も重要かつ
+創造的な業務――新たな設計上の課題、未曾有の障害、そしてこれまでに見たことのない障害の組み合わせへの対応――に集中できるようになり、エンジニアリングの専門知識を継続的に進化させ、AIのさらなる開発、強化、成熟を可能にする。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Conclusion" data-type="sect1"><div class="sect1" id="ch17_conclusion">
+<h1>結論</h1>
+<p>信頼性とレジリエンスに対するユーザの期待こそが、最終的に重要なのだということを忘れてはならない。システムが失敗後も機能し続けることを実証できなければ、ユーザはその制限を回避しようとするか、あるいはより競争力のある代替手段に乗り換える可能性がある。</p>
+<p>レジリエンスの向上には常にコストが伴うが、<em>得られるのは</em>
+将来的な利点のみ<em>である</em>。課題は、最も価値の高い
+レジリエンス対策に優先順位をつけ、ある分野への投資を打ち切り、次の分野に移るのに十分な進捗がいつなのかを見極めることだ。次の点を心に留めておくこと：</p>
+<ul>
+<li>
+<p>システムの信頼性を、
+現在の運用パラメータを超えて維持するために実施するあらゆる変更は、
+小さくとも持続的な構造的
+改善となり得る。</p>
+</li>
+<li>
+<p>新しいレジリエンス振る舞いがシステムに統合されるにつれ、それらの
+システムはより信頼性の高いものになる。そうすれば、恒久的に緩和する価値のある次のレジリエンスリスクを特定でき、このサイクルは続く。</p>
+</li>
+</ul>
+<p>レジリエンスの向上は一つひとつが重要であり、小さな一歩が積み重なる。そうしてこそ、
+レジリエンスへの投資が組織の信頼性の
+限界を押し広げるのだ。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id2432"><sup><a href="ch17.html#id2432-marker">1</a></sup> システム失敗が発生した場合、ユーザが「対処される」と期待できることと、ユーザが「対応を求められる」こととの違いについて。</p><p data-type="footnote" id="id2453"><sup><a href="ch17.html#id2453-marker">2</a></sup><a href="https://oreil.ly/amAbe">リスク登録簿</a>とは、トラッキング対象となる各リスクについて、発生確率、潜在的な影響、リスク責任者、および緩和策を記録した文書である。</p><p data-type="footnote" id="id2511"><sup><a href="ch17.html#id2511-marker">3</a></sup> アンチアフィニティとは、耐障害性を最大化し、影響範囲を限定するために構成要素を分離しておく戦略である（例：2つのデータベースレプリカを同じラック、あるいは同じデータセンター内に配置しないこと）。</p></div></div></section></body></html>

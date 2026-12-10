@@ -1,0 +1,2415 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>可観測性と監視</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Chapter 9. Observability and Monitoring" data-type="chapter" epub:type="chapter"><div class="chapter" id="ch09">
+<h1><span class="label">第9章 可観測 </span>性と監視</h1><div data-type="note"><p>この作品はAIを使って翻訳されている。ご意見、ご感想をお待ちしている：<a href="mailto:translation-feedback@oreilly.com">translation-feedback@oreilly.com</a></p></div>
+<p class="byline">アレックス・ブラムリー、アンバー・ヒルハウス、ボリス・アルヌー、
+<span class="keep-together">ブレント・ブライアン、</span>ブライアン・クジア、
+デビッド・ベイヤー、ジョシュ・スーレス、ホセ・アンドラーデ、
+<span class="keep-together">キユソン・リー、</span>リーランド・ジェフェリス、
+マルチン・ブロジアック、
+<span class="keep-together">マイカ・ラーナー、</span>
+<span class="keep-together">オマー・ハバス、</span>
+<span class="keep-together">パーカー・ロス、</span>ペレイラ・ブラガ、
+チン・ジア、
+<span class="keep-together">ラルフ・ヴィルデンヒューズ、ラファエル・メンデリコ、</span>ステヴァン・マレセヴィッチ、
+<span class="keep-together">ヤエル・
+エヴロン・サバグ、</span>
+<span class="keep-together">およびイン・ワン</span><br/>
+<span class="keep-together">カーメラ・キニートと共に</span></p>
+<p>監視は<a data-primary="monitoring" data-secondary="traditional" data-type="indexterm" id="mon_trad"></a>、近年大きな変革を遂げてきた。
+従来、その主な目的は、分散システム内のさまざまな構成要素から
+状態データを綿密に収集し、保存することにあった。
+これらの構成要素には、クライアント
+アプリケーション、フロントエンドインタフェース、バックエンドサービス、ストレージソリューション、
+データパイプライン、ハードウェアインフラストラクチャ、およびその他の相互接続された
+システムなど、多岐にわたる要素が含まれていた。</p>
+<p><a data-primary="troubleshooting" data-secondary="traditional monitoring issues" data-type="indexterm" id="trbsht_tradmon"></a>従来の
+監視データを用いた本番環境の問題のトラブルシューティングは、以下に過度に依存していた：</p>
+<dl>
+<dt class="arabic">組織内の知識移転</dt>
+<dd>
+<p>重要な知見や運用上の
+微妙なニュアンスは、主に直接のやり取りを通じて伝えられており、多くの場合、
+経験豊富な当直エンジニアから、より経験の浅いエンジニアへと伝達されていた。
+この方法は、直接的なメンターシップとしては有益であったものの、大規模なチーム全体に
+知識を広めるという点では本質的に非効率であり、主要な人材が離職した場合に
+知識が失われるリスクもはらんでいた。</p>
+</dd>
+<dt class="arabic">仮説生成のための手動相関分析</dt>
+<dd>
+<p>インシデントが
+発生すると、エンジニアは手作業でばらばらのデータ点を精査し、
+潜在的な相関関係を特定して、その原因となった
+根本的な問題に関する仮説を立てていた。このプロセスは時間がかかり、
+認知的負荷が高く、ミスが発生しやすく、膨大な
+データ量によって制約を受けていた。</p>
+</dd>
+<dt class="arabic">仮説を無効化するための誤検知の手動検出</dt>
+<dd>
+<p>仮説の
+生成後、誤った仮説を誤って裏付ける可能性のある無関係な情報や
+「赤 herring」を特定し、排除するために、さらなる手作業が
+必要だった。この重要なフィルタリング
+プロセスも個人の専門知識に大きく依存しており、調査期間を
+長期化させる可能性があった。</p>
+</dd>
+<dt class="arabic">調査の結論</dt>
+<dd>
+<p>インシデントの
+最終的な解決は、多くの場合、手作業によるデータ分析、仮説検定、
+および精緻化という、多大な時間を要する骨の折れる反復的な
+プロセスから導き出されていた。</p>
+</dd>
+</dl>
+<p><a data-primary="troubleshooting" data-secondary="traditional monitoring issues" data-startref="trbsht_tradmon" data-type="indexterm" id="id1629"></a>これらの課題の根底には、全体像の一部しか捉えられない
+限られたテレメトリ信号があった。この
+テレメトリ中心の監視<a data-primary="telemetry-focused monitoring" data-type="indexterm" id="id1630"></a> の重点は時系列データにあり、
+これは時間の経過に伴うメトリクスの収集と分析を通じて、傾向を観察し、
+異常を特定し、システムの振る舞いを理解することを目的としていた。時系列
+データが基盤を形成していた一方で、その他の重要なテレメトリ情報は
+孤立し、断片化したままだった。</p>
+<p><a data-primary="four golden signals of monitoring" data-type="indexterm" id="id1631"></a><a data-primary="monitoring" data-secondary="four golden signals" data-type="indexterm" id="id1632"></a>監視の「4つのゴールデンシグナル」――遅延、トラフィック、エラー、
+サチュレーション――は、本番システムの障害を調査するための出発点となる。
+しかし、これらのシグナルは重要な初期データセットを提供するものの、
+技術スタック全体にわたる他のデータとの相互関係や統合から得られる
+最終的な知見こそが極めて重要だ。例えば、特定のシステムで発生した高い遅延が、
+その後、顧客や下流のシステムにエラーを引き起こす場合、それは貴重な情報となる。
+このデータポイントは、スタック全体にわたる利用可能なすべての
+シグナルのより広いコンテキストの中で評価されなければならない。この包括的な分析は、
+どのような要因が問題を引き起こしたかを特定し、それが
+上流の依存関係、下流の
+構成要素、製品の誤用、あるいはその他無数の潜在的なシナリオのいずれに起因するかを判断するために不可欠だ。その
+真の力は、個々のシグナルそのものにあるのではなく、システムの正常性の全体像を構築し、
+実行可能な<a data-primary="monitoring" data-secondary="traditional" data-startref="mon_trad" data-type="indexterm" id="id1633"></a> 解決策を特定するための
+包括的な解釈にある。</p>
+<p>近年、Googleおよびテクノロジー業界<a data-primary="monitoring" data-seealso="observability" data-type="indexterm" id="id1634"></a><a data-primary="observability" data-seealso="monitoring" data-type="indexterm" id="observ"></a>全体において、
+この従来の監視手法から、「<em>可観測性」</em>と呼ばれる
+より先進的な概念への移行という、大きなパラダイムシフトが起こっている。<a href="https://oreil.ly/a-2hq">構造化
+イベント</a>はその好例だ。可観測性は、複雑なシステムとの
+やり取り方や理解の仕方を根本から変える。その核心は、<a data-primary="data sources, observability" data-type="indexterm" id="id1635"></a>の膨大なデータソースから価値ある洞察を抽出することにある。これらの
+データソースには現在、以下が含まれる：</p>
+<dl class="pagebreak-before less_space">
+<dt>時系列データ</dt>
+<dd>
+<p><a data-primary="time-series data, observability" data-type="indexterm" id="id1636"></a> が長期にわたり収集したメトリックにより、
+システムの振る舞い（例：CPU使用率、リクエスト
+遅延）を定量的に把握できる。</p>
+</dd>
+<dt>ロギング</dt>
+<dd>
+<p><a data-primary="logging events" data-type="indexterm" id="id1637"></a>による、タイムスタンプ付きの詳細なイベント記録<sup><a data-type="noteref" href="ch09.html#id1638" id="id1638-marker" translate="no">1</a></sup>
+システム内で発生するイベントに関する詳細なコンテキストを提供する記録1
+これには、Googleではイベントロギングを通じて取得される<a href="https://oreil.ly/najXW">
+広範な
+構造化イベント</a>が含まれる。</p>
+</dd>
+<dt>トレース</dt>
+<dd>
+<p>分散システムを横断するリクエストのエンドツーエンドの<a data-primary="traces" data-type="indexterm" id="id1639"></a>な表現であり、
+実行の流れや
+潜在的なボトルネックを可視化する。</p>
+</dd>
+<dt>継続的なプロファイリング</dt>
+<dd>
+<p>コードの実行に関するリアルタイムの<a data-primary="continuous profiling, observability" data-type="indexterm" id="id1640"></a><a data-primary="profiling, observability" data-type="indexterm" id="id1641"></a>分析により、
+パフォーマンスのボトルネックやリソース消費パターンを特定する。</p>
+</dd>
+</dl>
+<p>この豊富なデータは通常、
+OpenTelemetry や eBPF といった最新のフレームワークや標準規格によって
+実現されるソフトウェア・インストルメンテーションを通じて収集される（<a data-type="xref" href="#ch09_ingestion_evolution">「データ取り込みの進化」</a>を参照）。
+一貫性があり包括的な計測機能によって支えられた可観測性の
+主な利点は、障害を効果的に
+診断・解決するために必要な
+事前知識やシステムに対する深い理解を最小限に抑えられる点にある。システム内部の包括的かつ
+文脈に沿ったビューを提供することで、エンジニアは数多くの潜在的な障害原因の仮説を迅速にフィルタリングし、
+より早く正確な結論に
+到達できるようになる。</p>
+<p>さらに、可観測性の分野は、
+単に生データを収集する段階を超えて進化し続けている。より
+洗練度の高いデータ処理や分析テクニックを駆動力として、
+これらのインサイトを複雑な結論へと変換することへの重視が高まっている。この進化は
+以下を活用している：</p>
+<dl>
+<dt>本番環境向けのナレッジグラフと資産分類体系</dt>
+<dd>
+<p>本番環境のトポロジーに関する共通の<a data-primary="knowledge graphs" data-type="indexterm" id="knowgrph_obs"></a><a data-primary="asset taxonomies, observability" data-type="indexterm" id="assettax_obs"></a>ビュー。これには、
+サービスの構成、依存関係、および所有権モデルを
+捉えた、標準化された本番環境アセットのセットが含まれる（<a data-type="xref" href="#ch09_fig01">図9-1</a>）。</p>
+</dd>
+<dt>データレイクの活用改善</dt>
+<dd>
+<p>膨大な量の生データを格納する一元化された<a data-primary="data lakes, observability" data-type="indexterm" id="id1642"></a>リポジトリにより、
+多様な資産やデータセットにわたる、より柔軟かつ強力な分析
+クエリが可能となる。</p>
+</dd>
+<dt>AI/MLを活用したインシデント調査</dt>
+<dd>
+<p>インシデント調査の<a data-primary="AI/ML-assisted incident investigation, observability" data-type="indexterm" id="id1643"></a> を自動化・強化するツール（<a data-type="xref" href="#ch09_from_investigation_to_automatic_mitigation">「調査から自動的な緩和措置へ」</a>を参照）。
+これには、確率的推論のためのベイズモデルのような統計的フレームワークや、
+複雑な可観測性データの理解、パターンの特定、
+是正戦略の提案を目的とした大規模言語モデル（LLM）の活用などが
+含まれる。</p>
+</dd>
+</dl>
+<figure><div class="figure" id="ch09_fig01">
+<img alt="Diagram of a knowledge graph showing connections between YouTube product area and product area X, highlighting a server issue impacting YouTube." src="assets/sre2_0901.png"/>
+<h6><span class="label">図9-1. </span>プロダクトエリアXのサーバによって引き起こされた、YouTubeプロダクトエリア（PA）に影響を及ぼす問題を直感的に<span class="label">表示するナレッジグラフ </span></h6>
+</div></figure>
+<p>アセット分類法は、ナレッジグラフの
+構成原理を提供する。分類法は階層構造を作り出し、
+システムアセット（システム、データベース、データパイプラインなど）を
+より広範なカテゴリやより狭いカテゴリに整理することを可能にする。例えば、静的なコンテンツサーバは、
+より広範な「インフラシステム」カテゴリのサブカテゴリとして分類できる。</p>
+<p>ナレッジグラフは、多くの場合、データレイクの上に構築され、
+そうでなければ生データや区別のないデータに構造と意味を与える。
+ナレッジグラフは、データレイクに保存された膨大なデータセットの上に
+論理レイヤー、あるいは「スマートインデックス」として機能し、特定の
+物理的なストレージモデルに縛られることはない。</p>
+<p>可観測性の観点から、これまで説明してきたこの変換は強力だ。
+なぜなら、生データや大容量データ（ログ、時系列データ、
+トレースなど）はデータレイクに格納されたままにしておきつつ、ナレッジグラフが
+それらを効率的に探索するために必要な、精選された包括的なビューを提供してくれるからだ。 調査担当者は、
+グラフが示すサービスやパイプラインの明確な表現を活用して、
+中間サービスに関する専門知識がなくても、
+問題の発生源や影響を受けている製品といった洞察を
+迅速に導き出すことができ、<a data-primary="knowledge graphs" data-startref="knowgrph_obs" data-type="indexterm" id="id1644"></a><a data-primary="asset taxonomies, observability" data-startref="assettax_obs" data-type="indexterm" id="id1645"></a>分析を劇的に加速させる。</p>
+<p>この継続的な進化は、インシデント対応のプロセスを
+さらに自動化すると同時に、よりインテリジェントなものにすることを目指しており、
+人手のかかる分析から、より先を見越した予測的な機能へと移行し、
+最終的にはよりレジリエントで効率的なシステムへとつながる。同時に、
+データレイク、ナレッジグラフ、および資産分類法の活用により、
+AI<sup><a data-type="noteref" href="ch09.html#id1646" id="id1646-marker" translate="no">2</a></sup> が、これらのデータセットを活用して、
+Model Context Protocol（MCP）インタフェース
+および／またはRAG（検索拡張生成）を用いて、
+学習済みモデルを拡張することを可能にする。<sup><a data-type="noteref" href="ch09.html#id1647" id="id1647-marker" translate="no">3</a></sup></p>
+<p>モニタリングの進化により、サービス中心の
+可観測性から<a href="https://sre.google/resources/practices-and-processes/product-focused-reliability-for-sre">
+製品中心の
+可観測性への</a>移行が進み、顧客に直接
+影響を与えるシグナルの理解が重視されるようになった。顧客が製品とどのようにやり取りしているかを
+理解することは、個々のサービスの可用性を正確な「9」の桁で把握することよりも
+重要である（<a data-type="xref" href="#ch09_customer_centric_monitoring">「顧客中心の監視」</a>を参照）。</p>
+<p>可観測性という分野は、システム監視や
+インシデント対応の領域において、継続的な
+改善の過程にある。この進歩は、しばしば
+新たなトレンドや反復によって特徴づけられ、テクニックや<a href="https://oreil.ly/rIlWo">
+</a>哲学の進歩を意味する<a href="https://oreil.ly/B5XFg">
+「可観測性
+2.0」</a>や<a href="https://oreil.ly/rIlWo">
+それ以降の
+バージョン</a>として
+呼ばれることが多い。</p>
+<p>こうした進歩の背後にある重要な目的は、オンコール担当のエンジニアに対して、より
+効果的かつ洗練度の高いサポートを提供することだ。
+サービス停止時の主な目標は、システムの振る舞いを理解・診断する能力を強化することで、
+緩和までの時間（TTM）<a data-primary="time to mitigation (TTM)" data-type="indexterm" id="id1648"></a><a data-primary="TTM (time to mitigation)" data-type="indexterm" id="id1649"></a> を大幅に短縮することである。 インシデント管理において極めて重要なこのメトリックは、
+顧客視点での問題の検出
+（<a data-type="xref" href="#ch09_customer_centric_monitoring">「顧客視点の監視」</a>を参照）から、その
+封じ込めまたは解決に至るまでの期間を表す。二次的な目標は、インシデントの
+検出までの時間（TTD）<a data-primary="time to detect (TTD)" data-type="indexterm" id="id1650"></a><a data-primary="TTD (time to detect)" data-type="indexterm" id="id1651"></a><a data-primary="incident management" data-type="indexterm" id="id1652"></a> を短縮し、場合によってはSLAを超える
+顧客への影響を未然に防ぐことである。</p>
+<p>その結果、TTMの短縮は直接的に<a data-primary="time to resolve (TTR)" data-type="indexterm" id="id1653"></a><a data-primary="TTR (time to resolve)" data-type="indexterm" id="id1654"></a>解決までの時間（TTR）の短縮につながる。この
+迅速な解決がもたらす究極の利点は、容量、
+リリースサイクル、システムの正常性が期待どおりとなる、通常の運用状態への復帰である。本質的に、
+可観測性の進化により、エンジニアは、
+システム<a data-primary="observability" data-seealso="monitoring" data-startref="observ" data-type="indexterm" id="id1655"></a>障害が発生した場合でも、ビジネスの
+継続性を確保し、高いレベルの顧客満足度を維持できるようになる。</p>
+<section data-pdf-bookmark="From Monitoring to Observability: A Modern Approach" data-type="sect1"><div class="sect1" id="from-monitoring-to-observability:-a-modern-approach">
+<h1>監視から可観測性へ：現代的なアプローチ</h1>
+<p><a data-primary="observability" data-secondary="modern approach" data-type="indexterm" id="id1656"></a>SREプラクティスを成功させるための重要な要素の一つは、
+システムの仕組みを深く理解する能力だ。 設計
+ドキュメントの確認や製品開発チームとの対話は、
+初期段階において重要な要素だが、システムが本番環境で稼働し始めると、
+潜在的および実際の問題を特定するためには、それ以上のものが必要となる。ここで
+現代的な可観測性の出番となる。今日、可観測性は
+単に何かが故障しているかどうかを伝えるだけでなく、どのように、そしてなぜ
+故障したのかまで明らかにすべきだ。現代的な可観測性プラットフォームは、
+システムがいつ故障する可能性があるかを予測するためにも利用できる。</p>
+<p>システムの進化に伴い、このニーズはますます切実になっている。かつては、
+システムはより単純で、多くの場合、少数の大規模なモノリシックな
+構成要素で構成されていた。それらの監視設定には、かなりの
+手作業が必要だった。 例えば、Prometheusのようなシステムを
+手動で設定し、どのサーバから時系列データを収集するかを指定していた。その後、
+各構成要素ごとにダッシュボードを手動で作成していた。例えば、
+データベース用、ミドルウェア用、そして場合によっては
+クライアント側の振る舞い用といった具合だ。</p>
+<p>現代のシステムは往々にしてはるかに複雑であり、
+マイクロサービスに基づくアーキテクチャが一般的になっている。マイクロサービスには、
+リリースの独立性、関心事の分離の向上、
+より簡潔なキャパシティ管理など、多くの利点がある。しかし、こうしたシステムは
+可観測性の観点から課題をもたらす。 数百、あるいは数千ものサービスに対して
+ダッシュボードやアラートを手動で設定することは、
+現実的に不可能なほど困難になる。各リクエストに関与する構成要素の数が
+増えるにつれ、トレースの重要性はますます高まっている。ワークロード全体を通じてリクエストを追跡する能力は、
+システム内のデータフローを理解し、遅延のボトルネックやその他の
+問題を特定するのに役立つ。</p>
+<p>この複雑さを管理するために、効果的な戦略は
+次の3つの主要な領域を組み合わせたものであることが発見された：</p>
+<ul>
+<li>
+<p>すぐに使えるダッシュボード</p>
+</li>
+<li>
+<p>インテリジェントなアラート機能</p>
+</li>
+<li>
+<p>自動的な緩和措置</p>
+</li>
+</ul>
+<p class="pagebreak-before less_space">Googleでは、チームがシステムを完全に把握するために必要なデータを
+提供するために、これらの戦略をどのように活用しているかを見ていこう。</p>
+<section data-pdf-bookmark="From Manual to Out-of-the-Box Dashboards" data-type="sect2"><div class="sect2" id="ch09_from_manual_to_out_of_the_box_dashboards">
+<h2>手動から標準装備のダッシュボードへ</h2>
+<p>モノリシックアーキテクチャの時代には、<a data-primary="dynamic dashboard templates" data-type="indexterm" id="ddshtmp"></a><a data-primary="observability" data-secondary="dynamic dashboard templates" data-type="indexterm" id="obsrv_dyndshtemp"></a><a data-primary="dashboards" data-secondary="templates" data-type="indexterm" id="dshbrdtemp_observ"></a>ダッシュボードが主流だったが、その作成と
+メンテナンスは多大な労力を要した。マイクロサービスの世界では、この
+労力は許容できないほど大きい。この問題を解決するため、我々は
+ダッシュボード作成プロセスの大部分を自動化するシステムを構築した。</p>
+<p class="fix_tracking">サービスは、当社の内部監視システムである
+<a href="https://oreil.ly/z2gMQ">Monarchによって</a>自動的に検出される。マイクロサービスでは
+同じライブラリ（RPC、ストレージ、認証用など）が頻繁に再利用されるため、共通の時系列データは
+すべての
+構成要素で一貫性のある形で自動的に保持される。 我々は、SREが
+サービスのさまざまな側面（例：RPCダッシュボードや
+メモリ使用量ダッシュボード）を確認できる動的なダッシュボードテンプレートを作成し、どのダッシュボードがどのサービスに適用されるかを自動的に検出する
+システムを構築した。この動的な仕組みにより、ダッシュボードは
+ユーザが調査しているシステムの具体的なコンテキストや状態に
+合わせたビューを表示できるようになる。 このビューにより、SREは
+関心のあるサービスを選択し、自動的に生成された
+ダッシュボードのセットを閲覧できる。これらのダッシュボードはすべて、潜在的に有用なものだ。このアプローチは、
+サービスごとに少数の主要なダッシュボードを手動で
+厳選することの重要性を強調していた以前の考え方から、
+重要な進化を遂げたものだ。</p>
+<p>このアプローチはダッシュボードの重複を減らし、
+複雑な障害の緩和を容易にする。チームがコラボレーションして障害を解決する必要がある際、
+表示されるデータが一貫していることを確信した上で、互いのシステムを確認できる。この共通認識により、
+手動で作成されたダッシュボードがデータの形式設定において異なる規約を使用しているという
+だけの理由で、クライアント側とサーバ側の数値が一致しないように見える
+といった状況を回避できる。 さらに、共通ライブラリのメンテナンス担当者は、
+そのライブラリに関連するダッシュボードを提供できるため、
+サービスを運用するSREは、そのライブラリがエクスポートする
+最高の可観測性データに常にアクセスできるようになる。</p>
+<p class="fix_tracking">可観測性の実践が成熟するにつれ、最も
+困難な障害の調査には、ユーザー名やIPアドレスなど、
+極めて高いカーディナリティ（つまり、数百万から数兆、あるいは
+無制限に至るほど膨大な数の一意な値）を持つ次元に沿って時系列データを
+分解する必要がある場合が多いことに気づいた。このシナリオにより、
+我々は監視スタックに内在する限界に直面することになった。 一方で、
+Prometheus や Monarch といったメトリクスプラットフォームは、
+構造化された低カーディナリティデータには優れているが、後述するように、
+膨大な量の高カーディナリティデータには対応しきれない。 一方で、
+当社のロギングシステムはこのレベルのカーディナリティを捕捉できるが、インシデント発生時に必要なアドホックな分析を行うには、処理速度が遅く、
+コストもかかる。この
+種の高カーディナリティデータは、複雑な失敗の
+引き金となった要因を特定する上で極めて貴重だ。 これをメトリックモデルに無理やり組み込むことによるコストと
+パフォーマンスへの影響を考えると、単に
+すべてを保持し続けることは現実的ではない。この問題は依然として活発かつ重要な課題であり、
+我々は「高カーディナリティデータから得られる深い洞察」と、
+コアシステムに過度な負荷をかけないことという、両方の長所を兼ね備えた新たな方法を模索している（<a data-type="xref" href="#ch09_high_availability_telemetry_versus_analytics_telemetry">「高可用性テレメトリ対分析用テレメトリ」</a>を参照）。<a data-primary="dynamic dashboard templates" data-startref="ddshtmp" data-type="indexterm" id="id1657"></a><a data-primary="observability" data-secondary="dynamic dashboard templates" data-startref="obsrv_dyndshtemp" data-type="indexterm" id="id1658"></a><a data-primary="dashboards" data-secondary="templates" data-startref="dshbrdtemp_observ" data-type="indexterm" id="id1659"></a> </p>
+</div></section>
+<section data-pdf-bookmark="From Static Thresholds to Intelligent Alerting" data-type="sect2"><div class="sect2" id="ch09_from_static_thresholds_to_intelligent_alerting">
+<h2>静的な閾値からインテリジェントなアラートへ</h2>
+<p>共通の<a data-primary="observability" data-secondary="intelligent alerts" data-type="indexterm" id="obsrv_intalrt"></a><a data-primary="alerts" data-secondary="intelligent" data-type="indexterm" id="alrt_int"></a><a data-primary="intelligent alerts" data-type="indexterm" id="intalrt_obsrv"></a> ダッシュボードを用意することは素晴らしい第一歩だが、アラートについてはどうだろうか。
+ダッシュボードで見られた手動設定という同じ課題が、
+ここでも当てはまる。 マイクロサービス環境において、各マイクロサービスごとにアラートを個別に
+作成すると、死角が生じるリスクがある。このリスクは特に、
+原因ベースのアラート（例えば、クォータやリソース使用量など）に当てはまる。これらは、
+SLOに基づくアラートを優先するようになってもなお、
+有用であり続ける。あるマイクロサービスのクォータが
+不足している際に、アラートの作成を忘れてしまったらどうなるだろうか？</p>
+<p>一連のマイクロサービスがあり、
+RPCエラーが過剰に発生した際にアラートを受け取りたいと
+仮定しよう。すべてのサービスに対して、
+静的なしきい値（例えばエラー率0.05%）を設定することもできる。このしきい値は
+簡単な解決策だが、大雑把すぎる。一部のサービスはトラフィックが
+少ない一方で、他のサービスは1秒あたり数千件のクエリを
+処理しているという事実を考慮していないからだ。 静的な閾値では、クエリの失敗がわずか数件しかない低トラフィックなサービスに対して
+オンコールアラートを発動してしまうリスクがある一方で、エラー率が低くても
+多くのユーザに影響を与える高トラフィックなサービスに対しては、
+許容範囲が広すぎてしまう。</p>
+<p class="fix_tracking">この例こそが、統計
+あるいは機械学習を用いてシステムの振る舞いのベースラインを確立し、
+そこから偏差が観測された際にアラートを発するシステムを開発した理由である（<a data-type="xref" href="app07.html#appg">付録Gを</a>参照）。 このような
+解決策はより堅牢性が高く、
+画一的なアプローチと、各システムの各側面ごとに
+カスタマイズされたアラートを作成することとの間で、適切なバランスを保っている。これは、本書の前版で提唱されていた単純な「症状が現れたら
+アラートを発する」という方針を超え、症状がいつ重大であるかを判断するための
+知能の層を追加することで、アラート疲れを大幅に
+軽減するものである。 Googleのすべての
+サービスに対して一律に設定したアラートは、現在、SREが
+処理する全アラートの5分の1近くを占めている。この自動化により、エンジニアは自分たちが
+最も得意とする業務、つまり、独特で複雑なケースや新しいシステムの
+新たな振る舞いに対するアラートの設定に集中できるようになった。一方、一般的な問題に対する
+自動化された可観測性は、私たちのツールキットの標準的かつ不可欠な要素となっている。</p>
+<p>全社的な<a data-primary="horizontal alerts" data-type="indexterm" id="id1660"></a>の水平アラートは強力だが、
+同様のニーズがよりきめ細かいレベルでも存在することが発見された。すべてのサービスが
+<a href="https://oreil.ly/DhyoW">Tensor Processing Unit（TPU）</a>を使用しているわけではないが、使用しているサービスにとっては、
+TPUの健全性を監視する共通のアラートセットが不可欠だ。 同様に、多くのサービスが
+共有の認証ライブラリに依存していたり、地図タイルを表示したりしている。この知見を
+基に、組織内の
+特定の<em>サブセット</em>に適用される水平アラートを作成するシステムを開発した。この仕組みにより、
+ハードウェアであれソフトウェアであれ、こうした共通構成要素を保守するチームは、
+すべてのユーザに対して専門家レベルのアラートを自動的に提供できるようになり、
+そのエコシステムに参加するあらゆるサービスに対して、
+一貫性のある包括的な監視を保証できる。 再利用可能なアラートテンプレートの概念には
+歴史的な先例がある（チームが
+<span class="keep-together">再利用可能な</span>アラートライブラリを開発したのは
+20年前だ）が、このアプローチは、時折行われる改善から
+標準的で一元化された、組織全体の戦略へと進化した。</p>
+<p>問題が重大化する前に有意義な結論を導き出すことは、
+現代の可観測性の礎である。AIモデルは
+履歴データを用いて学習し、正常な振る舞いを把握できる。新しいデータが
+この学習された振る舞いから著しく偏差があった場合――たとえわずかな差異であっても――
+それは異常としてフラグが立てられる。この措置により、アラートのノイズを低減し、
+自動的に調整される動的な閾値を実現できる。 予測型監視は、
+AIを活用して将来のシステムの振る舞い（リソース需要や潜在的な失敗など）を
+予測することで、履歴データの活用をさらに一歩進めたものであり、
+これによりチームは、<a data-primary="observability" data-secondary="intelligent alerts" data-startref="obsrv_intalrt" data-type="indexterm" id="id1661"></a><a data-primary="alerts" data-secondary="intelligent" data-startref="alrt_int" data-type="indexterm" id="id1662"></a><a data-primary="intelligent alerts" data-startref="intalrt_obsrv" data-type="indexterm" id="id1663"></a> 問題が実際に発生する前に、先手を打って対処できるようになる。</p>
+</div></section>
+<section data-pdf-bookmark="From Investigation to Automatic Mitigation" data-type="sect2"><div class="sect2" id="ch09_from_investigation_to_automatic_mitigation">
+<h2>調査から自動的な緩和措置まで</h2>
+<p>かつては、アラートが発生すると、<a data-primary="mitigations" data-secondary="automatic dashboard creation" data-type="indexterm" id="id1664"></a><a data-primary="dashboards" data-secondary="creating automatically" data-type="indexterm" id="id1665"></a><a data-primary="alerts" data-secondary="automatic dashboard creation" data-type="indexterm" id="id1666"></a>SREは数個の
+ダッシュボードを確認して状況を把握していた。 しかし、現代のマイクロサービス
+アーキテクチャでは、障害発生時に数十もの構成要素が
+複雑に相互に関連しながら障害を起こす可能性があり、そのような手動でのアプローチは
+はるかにコストがかかる。我々の調査によると、SREは共通の調査
+パターンに従い、頻繁に類似した症状を確認している。このアプローチ自体は
+変わっていないが、その規模は劇的に拡大した。この
+複雑さの増大に対処するため、我々は現在、アラートが発生した際に
+一般的な症状を確認するプロセスを自動化している。</p>
+<p>SREに汎用的なダッシュボードを提示して読み取りさせる代わりに、現在は
+<em>アラートに応じて</em>ダッシュボードを作成し始めている。これらの
+ダッシュボードには、障害調査中に確認される最も一般的な症状の
+要約が含まれている。これらのチェックを自動化することで、特に
+数百もの相互依存関係にあるマイクロサービスにわたって実行される場合、
+TTMの顕著な短縮につながる。 SREは、
+白紙の状態やプレイブックから始めるのではなく、自動的に特定された
+問題点のリストから作業を開始するため、大幅なアドバンテージを得られる。可能であれば、
+さらに一歩進んで、SREが
+迅速に適用できる緩和策を提案し、その特定のコンテキストでアラートが
+発火する前には存在しなかった、カスタマイズされた自動生成のプレイブックを
+作成する。</p>
+<p>アラートに応じてダッシュボードを作成することは、
+反復的な運用作業の負担を体系的に
+軽減することを目指す「トイルの排除」というSREの原則を
+直接的に応用したものである。さらに一歩進んで、
+<a href="https://oreil.ly/F334I">汎用的な
+緩和策を</a>自動化することも可能だ。これは、現在発生している具体的な問題を把握する必要なく、
+幅広い問題に対処できる事前に計画された対応策である。
+こうしたアクションは以前からSREのツールキットの一部ではあったが、現代の監視手法に対する信頼性が高まったことで、
+ようやくそれらを自動化できるようになった。</p>
+<p>システムが新しいリリースの後に、エラーや
+遅延の統計的に有意な増加を検出した場合、自動的にロールバックすることができる。
+サービスに高負荷がかかっている場合は、自動的にスケールアップできる。
+クラスタに失敗の兆候が見られた場合、そのクラスタへのトラフィックを自動的に迂回させることができる。</p>
+<p>さらに、問題が発生する前に予測し、
+ユーザに影響が及ぶ前に緩和策を適用することで、この自動化を強化できる。これにより、
+システムの正常性を復元するのではなく、エージェントがシステムの正常性を維持するために
+自ら行動する自己修復型システムへと導かれる。 例えば、このようなアプローチを用いれば、
+ユーザの急増やリソース不足が予想される状況に応じて、
+クォータのわずかな増加をリクエストすることも可能だ。この仕組みにより、エンジニアは
+既知の問題に絶えず対応するという煩わしさから解放され、
+システムのアーキテクチャの改善や、信頼性のより根本的な側面への
+注力が可能になる。</p>
+</div></section>
+<section data-pdf-bookmark="Moving Forward" data-type="sect2"><div class="sect2" id="ch09_moving_forward">
+<h2>今後の展望</h2>
+<p>先見的な洞察、動的なデータ探索、そしてインテリジェントな
+自動化を活用することで、SREはシステムの正常性や
+振る舞いについて深い可視性を得ることができる。この複合的なアプローチにより、システムが
+想定通りに機能しているかどうかを評価できる。もし機能していない場合、どこが異なるのか、そして
+どう対処すべきか。この評価により、即座かつ情報に基づいた
+対応が可能となり、最終的にはより安定的で信頼性の高いサービスにつながる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="High-Availability Telemetry Versus Analytics Telemetry" data-type="sect1"><div class="sect1" id="ch09_high_availability_telemetry_versus_analytics_telemetry">
+<h1>高可用性テレメトリと分析用テレメトリ</h1>
+<p><a data-primary="analytics telemetry" data-type="indexterm" id="id1667"></a><a data-primary="observability analytics" data-type="indexterm" id="id1668"></a>が示すように、データ処理において許容可能な遅延（数秒から
+数分）を許容する<em>アナリティクス・テレメトリは</em>、<em>可観測性
+アナリティクスの</em>基盤となる。これは、
+包括的な洞察と複雑な分析を用いて、システムの動作や
+障害のメカニズムをより深く理解するなど、重要な可観測性
+成果をもたらす手法だ。 対照的に、<em>高可用性テレメトリは</em>、重大なイベントに対する
+即時のレスポンスに焦点を当てている。どちらのタイプのテレメトリも、
+システムのライフサイクルと対応戦略において極めて重要である。</p>
+<section data-pdf-bookmark="High-Availability Telemetry" data-type="sect2"><div class="sect2" id="ch09_high_availability_telemetry">
+<h2>高可用性テレメトリ</h2>
+<p><a data-primary="high-availability telemetry" data-type="indexterm" id="havtelem"></a><a data-primary="incident mitigation, high-availability telemetry" data-type="indexterm" id="incmit_havtelem"></a><a data-primary="mitigations" data-secondary="high-availability telemetry" data-type="indexterm" id="miti_hiavtel"></a>の高可用性テレメトリの焦点は、遅延を
+最小限に抑えてデータを提供することで、運用上の問題を即座に
+検知し、対応できるようにすることにある。この即時性は、システムの
+安定性と信頼性を維持するために極めて重要であり、即座にアラートを
+発動させ、インシデントの迅速な
+緩和に必要な最新情報を提供するからだ。 主な目的は、迅速かつ断固とした対応を可能にすることであり、
+これにより、時間的制約のある効果的な運用戦略の
+中核となる。</p>
+<p>高可用性テレメトリの一般的なユースケースには、次のようなものがある：</p>
+<dl>
+<dt>制御ループ</dt>
+<dd>
+<p>トラフィック管理、負荷分散、ネットワーク制御など、高可用性を確保するための調整に即時のフィードバックを必要とする制御システム</p>
+</dd>
+<dt>アラート</dt>
+<dd>
+<p>重要なメトリックが
+事前定義された閾値を超えた際にアラートを発動し、迅速なレスポンスを可能にする</p>
+</dd>
+<dt>障害検出</dt>
+<dd>
+<p>失敗の発生を即座に特定し、その影響を緩和する</p>
+</dd>
+<dt>セキュリティ監視</dt>
+<dd>
+<p>セキュリティ脅威を
+リアルタイムで検知・対応し、潜在的な被害を最小限に抑える</p>
+</dd>
+<dt>プローバー</dt>
+<dd>
+<p>合成監視を活用し、ユーザの振る舞いをシミュレートすることで、
+サービスの健全性に関する高可用性のフィードバックを得る</p>
+</dd>
+<dt>インシデント対応</dt>
+<dd>
+<p>迅速な是正措置を可能にし、
+インシデントの影響と継続時間を最小限に抑えるための
+低遅延のデータとアラートを提供するプロバイダー</p>
+</dd>
+</dl>
+<p>高可用性テレメトリの要件は、スピードと
+即時の対応に重点が置かれている：</p>
+<dl>
+<dt>低遅延</dt>
+<dd>
+<p>データ<a data-primary="latency" data-secondary="high-availability telemetry" data-type="indexterm" id="lat_hiavtel"></a> は、遅延を最小限に抑えて（通常は1秒未満から数秒以内）
+取得・処理されなければならない。これは、
+迅速なフィードバックとシステムの反応型制御を実現するために不可欠である。</p>
+</dd>
+<dt>高スループット</dt>
+<dd>
+<p>システムは、高可用性のデータフローに対応するため、
+大量のデータを継続的かつ高い効率性で処理する必要がある。</p>
+</dd>
+<dt>高信頼性</dt>
+<dd>
+<p>データパイプラインは、
+重要なアラートや制御信号を見逃さないよう、高い信頼性を備えている必要がある。</p>
+</dd>
+<dt>シンプルなプロセス</dt>
+<dd>
+<p><a data-primary="high-availability telemetry" data-startref="havtelem" data-type="indexterm" id="id1669"></a><a data-primary="incident mitigation, high-availability telemetry" data-startref="incmit_havtelem" data-type="indexterm" id="id1670"></a><a data-primary="mitigations" data-secondary="high-availability telemetry" data-startref="miti_hiavtel" data-type="indexterm" id="id1671"></a> プロセスは軽量であり、
+直近のメトリックや閾値に焦点を当てることで、
+問題への迅速なレスポンスを可能にする必要がある。</p>
+</dd>
+</dl>
+<div data-type="note" epub:type="note"><h6>注</h6>
+<p>高カーディナリティの時系列データの取り込み、保存、およびクエリは、
+個々のユーザやリクエストに紐づくシステムなど、
+カーディナリティに制限のないメトリックに対応していない高可用性システムにおいて、
+低遅延と信頼性を確保するために不可欠である。</p>
+</div>
+</div></section>
+<section data-pdf-bookmark="Analytics Telemetry" data-type="sect2"><div class="sect2" id="ch09_analytics_telemetry">
+<h2>分析用テレメトリ</h2>
+<p>分析用テレメトリ<a data-primary="analytics telemetry" data-type="indexterm" id="anatelem"></a><a data-primary="incident investigation, analytics telemetry" data-type="indexterm" id="incinv_anatelem"></a>は、データ処理においてより大きな遅延を許容でき、
+通常は数秒から数分、場合によってはそれ以上の遅延が生じることもある。
+この遅延は許容範囲内である。なぜなら、この形式のテレメトリは、
+包括的な洞察を提供し、長期的な戦略やインシデント調査の
+根拠となる複雑な分析を支援することに重点を置いているからだ。このアプローチでは、
+即時の反応よりもシステムの振る舞いの理解に重点を置き、
+より複雑な計算やデータ集計が可能となる。</p>
+<p>分析テレメトリの一般的なユースケースには、次のようなものがある：</p>
+<dl>
+<dt>トレンド分析</dt>
+<dd>
+<p>長期的な傾向やパターンを特定し、
+将来発生しうる問題を予測する</p>
+</dd>
+<dt>パフォーマンスの最適化</dt>
+<dd>
+<p>システムのボトルネックや、
+長期的な改善点を特定する</p>
+</dd>
+<dt>キャパシティプランニング</dt>
+<dd>
+<p>過去のデータや傾向に基づいて、
+将来のリソース需要を予測する</p>
+</dd>
+<dt>インシデントのトリガー分析</dt>
+<dd>
+<p>詳細かつ集計されたデータを
+検証して過去のインシデントを調査し、根本原因を把握する</p>
+</dd>
+<dt>セキュリティ監査</dt>
+<dd>
+<p>過去のデータを分析し、リアルタイムでは検知できなかった可能性のある
+セキュリティ侵害や不審な活動を検出する</p>
+</dd>
+<dt>ビジネス分析</dt>
+<dd>
+<p>ビジネスの時系列データを分析し、
+業績を把握し、<a data-primary="analytics telemetry" data-startref="anatelem" data-type="indexterm" id="id1672"></a><a data-primary="incident investigation, analytics telemetry" data-startref="incinv_anatelem" data-type="indexterm" id="id1673"></a>の機会を特定し、データに基づいた意思決定を行う</p>
+</dd>
+</dl>
+<p><a data-primary="analytics telemetry" data-secondary="requirements" data-type="indexterm" id="id1674"></a>の分析テレメトリにおける要件は、即時レスポンスよりも
+包括的な分析を優先するものである：</p>
+<dl>
+<dt>データの集約と保存</dt>
+<dd>
+<p>システムは、長期的な
+分析のために、大量の履歴データを集計・保存できる
+必要がある。この要件は、傾向分析や
+キャパシティプランニングといったタスクを支えるものである。</p>
+</dd>
+<dt>複雑なプロセス</dt>
+<dd>
+<p>システムは、柔軟なデータモデルと
+クエリ言語を備え、セキュリティ監査からパフォーマンスチューニングに至るまで、
+高カーディナリティデータに対する幅広い分析を可能にする必要がある。
+これには、機械学習モデルの適用といった複雑な計算も含まれる。</p>
+</dd>
+<dt>拡張性</dt>
+<dd>
+<p>システムは、履歴分析のために収集されるデータ量が増加するにつれて、
+時間の経過とともに増大するデータ量を処理できるよう、拡張性がありなければならない。</p>
+</dd>
+<dt>低コスト</dt>
+<dd>
+<p>低コストは極めて重要であり、その主な理由は、高カーディナリティのメトリックによって生成される膨大な
+データ量を処理すること、および過去のコンテキスト把握や
+詳細な理解を容易にするためにデータをより長期間
+保存したいという要望に対応するためである。</p>
+</dd>
+<dt>データの完全性</dt>
+<dd>
+<p>正確な洞察と包括的なオフライン
+分析のためには、データの完全性（システムからデータセット全体を
+検索できる能力）を確保することが、低
+遅延の実現よりも優先されることが多い。</p>
+</dd>
+</dl>
+<div data-type="note" epub:type="note"><h6>注</h6>
+<p>複雑な失敗を分析するには、多くの場合、テレメトリを
+「カーディナリティ」が非常に高い
+ディメンション（例：顧客ID、アプリケーションのバージョン、セッションIDなど）ごとに分解する必要がある。</p>
+</div>
+</div></section>
+<section data-pdf-bookmark="Design Considerations" data-type="sect2"><div class="sect2" id="ch09_design_considerations">
+<h2>設計上の考慮事項</h2>
+<p>前述のセクションで概説した、高可用性テレメトリとアナリティクス・テレメトリの
+異なる要件により、監視システム全体を評価する際には、
+異なる設計上の考慮事項が必要となる。</p>
+<section data-pdf-bookmark="High-availability monitoring systems" data-type="sect3"><div class="sect3" id="ch09_high_availability_monitoring_systems">
+<h3>高可用性監視システム</h3>
+<p><a data-primary="high-availability monitoring systems" data-secondary="design considerations" data-type="indexterm" id="id1675"></a><a data-primary="monitoring" data-secondary="high-availability systems" data-tertiary="design considerations" data-type="indexterm" id="id1676"></a><a data-primary="system design" data-secondary="high-availability monitoring" data-type="indexterm" id="id1677"></a>の高可用性監視スタックは、依存関係を
+可能な限り最小限に抑えるべきだ。例えば、Googleのすべてのサービスは
+監視に依存している。逆に、監視システムは、
+これらの基盤となるサービスへの依存を可能な限り避けるべきだ。そうしないと、
+本番システムに問題が発生した際、監視も同時に
+ダウンしてしまう可能性が高い。<a href="https://prometheus.io">オープンソース解決策のPrometheusや</a>、<a href="https://oreil.ly/tTcaV">Googleの社内システムであるMonarchは</a>、高可用性監視のために設計されたシステムの例である。</p>
+<p>高可用性監視システムは、古いデータよりも最新のデータを
+優先すべきだ。 最も重要な質問は、監視対象の
+サービスが<em>現在</em>正常に稼働しているかどうかだ。最新のデータを優先することで、これらの
+システムは、取り込まれたデータポイントに対して先入れ先出し（FIFO）モデルを
+構築することを回避できる。その代わりに、最新のデータを用いて
+即座にサービス提供を開始できる。監視システムがダウンした場合でも、このように
+設計しておけば、最も
+重要なデータを用いてほぼ瞬時に復旧できる。</p>
+<p>妥協が必要な場合は、高可用性よりも
+完全性の保証を優先すべきだ。従来のデータベースシステムとは対照的に、
+システム運用者が緊急事態に対処する上で、
+部分的なデータでさえ極めて重要である。</p>
+<div data-type="tip"><h6>ヒント</h6>
+<p>I/O 遅延を最小限に抑えつつ、高可用性のテレメトリを最適化するには、
+低遅延機能を備えたメモリ、SSD、または階層型メモリアーキテクチャを
+検討するとよい。アラート発行時のクエリ遅延は、
+インデックスの積極的な活用、
+<a href="https://oreil.ly/vtiUU">ヘッジ付き読み取り</a>、および
+マテリアライズドビューによって、さらに改善できる。</p>
+</div>
+</div></section>
+<section data-pdf-bookmark="Analytics monitoring systems" data-type="sect3"><div class="sect3" id="ch09_analytics_monitoring_systems">
+<h3>分析用監視システム</h3>
+<p>アナリティクス・テレメトリ<a data-primary="analytics monitoring systems" data-secondary="design considerations" data-type="indexterm" id="ams_descons"></a><a data-primary="monitoring" data-secondary="analytics systems" data-tertiary="design considerations" data-type="indexterm" id="id1678"></a><a data-primary="system design" data-secondary="analytics monitoring" data-type="indexterm" id="id1679"></a>のユースケースには、異なるトレードオフが存在する。この目的で構築された
+システムは、多くの場合、大規模な
+データウェアハウジングや分析向けに設計された技術を活用している。例えば、Google Cloud内では、
+BigQueryのようなサービスが大量のログデータを分析するために使用されている。</p>
+<p>許容可能な低コストを実現するため、アナリティクス・テレメトリのストレージは
+通常、ディスク上の安価なストレージシステム上に構築される。コスト
+制約に対処するため、時系列データには
+ダウンサンプリングが積極的に適用されることが多い。</p>
+<p>分析用テレメトリのユースケースでは通常、
+時系列データが多く、データの保存期間も長くなるため、処理システムは
+大規模なデータを処理できるように設計する必要がある。例えば、データ
+処理エンジンには、クエリの拡張性を向上させるための高度なクエリ最適化
+と計画機能が必要となる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Seamless User Experience" data-type="sect2"><div class="sect2" id="ch09_seamless_user_experience">
+<h2>シームレスなユーザ体験</h2>
+<p>高可用性<a data-primary="high-availability monitoring systems" data-secondary="user experience considerations" data-type="indexterm" id="id1680"></a><a data-primary="monitoring" data-secondary="high-availability systems" data-tertiary="user experience considerations" data-type="indexterm" id="id1681"></a><a data-primary="analytics monitoring systems" data-secondary="user experience considerations" data-type="indexterm" id="id1682"></a><a data-primary="monitoring" data-secondary="analytics systems" data-tertiary="user experience considerations" data-type="indexterm" id="id1683"></a> と分析テレメトリでは要件が異なるが、
+これらのシステムのユーザは、それぞれ異なる方法で保存、
+設定、クエリを行う必要はない。両方のシステムと連携し、
+ユーザに統一された体験を提供するインタフェースが
+推奨される。</p>
+<p>例えば、ユーザは監視対象のアプリケーションに単一のクライアントライブラリを
+統合するだけで済み、そのライブラリは同じインタフェースを使用して
+時系列データをこれらのシステムに取り込むべきだ。また、ユーザは
+同じフレームワークとUIを通じて、データ保持パラメータやアラート、その他の設定を
+一貫して構成できる必要がある。 また、ユーザは
+データの処理において、単一のクエリエンドポイントと単一の言語だけで
+やり取りできるようにすべきだ。クエリエンドポイントは、時系列の特性、保存ポリシー、およびその他のメタデータに基づいて、
+クエリを対応するストレージシステムにルーティングできる必要がある。</p>
+<p>バックエンドシステムやストレージ戦略が異なっていても、
+単一のクライアントライブラリ、一貫性のある設定フレームワーク、および統一されたクエリエンドポイントを提供することで、ユーザは
+両方のタイプのテレメトリとシームレスにやり取りできる。このアプローチにより、ユーザは
+2つの別々のシステムを管理したり切り替えたりすることなく、
+即座の洞察を得るための最新のデータと、
+詳細な分析のための完全な履歴記録の両方にアクセスできる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Ingestion Evolution" data-type="sect1"><div class="sect1" id="ch09_ingestion_evolution">
+<h1>データ取り込みの進化</h1>
+<p>可観測性ツールは、あらゆる本番サービスにおいて重要な検討事項であり、
+その意思決定は組織全体に影響を及ぼす。このセクションでは、
+そのツールの重要な側面である、可観測性シグナルの生成と
+取り込みに焦点を当てる。この分野の機能は、
+過去10年間にわたり着実に進化してきた。</p>
+<section data-pdf-bookmark="To Standardize or Not to Standardize" data-type="sect2"><div class="sect2" id="ch09_to_standardize_or_not_to_standardize">
+<h2>標準化すべきか、すべきでないか</h2>
+<p>Googleの最大規模の<a data-primary="observability" data-secondary="tooling standardization considerations" data-type="indexterm" id="obsrv_tolstndcons"></a><a data-primary="tools" data-secondary="observability, standardization considerations" data-type="indexterm" id="tol_obsrv_stndcons"></a>製品（例：Google検索、YouTube、Google Cloud）では、
+大規模組織に共通する階層構造、
+それによって実現されるスケールメリット、および
+認知負荷の低減といった理由から、可観測性ツールに対して一定レベルの標準化を徹底している。 また、Waze SREなど、いくつかのプロダクトSREチームは
+かなり独立して活動しており、独自の可観測性
+解決策やツールについて決定を下している。<sup><a data-type="noteref" href="ch09.html#id1684" id="id1684-marker" translate="no">4</a></sup></p>
+<p>Google Cloudの顧客との取り組みにおいて、我々は
+可観測性の実装に関して、多くの
+異なる視点や要件に接している。特定のペインポイントを解決する
+フルマネージド型解決策を求める顧客もいれば、より汎用的で
+柔軟性が高く、手頃な価格のプラットフォームを求める顧客もいる。</p>
+<p>こうした観察から、可観測性製品の進歩は
+急速であるものの、組織としては通常、あらゆる新しいトレンドに適応するために
+必要な絶え間ない変更に対応する余裕がないことがわかった。変更のたびに、
+重要な監視機能が破損するリスクが生じるほか、
+コードの移行やチームの再教育にかかるコストも無視できない。新しい
+可観測性製品を評価する際、問うべき重要な質問は以下の通りだ：</p>
+<ul>
+<li>
+<p>製品のサポート体制はどの程度充実しているか。オープンソースライブラリの場合、
+そのコミュニティにはメンテナンス（すなわち、バグの修正や
+質問への回答）に関する確かな実績があるか。プロプライエタリなSaaS製品の場合、
+プロバイダーからの確固たるコミットメントと、活発なユーザベースが存在するか。</p>
+</li>
+<li>
+<p>その製品は業界標準に準拠しているか？CNCFなどの
+業界団体から承認されているか？</p>
+</li>
+<li>
+<p>社内のすべてのプラットフォーム（例：
+バックエンド、モバイル、Web）で一貫性を持って使用できるか？</p>
+</li>
+<li>
+<p>もし新製品が導入されなかった場合、どのような事態になるか？</p>
+</li>
+</ul>
+<p>長期的には、新しい可観測性製品への移行は報われるが、
+その労力と関連するリスクは慎重に検討しなければならない。</p>
+<p>こうした質問を踏まえると、よく見られるパターンとして、
+オープンスタンダードに準拠し、可能な限りオープンソースソフトウェアを
+活用し、かつ具体的かつ定評のある
+技術（例：Prometheus）に焦点を当てた解決策の実装を求めるリクエストが挙げられる。なぜか。これらの技術は
+広く採用されているだけでなく、オープンシステムを採用することには
+明確な利点があるからだ。 期待されるのは――そしてこれは概して当てはまることだが――オープン
+標準に基づいて構築されたオープンソースソフトウェアを採用することで、ユーザが将来、
+可観測性エージェント（AIエージェントと混同しないように！）を再び変更する
+必要がなくなるということだ。その代わりに、既存のエージェントを、
+自らが選択したバックエンドに向けることができる。</p>
+<p>次のセクションでは、そのようなオープンな<a data-primary="observability" data-secondary="tooling standardization considerations" data-startref="obsrv_tolstndcons" data-type="indexterm" id="id1685"></a><a data-primary="tools" data-secondary="observability, standardization considerations" data-startref="tol_obsrv_stndcons" data-type="indexterm" id="id1686"></a>標準の1つと、それが
+もたらす利点について論じる。</p>
+</div></section>
+<section data-pdf-bookmark="The Advent of OpenTelemetry" data-type="sect2"><div class="sect2" id="ch09_the_advent_of_opentelemetry">
+<h2>OpenTelemetryの登場</h2>
+<p>多くの可観測性<a data-primary="observability" data-secondary="OpenTelemetry" data-type="indexterm" id="id1687"></a><a data-primary="OpenTelemetry" data-type="indexterm" id="id1688"></a><a data-primary="open standards" data-secondary="observability solutions" data-type="indexterm" id="opstnd_obsrvsol"></a>システムは、次の2つの方法のいずれかで始まる。ログを収集し、
+そこから可能な限り多くの価値を引き出そうとする方法、あるいは、時系列データを作成・収集するための
+専用の計測作業を行う方法だ。Google独自の可観測性
+システムも、当初は自社開発のモノリシックシステムとして始まった。 我々は、
+データの生成と取り込みにかかるコストと複雑さが、可観測性において最も
+困難で根深い課題の一つであることを学んだ。そこで、
+社内システム「Census」から得た教訓を活かし、他の主要な
+可観測性ベンダやオープンソースシステムと協力して、新たな業界標準であるOpenTelemetryを作成することにした。</p>
+<p>OpenTelemetry（OTel）は、以下の主要な原則を念頭に置いて設立された：</p>
+<dl>
+<dt>オープン</dt>
+<dd>
+<p>可観測性ベンダ間や既存のプロプライエタリな解決策間でデータを交換できるほど柔軟な
+形式を作成する。</p>
+</dd>
+<dt>拡張性</dt>
+<dd>
+<p>既存のシグナルは、
+OpenTelemetryのプロトコルやツールを通じて流れるようにすべきだ。誰でも、
+自身の可観測性のニーズに合わせてOpenTelemetryを適応させたり微調整したりできるべきだ。</p>
+</dd>
+<dt>相関付け可能</dt>
+<dd>
+<p>従来は断片化されていたシグナル（トレース、
+時系列データ、ログなど）を容易に結合し、新たな
+知見を提供できるようにすべきだ。</p>
+</dd>
+<dt>汎用性</dt>
+<dd>
+<p>すべてのシステムは可観測性を持つ必要がある。OpenTelemetryは、
+これらのシステムをサポートするために、スケールアップおよびスケールアウト（あるいはスケールダウン）が可能でなければならない。</p>
+</dd>
+<dt>疎結合</dt>
+<dd>
+<p>ユーザは、OpenTelemetryのどの構成要素を
+必要とするかを選択できる。すべてを使用することに縛られることはない。</p>
+</dd>
+</dl>
+<p>現在、OpenTelemetryは<a data-primary="observability" data-secondary="OpenTelemetry" data-tertiary="components" data-type="indexterm" id="obsrv_otel_comp"></a><a data-primary="OpenTelemetry" data-secondary="components" data-type="indexterm" id="otel_comp"></a>、テレメトリの取り込みをサポートする4つの主要構成要素を提供している（<a data-type="xref" href="#ch09_fig02">図9-2</a>）：OpenTelemetry Protocol（OTLP）、
+OpenTelemetry Collector、OpenTelemetry API、および主要なオープンソースコンポーネント向けの即利用可能な計測機能セットだ。</p>
+<figure><div class="figure" id="ch09_fig02">
+<img alt="Diagram showing OpenTelemetry components: My Application with Instrumentation and API connects to OpenTelemetry Collector, leading to Observability Storage, with a reference to OpenTelemetry Protocol." src="assets/sre2_0902.png"/>
+<h6><span class="label">図9-2. </span>OpenTelemetryの主要構成<span class="label">要素 </span></h6>
+</div></figure>
+<p>OTLPは、<a data-primary="observability" data-secondary="OpenTelemetry" data-startref="obsrv_otel_comp" data-tertiary="components" data-type="indexterm" id="id1689"></a><a data-primary="OpenTelemetry" data-secondary="components" data-startref="otel_comp" data-type="indexterm" id="id1690"></a> 形式間の
+データのオープンな交換をサポートする。主要な可観測性ベンダのほとんどとGoogle Cloudは、
+可観測性データの交換にこのプロトコルをサポートしている。この交換は、
+可観測性シグナルのパイプラインを作成できる構成要素である
+OpenTelemetry Collectorによって強化される。Collectorは、
+ナイフのような役割を果たし、ログファイルやPrometheusメトリックといった既存の
+可観測性シグナルとやり取りし、それらを
+OLTPに変換することを可能にする。独自の
+変換機能を実装することもできる。これらの要素が、OpenTelemetryの
+データ取り込みの中核となる基盤を形成している。これら2つの構成要素だけでも、
+シグナルのソースと送信先を分離するという点で価値を提供する。</p>
+<p>この基盤は、OpenTelemetry APIや
+インストルメンテーション構成要素によって拡張できる。これらは、アプリケーション開発時に
+依存関係として組み込むか、あるいはゼロコード
+インストルメンテーションの場合、既知の規約に従って既存のバイナリに相関可能なシグナルを
+追加するように設計されている。OpenTelemetry APIを使えば、
+独自のアプリケーションを開発し、すぐにオープンな可観測性を組み込むことができる。</p>
+<p>では、なぜ既存の解決策ではなく、<a data-primary="observability" data-secondary="OpenTelemetry" data-tertiary="benefits" data-type="indexterm" id="obsrv_otel_ben"></a><a data-primary="OpenTelemetry" data-secondary="benefits" data-type="indexterm" id="otel_ben"></a>のOpenTelemetry APIやインスツルメンテーションを使うのだろうか。OpenTelemetryは、コンテキストを跨いだシグナルの相関を可能にし、
+3つのレベルの相関を提供する：</p>
+<dl>
+<dt>実行時</dt>
+<dd>
+<p>インフラ内でシグナルがどこから発生しているかを
+把握する</p>
+</dd>
+<dt>因果的</dt>
+<dd>
+<p>シグナルやイベントを通じたIDの追跡</p>
+</dd>
+<dt>ソース</dt>
+<dd>
+<p>コード内のシグナルの発生元を把握する</p>
+</dd>
+</dl>
+<p>ランタイム相関は、OpenTelemetryの「<em>リソース</em>」という概念を通じて
+提供される。すべてのシグナルは、リソース（すなわちデータの
+発生源）に紐付けられる必要がある。その結果、APIや
+インストルメンテーションから生成されるすべてのシグナルは、
+共通のリソース属性セット
+（キーと値のペア）を共有し、これに基づいてデータを
+細分化・分析することができる。</p>
+<p>因果相関は、OpenTelemetryのコンテキスト
+伝播を通じて実現される。トレースIDはログや時系列メトリックに紐付けられ、キーバリュー形式の文字列ラベルも、分散トレーシングを通じて伝播される。
+<a href="https://oreil.ly/XmXoG"><em>バゲッジ</em></a>という概念を通じて伝播させることもできる。我々はバゲッジとコンテキストを用いて、
+コンテキストを跨いで時系列やイベントにラベルを付与している。例えば、
+HTTPサーバにおけるリクエストごとのCPU使用率をトラッキングしたり、
+実験が遅延にどのような影響を与えるかを把握したりする場合などだ。</p>
+<p>ソース相関は、少なくとも現在のOpenTelemetryにおいては、主に
+スタックトレースを添付し、いわゆる「<a href="https://oreil.ly/EXIla">計測スコープ</a>」という概念を通じてライブラリ名や
+計測コードを記録することで行われている。我々は依然として、
+エラーと
+ソースコード間の相関を<a data-primary="observability" data-secondary="OpenTelemetry" data-startref="obsrv_otel_ben" data-tertiary="benefits" data-type="indexterm" id="id1691"></a><a data-primary="OpenTelemetry" data-secondary="benefits" data-startref="otel_ben" data-type="indexterm" id="id1692"></a>で可能な限り迅速に確立するために、主にスタックトレースを活用している。</p>
+</div></section>
+<section data-pdf-bookmark="Case Study: Waze Telemetry over Time" data-type="sect2"><div class="sect2" id="case-study:-waze-telemetry-over-time">
+<h2>ケーススタディ：Wazeのテレメトリの変遷</h2>
+<p class="fix_tracking">2008年の創業以来、人気のドライブナビゲーションアプリであるWaze（<a data-primary="Waze, telemetry solutions case study" data-type="indexterm" id="id1693"></a><a data-primary="observability" data-secondary="solutions case study" data-type="indexterm" id="id1694"></a>）は、
+サーバ側のテレメトリシステムを何度も改良してきた。初期の
+頃、Wazeのエンジニアたちは、テレメトリデータをCloudにエクスポートするための
+自社開発のテレメトリライブラリを作成した。その後、OpenCensus
+ライブラリ<sup><a data-type="noteref" href="ch09.html#id1695" id="id1695-marker" translate="no">5</a></sup>
+がアプリに導入された。最初はgRPCのような
+サードパーティ製ライブラリを介して、その後、Wazeのエンジニアたちが
+自社のアプリケーションコードに適応させるべく積極的に取り入れた。Wazeは現在、時系列データを
+OpenTelemetryへ移行中であり、これは現在、現代の
+業界標準と広く見なされている。この移行には1年
+以上かかると見込まれている。</p>
+<p class="fix_tracking">各フェーズは、拡張性のニーズの変化、アプリの成熟度、
+そしてクラウドコンピューティング分野における新しい解決策の登場によって推進された。
+各フェーズにおいて、新しい
+可観測性機能の可能性に対する期待感があった一方で、テレメトリの移行は手間がかかりリスクも伴うため、
+旧システムに留まりたいという慣性の力も働いていた。また、
+Wazeでは複数のテレメトリシステムが重複して使用される期間が長く続き、
+開発者に混乱をもたらした。 繰り返し質問されたのは、
+どの程度慎重に進めるべきかという点だった。つまり、アラートや
+ダッシュボードの不具合を何としても避けるべきか、それとも移行期間の
+負担を軽減するために迅速に動くべきか、という選択だ。これほど複雑な移行では、
+労力コストが極めて高くなる。しかし、その見返りとして、開発者は
+より強力な可観測性機能を活用できるようになり、
+メンテナンスコストを大幅に削減できた。</p>
+<p>こうした課題は、長期的な視点で適切な
+解決策を選択することの重要性を浮き彫りにしている。もしアプリが
+可観測性が極めて重要となる段階にあるなら、可観測性
+製品の選択は、容易には
+元に戻せない「10年単位の決断」として扱うべきだ。 テレメトリの移行は長期にわたり困難を伴う。
+技術的に妥当な判断を下すことが不可欠であるだけでなく、<a data-primary="open standards" data-secondary="observability solutions" data-startref="opstnd_obsrvsol" data-type="indexterm" id="id1696"></a>を調整し、これほど大規模な取り組みを
+効果的に実行するためには、チームからの賛同を得る必要もある。</p>
+</div></section>
+<section data-pdf-bookmark="Present Challenges and the Future" data-type="sect2"><div class="sect2" id="ch09_present_challenges_and_the_future">
+<h2>現在の課題と将来</h2>
+<p>オープンな<a data-primary="observability" data-secondary="platform selection considerations" data-type="indexterm" id="id1697"></a> 標準の採用は、可観測性
+アプリケーションを選択する際の考慮事項の一つに過ぎない。同じ
+可観測性エージェントを維持したままバックエンドを変更することは、
+言うほど簡単ではない。例えば、各
+プラットフォームは、OpenTelemetryを取り込んでいる場合でも、依然として
+動作が異なる。つまり、新しいバックエンドを検討する際には、
+解決策の再設計が必要となり、ダッシュボードやアラートといった
+資産を移行するための膨大な作業を、苦痛を伴い、時間がかかり、かつ費用のかかる
+プロジェクトとして行わなければならない。 しかし、こうした障害や労力があるとはいえ、
+可観測性プラットフォームへの投資の重要性は極めて高く、その努力に見合う価値がある。
+優れた可観測性プラットフォームは、TTD（問題検出時間）とTTR（問題解決時間）の短縮を可能にし、ひいては実質的なコスト削減につながり、
+組織の収益に大きな利点をもたらすことができる。</p>
+<p class="fix_tracking">OpenTelemetry（Kubernetesと並んで<a href="https://oreil.ly/88l2-">
+2025年のCNCF主要プロジェクトの一つ</a>）への関心が急速に高まっていることを踏まえると、
+可観測性分野では今後も急速な進化が続くと予想される。 こうした変化により、
+統合が容易になり、選択肢と柔軟性が増し、
+大幅なカスタマイズが可能であると同時に、
+費用対効果の高い即戦力となる解決策を提供するプラットフォームへの移行が
+加速すると期待される。これらの
+進歩により、増え続けるデータの
+保存と分析も可能になるだろう。</p>
+</div></section>
+<section data-pdf-bookmark="The Opportunity of eBPF with Observability" data-type="sect2"><div class="sect2" id="ch09_the_opportunity_of_ebpf_with_observability">
+<h2>可観測性におけるeBPFの機会</h2>
+<p><a href="https://ebpf.io">Extended Berkeley Packet Filters（eBPF）</a>は、
+もともと<a data-primary="Extended Berkeley Packet Filters (eBPF)" data-type="indexterm" id="id1698"></a><a data-primary="eBPF (Extended Berkeley Packet Filters)" data-type="indexterm" id="id1699"></a><a data-primary="observability" data-secondary="eBPF" data-type="indexterm" id="id1700"></a>で開発された技術であり、ネットワーク処理を目的としてLinux
+カーネルにカスタムプログラムを提供するために設計された。その後、
+可観測性を含む多様な用途に対応するよう拡張されてきた。
+可観測性において、eBPFは、オペレーティングシステムとのやり取りとバイナリ内に存在するシンボルの両方を活用することで、アプリケーションの内部を監視するために必要なフックを提供する。 例えば、
+可観測性エージェントがシグナルを収集・取り込むためにMySQLデータベースの
+特殊化された設定に依存する代わりに、eBPFはローカルのオペレーティングシステムカーネルにアタッチし、
+<em>アプリケーションを変更したり特別な
+設定を行ったりすることなく、</em>類似のメトリックを収集できる。</p>
+<p>現在、eBPFは以下の可観測性スペースにおいてその価値を実証している：</p>
+<ul>
+<li>
+<p>ディスクアクセスなしでログを抽出する（Groundcover
+やTraceableなどのプロジェクト）</p>
+</li>
+<li>
+<p>アプリケーションのプロファイリング（例：Parca、OpenTelemetry プロファイリング）</p>
+</li>
+<li>
+<p>ネットワークメトリックの算出（例：Cilium/Hubble、Grafana Beyla）</p>
+</li>
+<li>
+<p>分散トレーシング（例：Odigos、DeepFlow）</p>
+</li>
+<li>
+<p>リクエストレベルのトレーシングによるコスト帰属表示（例：Attrib.io）</p>
+</li>
+</ul>
+<p class="pagebreak-before less_space">eBPF ベースの可観測性の最も魅力的な点は、
+事前にシステムに計測機能や
+設定を追加することなく、安全にシステムを監視できる
+可能性にある。ただし、導入を決定する前に、
+eBPF の可観測性機能と既存の計測機能を
+徹底的に比較検討する必要がある。 eBPFが提供する
+パフォーマンスや統合の容易さと、既存の解決策が提供する
+柔軟性や深い洞察との間には、しばしばトレードオフが存在する。さらに、
+分散トレーシングなどの高度な機能には特別なセキュリティ
+権限が必要となる場合があり、eBPFベースの収集を行うには、フックを登録するためにカーネルレベルの
+権限が必要となる。</p>
+</div></section>
+<section data-pdf-bookmark="The Observability of AI Systems" data-type="sect2"><div class="sect2" id="ch09_observability_of_ai_systems">
+<h2>AIシステムの可観測性</h2>
+<p><a data-primary="observability" data-secondary="AI systems" data-type="indexterm" id="id1701"></a><a data-primary="AI (artificial intelligence)" data-secondary="observability considerations" data-type="indexterm" id="id1702"></a>広義のAI分野が今後数年間、あるいは数ヶ月の間にどのように進化するかを予測するのは難しい。状況が急速に変化していると言うのは
+控えめな表現だが、AIモデルやエージェントの動作に対する可視性を高めるという明確かつ一貫したリクエストが存在する。
+現在の可観測性プラットフォームの多くは、このニーズを十分に満たしていない。
+そのため、OpenTelemetryコミュニティは、AIエージェントの可観測性に関する問題を解決するために組織化を進めている。
+その問題には、マルチモダリティを持つペイロードや、MCPやA2Aといった新しいプロトコルの振る舞いを適切に観測することが含まれる
+（<a data-type="xref" href="ch20.html#ch20">第20章を</a>参照）。</p>
+<p>従来のトレースでは、「AIエージェントにどのようなプロンプトが与えられ、どのようなレスポンスがあったか」という質問には答えられるが、提供されたレスポンスの品質を理解するには、
+さらに多くの情報が必要だ。この
+分野は進化し続けているため、業界全体で急速かつ刺激的な
+開発が見られる可能性が高いので、注視することを推奨する。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Client-Side Telemetry" data-type="sect1"><div class="sect1" id="ch09_client_side_telemetry">
+<h1>クライアントサイド・テレメトリ</h1>
+<p>クライアント監視<a data-primary="client-side telemetry" data-type="indexterm" id="cstel"></a> は、予測不可能なユーザ対話に焦点を当てている。これに対し、
+サービス監視は通常、APIリクエストや
+コンテナ、バイナリの健全性に重点を置いている。 したがって、クライアント側のシグナルを
+捕捉するためにテレメトリを実装するには、重要なユーザアクティビティや
+システム診断データをモデル化し、計測するための新しい要件が必要となる。イベント
+ロギングは、ユーザアクティビティを捕捉するための最も一般的な手法であり、
+構成要素やページの読み込みといったレンダリングイベントに加え、
+クリック、スワイプ、ジェスチャーによるユーザのエンゲージメントも
+網羅している。</p>
+<p>これらの基礎的な要素により、重要な
+機能の健全性をモデル化することが可能になる。例えば、ユーザがウィジェット「foo」をクリックした場合、
+ウィジェット「bar」が、対応するAPI呼び出しからのコンテンツとともに
+表示されることが期待される。「foo」とのインタラクションが確認されるにもかかわらず、
+「bar」が対応して表示されない場合は、クライアント機能に
+問題があることを示す重要な指標となる。</p>
+<p>ユーザーアクティビティに加え、クライアントサイドのテレメトリは、重要な
+システムの正常性シグナルも捕捉しなければならない。これには、レンダリング遅延、
+起動時間、バッテリー消費量などのメトリックが含まれ、これらはすべてアプリケーションの
+全体的な正常性をトラッキングするものだ。ユーザーアクティビティデータとシステムの正常性
+シグナルを組み合わせることで、運用担当者は、従来のサーバ側計測では明らかにならなかった問題を検出・デバッグできるようになる。</p>
+<p>このセクションでは、クライアントの<a data-primary="client-side telemetry" data-startref="cstel" data-type="indexterm" id="id1703"></a>テレメトリがどのように信頼性を高めるかを検討する。</p>
+<div data-type="tip"><h6>ヒント</h6>
+<p>エラーダイアログの発生頻度やページの読み込み成功を示すのと同じシグナルは、
+プロダクト分析においても有用であることが証明されている。こうしたプロダクトに焦点を当てた
+アプリケーションは本論の範囲外ではあるが、ユーザがプロダクトとどのように関わり、
+その関わり方が、信頼性の向上や低下に応じてどのように変化するかを明らかにすることで、
+信頼性計測を補完する役割を果たす。</p>
+</div>
+<section data-pdf-bookmark="Why Client Monitoring" data-type="sect2"><div class="sect2" id="ch09_why_client_monitoring">
+<h2>クライアント監視の必要性</h2>
+<p><a data-primary="client-side telemetry" data-secondary="advantages" data-type="indexterm" id="cstel_adv"></a> の内部問題を診断するには不可欠だが、バックエンド監視だけでは、
+ユーザが実際に体験するサービスの信頼性について、
+不完全な全体像しか得られない。</p>
+<p>クライアント監視は、極めて重要なエンドツーエンドのユーザ視点を提供する。これは、
+ネットワーク状況、クライアント側の処理、レンダリング
+遅延など、バックエンドシステムからは直接把握できない要因を
+捉えるものだ。</p>
+<p>このエンドツーエンドの視点には、いくつかの重要な利点がある。特に、次のような利点がある：</p>
+<dl>
+<dt>隠れたエラーを明らかにする</dt>
+<dd>
+<p>クライアント監視は、バックエンドからは見えない
+ユーザ側の失敗を明らかにする。サーバは
+完全に正常に見える一方で、ユーザは次のような重大な
+失敗に直面している可能性がある：</p>
+<ul>
+<li>
+<p>ロードバランサまたはDNSの問題</p>
+</li>
+<li>
+<p>有効期限が切れたSSL証明書</p>
+</li>
+<li>
+<p>再試行によって隠蔽された失敗（操作にユーザによる複数回の
+試行が必要な場合）</p>
+</li>
+<li>
+<p>APIプロトコルの不一致により、クライアント側のデータ解析エラー
+またはコンテンツの不正なレンダリングが発生する</p>
+</li>
+<li>
+<p>モバイルアプリケーションのクラッシュ</p>
+</li>
+</ul>
+</dd>
+<dt>ユーザが実際に感じる遅延を測定する</dt>
+<dd>
+<p>クライアント監視は、
+ネットワーク遅延、クライアント側の
+プロセス、および再試行の影響を含め、ユーザの待機時間を完全に捕捉する。</p>
+</dd>
+<dt>安全なリリースを可能にする</dt>
+<dd>
+<p>クライアント監視は、
+あらゆる変更（バックエンド、クライアント、インフラ）がユーザに与える影響を
+直接可視化し、即時の妥当性確認と問題の早期発見を可能にする。</p>
+</dd>
+</dl>
+<p>YouTubeにおけるクライアント監視の例として、チームが
+動画アップロードの信頼性を監視することにしたケースがある。従来のサーバ側
+メトリックでは一貫してAPIの可用性が高いと報告されていたが、この見解は
+顧客からの報告やユーザリサーチの結果と一致していなかった。チームが
+監視対象をAPI層からクライアントデバイスに移したところ、<a data-primary="client-side telemetry" data-secondary="advantages" data-startref="cstel_adv" data-type="indexterm" id="id1704"></a> 著しく劣悪な体験が判明し、改善への
+投資が必要であることが明らかになった。</p>
+</div></section>
+<section data-pdf-bookmark="Implementation" data-type="sect2"><div class="sect2" id="ch09_implementation">
+<h2>実装</h2>
+<p>前節のYouTubeの動画アップロードに関する事例<a data-primary="client-side telemetry" data-secondary="implementing" data-type="indexterm" id="id1705"></a>は、
+クライアント監視が、チームの考え方をいかに迅速に
+「すべて順調だ」から「他に何が機能していないのか？」へと転換させ得るかを示している。クライアント
+監視において、リモートアプリケーションは自組織の
+直接的な管理下にはない可能性が高い。これらの
+アプリケーションからデータを収集・分析するには、視野を広げ、
+ユーザ体験全体に焦点を当てたアプローチが必要となる。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="id1706">
+<h1>クライアントテレメトリの収集では、
+<span class="keep-together">ユーザの全体的なユーザ体験を</span>優先すべきだ</h1>
+<p><em>サーバー</em>テレメトリ<em>の</em>収集は、ユーザ体験に<em>透明性</em>がある。しかし、
+状況によっては、<em>クライアント</em>デバイス上でテレメトリデータを生成、送信、
+処理するために、<em>かなりの</em>演算能力とメモリを
+消費する場合がある。
+したがって、クライアントテレメトリの収集行為自体がユーザ体験に影響を及ぼす可能性がある：</p>
+<ul>
+<li>
+<p>ユーザは、<em>バッテリー駆動の</em>デバイスが充電なしで
+長時間動作し続けることを望んでいる。</p>
+</li>
+<li>
+<p><em>ネットワーク</em>接続が利用可能である場合もあれば制限されている場合もあるが、ユーザは
+アクティブに使用しているアプリケーションが、テレメトリトラフィックの後ろに
+キューに並ばされることを望まない。</p>
+</li>
+<li>
+<p>月に一度しか使わないアプリが、デバイスの<em>ストレージスペース</em>不足を理由に、その場の思いつきで動画を撮影することを妨げてしまうような場合、ユーザはそのアプリの動作の良さを気にかけることはまずないだろう。</p>
+</li>
+<li>
+<p>テレメトリデータの送信には、適用される
+<em>利用規約</em>との一貫性が求められる。</p>
+</li>
+</ul>
+<p>ユーザ体験を念頭に置きつつ、ユーザに過度な煩わしさを与えることなく、
+ユーザの視点からサービスが正常に機能していることを把握するために必要な
+可観測性を、どのように確保すればよいだろうか？</p>
+</div></aside>
+</div></section>
+<section data-pdf-bookmark="Client Telemetry Architecture Overview" data-type="sect2"><div class="sect2" id="ch09_client_telemetry_architecture_overview">
+<h2>クライアントテレメトリアーキテクチャの概要</h2>
+<p>本番ネットワークから離れたデバイスからテレメトリ<a data-primary="client-side telemetry" data-secondary="architecture" data-type="indexterm" id="id1707"></a>を収集するには、
+<a data-type="xref" href="#ch09_fig03">図9-3</a>に示すように、サーバ側での収集とパブリックAPIサービスの組み合わせが
+必要となる。</p>
+<figure><div class="figure" id="ch09_fig03">
+<img alt="Diagram illustrating client-side telemetry collection, showing a client device with application instrumentation and uploader communicating via the internet to a public endpoint, then to a telemetry collector service, and finally to observability storage." src="assets/sre2_0903.png"/>
+<h6><span class="label">図9-3. </span>クライアント側のテレメトリの<span class="label">収集 </span></h6>
+</div></figure>
+<p>クライアントアプリケーションには、シグナルを構成する
+テレメトリレコードを収集するための計測機能が組み込まれている。この計測ライブラリには、
+パブリックネットワークを経由して、テレメトリコレクターサービスの
+パブリックエンドポイントへそれらのレコードを送信するためのアップローダーが含まれている。テレメトリコレクターサービスは、
+レコードを処理し、必要に応じて新しいデータモデルに変換した上で、
+結果を可観測性ストレージシステムへ転送することができる。</p>
+<section data-pdf-bookmark="Device considerations" data-type="sect3"><div class="sect3" id="ch09_device_considerations">
+<h3>デバイスに関する考慮事項</h3>
+<p>クライアントデバイス<a data-primary="client-side telemetry" data-secondary="device considerations" data-type="indexterm" id="cstel_arch_dev"></a><a data-primary="devices, client telemetry" data-type="indexterm" id="dev_clntel"></a>はさまざまな形態をとり得る。それぞれがクライアントサイドの監視システムに対して
+わずかに異なる制約を課すため、
+全体的な可観測性システムの設計選択に影響を与えることになる。例えば、
+携帯電話などの携帯端末は持ち運ばれる。常に
+データ通信量無制限のネットワークに接続されているとは限らない。携帯電話の
+通信エリア内と外を行き来したり、すべてのネットワークインタフェースが
+完全にオフになっている場合もある。 携帯電話やWi-Fiの無線機能をオンにしておくと、
+そのデバイスが電源に接続されていない場合、電力を消費する。車両では、
+携帯電話ネットワークが時折利用可能だが、安定した電源がある場合もある。
+キオスクでは、安定した電源と常に利用可能な
+ネットワークの両方が確保されている場合もある。 ユーザは、ブラウザ内のWebページを介して
+メインサービスにアクセスしているかもしれない
+（モバイル端末、あるいは
+安定した電源とインターネット接続環境を備えたデスクトップのいずれか）。ほとんどのブラウザには
+永続的なストレージを提供するAPIが備わっているが、ページ読み込みのたびに
+ストレージを利用するためのコードをダウンロードする時間が長くなることは、ユーザにとって
+顕著に感じられる可能性がある。
+クライアントの種類ごとに異なる課題があり、それらの
+課題を緩和することは、計測ライブラリと
+テレメトリ収集サービスの双方に複雑さを加えることになる。</p>
+<p><a data-primary="mobile devices, monitoring" data-type="indexterm" id="id1708"></a><a data-primary="monitoring" data-secondary="mobile devices" data-type="indexterm" id="id1709"></a>のモバイルデバイスの監視は、多くの場合
+断続的なネットワークや携帯電話ネットワークに依存しているため、特有の課題がある。これには
+デバイス自体でデータをバッファリングする戦略が必要となり、その結果、
+一連の設計上のトレードオフが生じる：</p>
+<dl>
+<dt>バッチアップロードのためのバッファリング</dt>
+<dd>
+<p>バッテリーを節約し、不安定な
+接続に対応するため、データはバッファに蓄積され、バッチ処理で送信される。この仕組みは
+信頼性を向上させるが、遅延が生じ、正確なタイムスタンプを得るために、計測システムの制御外にある
+デバイスの
+時計に依存関係がある。分析パイプラインやインシデント調査は、しばしば
+これらのタイムスタンプに依存しており、発生しうるずれに対処する必要がある。</p>
+</dd>
+<dt>デバイス上のストレージへの影響</dt>
+<dd>
+<p>バッファにはストレージが必要であり、これが
+アプリケーションのリソース使用量を増加させる。</p>
+</dd>
+<dt>クォータと避けられないデータ損失</dt>
+<dd>
+<p>効率的かつ適切なリソース使用を
+確保するには、ストレージのクォータが不可欠だ。しかし、クォータに
+達すると、一部のデータを破棄しなければならない。</p>
+</dd>
+<dt>データの破棄による分析のバイアス</dt>
+<dd>
+<p>レコードを破棄するための
+選択された戦略によっては、最も古いレコードが
+破棄された場合、インシデントのトリガーが不明確になったり、
+最新のレコードが破棄された場合、分析にバイアスが
+発生したりする恐れがある。</p>
+</dd>
+<dt>データ損失の監視</dt>
+<dd>
+<p>データの損失は期待される結果であるため、
+クライアント側のテレメトリライブラリやアップローダーに、
+取り込みおよびアップロードしたレコードのカウントを報告させ、
+最終的な分析において信頼性の高い「誤差範囲」を設定することを検討すべきだ。クライアント側のサブシステムが削除したことを認識しているレコード数とその理由を含めることで、
+データの損失を理解するのに役立つ。 取り込みカウントや
+アップロードカウントと組み合わせることで、理由ありで破棄されたレコードのカウントは、予期せぬ理由で
+データが失われている場合を特定するのに役立つ。</p>
+</dd>
+</dl>
+<div data-type="tip"><h6>ヒント</h6>
+<p>テレメトリ記録の損失は避けられない。その損失を
+定量化するメソッドを構築することで、分析時のメトリックの有用性が高まるだけでなく、
+テレメトリシステムの正常性に関する実用的なシグナルも得られる。</p>
+</div>
+<p>レスポンスの送信側で競合が発生する可能性がある。 テレメトリコレクターが
+すべての可観測性
+ストレージへのテレメトリデータの送信を完了し、成功レスポンスを
+作成している最中に、クライアントデバイスがネットワーク接続を失い、レスポンスを受信できなくなる可能性がある。接続がタイムアウトした場合、クライアントは
+レコードを再度アップロードする可能性が高く、重複が生じる恐れがある。レコードレベルでの
+べき等を強制すると、システムが拡大するにつれて
+複雑さと計算コストが増加する可能性が高い。</p>
+<p>各対策は通常、ユーザ体験の向上に向けて一歩前進する一方で、
+新たな悪影響をもたらすことで半歩後退することもしばしばだ。
+一部の改善策には欠点がほとんどない。
+例えば、アップローダーがアップロードや再試行を試みる前に、
+ネットワークの可用性を考慮するようにすることだ。これにより、Googleではテレメトリレコードの損失が大幅に減少した一方で、
+ユーザのデバイスへの影響はほとんどなかった。</p>
+<div data-type="note" epub:type="note"><h6>注</h6>
+<p>クライアントのテレメトリを収集することは、
+ユーザに全体としてより良いユーザ体験を提供しつつ、
+影響を可能な限り最小限に抑えるという最適化問題である。</p>
+</div>
+<p>クライアントライブラリやアップローダーに対する改善は、
+テレメトリ収集サービスや分析
+パイプラインに悪影響を及ぼす可能性がある。 例えば、バッチ処理を行うと、分析システムへのイベント
+配信に大幅な遅延が生じる可能性がある。デバイスが接続を失ったり
+電源が切れたりした場合、数秒間隔で生成されたイベントが、
+テレメトリコレクターサービスに数時間の間隔を空けて到着することがある。この遅延により、イベントが後の
+分析ウィンドウに押しやられ、クライアント側のテレメトリパイプラインが
+サーバ側のテレメトリよりも大幅に遅れて実行されることになる可能性がある。</p>
+<p>ブラウザ上で実行されるWebページは、ブラウザAPIを通じて永続ストレージにアクセスできるが、
+この機能を利用するには追加のコードが必要となり、ライブラリが大きくなるため、
+ダウンロードに時間がかかり、ページのレンダリング遅延が増大する。そのため、アプリ所有者はこれらを活用しないことを選択する場合がある。 永続ストレージを除去すると、イベントをバッファリングし、
+それら（再試行を含む）を表示中のページの存続期間内にアップロードする
+能力が制限されるため、そのようなクライアントはより高い頻度でアップロードする必要がある。テレメトリ
+コレクタサービスへのリクエストが増えると、コンピューティングリソースやメモリリソースの観点から
+リクエストのオーバーヘッドが増大する。 リクエストの再送信が保証されにくいクライアントからのリクエストは、テレメトリ
+コレクターサービスにおいてより高い優先度を必要とし、その複雑さを増す。この考慮事項はブラウザでカプセル化されたWebページに限定されない。コマンドラインユーティリティは、多くの場合、
+次の呼び出しまでの間隔が不明なまま短時間だけ実行され、
+終了直前の最後の操作までアップロードを先送りする傾向がある。</p>
+<p>高可用性と分析用テレメトリの
+区別を参照すると、対象となるデバイスの数が十分に多ければ、
+クライアントテレメトリは両者を橋渡しする可能性がある。バッファや
+ランダムな時差アップロードが採用される場合もあるが、数が多ければ、
+アップロード間隔が近づいているデバイスが十分に存在し、
+失敗信号が十分な量で到着するため、
+リアルタイムのアラートが可能になるだろう。 アラート用テレメトリをアップローダー内で
+独立したサービス層として分離することで、ユーザ体験への影響を
+最小限に抑えつつ、これらのシグナルの鮮度を向上させることができる可能性がある。しかし、
+問題がごく一部のデバイス（<a data-primary="client-side telemetry" data-secondary="device considerations" data-startref="cstel_dev" data-type="indexterm" id="id1710"></a><a data-primary="devices, client telemetry" data-startref="dev_clntel" data-type="indexterm" id="id1711"></a>）にのみ影響する場合、
+別のアプローチが必要になるかもしれない。</p>
+</div></section>
+<section data-pdf-bookmark="Privacy and security in client telemetry collection" data-type="sect3"><div class="sect3" id="ch09_privacy_and_security_in_client_telemetry_collection">
+<h3>クライアントテレメトリ収集におけるプライバシーとセキュリティ</h3>
+<p>パブリックな<a data-primary="client-side telemetry" data-secondary="privacy and security" data-type="indexterm" id="id1712"></a><a data-primary="privacy" data-secondary="client telemetry" data-type="indexterm" id="id1713"></a><a data-primary="security" data-secondary="client telemetry" data-type="indexterm" id="id1714"></a>エンドポイントを使用する場合、
+パブリック API サービスに関する考慮事項が生じる。このエンドポイントは、
+潜在的な悪意のある攻撃者を含む全世界に公開されているため、適切な保護措置を講じる必要がある。 理論上、
+テレメトリシステム全体が、テレメトリコレクタを標的とした巨大な分散型サービス拒否（DDoS）攻撃の
+手段となり得る（例えば、クラッシュ時のスタックトレースが収集されており、
+アプリにゼロデイバグが存在し、それが原因で数千／数百万／数十億台のデバイス上で
+世界規模でクラッシュループが発生する場合など）。 システムには、
+オーバーロードを防ぐために必要に応じてトラフィックのスライスをサンプリングまたは
+破棄する機能が必要だ。テレメトリ
+コレクター・サービス側と、クライアント側まで波及する両方のサンプリング機能を
+備えることは、Googleにおいて有用であることが実証されている。</p>
+<p>クライアントテレメトリは、
+テレメトリコレクタへの認証を通じて直接（認証が
+採用されている場合）、あるいはスタックトレースなどの記録を通じて
+意図せず、機密情報を取得する可能性がある。この収集については、
+クライアントサイドの監視アプローチにおいて、事前に計画を立て、
+積極的に対処する必要がある。本章の後半では、
+プライバシーとセキュリティに関する考慮事項について
+より詳細に検討する。</p>
+<p>テレメトリを収集する意図はユーザの利益のためであるが、
+クライアント側のテレメトリシステムは、
+アプリケーションの利用規約や、ユーザー生成データに関連する
+その他の規制要件によって定義された範囲を遵守しなければならない。</p>
+</div></section>
+<section data-pdf-bookmark="Scaling" data-type="sect3"><div class="sect3" id="ch09_scaling">
+<h3>スケーラビリティ</h3>
+<p>テレメトリの範囲<a data-primary="client-side telemetry" data-secondary="scaling" data-type="indexterm" id="cstel_scl"></a><a data-primary="scaling" data-secondary="client telemetry" data-type="indexterm" id="scl_clntel"></a> が広がり、テレメトリを生成するデバイスや
+ユーザの数が増加するにつれ、クライアントサイドの監視
+システムには拡張性が利点となる。</p>
+<section data-pdf-bookmark="Covering different aspects of an application" data-type="sect4"><div class="sect4" id="ch09_covering_different_aspects_of_an_application">
+<h4>アプリケーションのさまざまな側面を網羅する</h4>
+<p>アプリケーションが拡大するにつれ、テレメトリはさまざまな機能
+（例：トレース、マイルストーン、遅延、クラッシュ）を果たす必要が出てくる。 共通のオブジェクト
+モデルも可能だが、多くの場合、特殊化が実装される。
+計測ライブラリとアップローダーは、モノリシックな
+オブジェクトモデル、個別のルートオブジェクトを持つ並列アップローダー、あるいは
+API／通信プロトコルをオブジェクト
+モデルから切り離した中央アップローダーのいずれかを選択しなければならない。オブジェクトモデルをパーティション分割すれば相互依存性は低減されるが、
+調整が必要となる。この分離により、開発のスピードを妨げることなく
+可観測性が向上する。</p>
+</div></section>
+<section data-pdf-bookmark="Covering a user population" data-type="sect4"><div class="sect4" id="ch09_covering_a_user_population">
+<h4>ユーザ層の網羅</h4>
+<p>テレメトリ収集サービスでは、特にユーザ数が増加するにつれて、
+信頼性とスループットを確保するために、通常、複数のプロセスと
+マシンが必要となる。クライアント側のテレメトリにおけるバッファリングやバッチ処理は、
+リアルタイムのデータ抽出を複雑にし、コストを増大させる可能性がある。 実装によっては、
+バッチ処理によってユーザージャーニーが分割されたり、ジャーニーの一部が
+失われたり重複したりする可能性がある。レコード間の依存関係を低減するように
+テレメトリレコードを設計することは有効だが、期待される完了状態に至らない
+ジャーニーを見逃すリスクがある。</p>
+<p>迅速な対応を必要とするシグナルは通常、相互依存性が低いため、
+相互依存性の高いレコードの状態追跡処理には、より低速な
+分析パイプラインを使用できる。ほとんどのデバイスは定期的にテレメトリを送信するが、
+外れ値を無視したり、コレクター側で状態追跡処理を
+必要としたりすると、コストがかかり、品質の低いテレメトリシステムにつながる。</p>
+<p>テレメトリ・コレクター・サービスがプロセスやロケーションを
+またいでスケールするにつれ、ログ損失の定量化はより困難かつ
+コスト高になる。</p>
+<p>メインアプリケーションと共にテレメトリコレクターサービスをデプロイすると、
+その可用性はプライマリサービスに連動することになり、メインサービスが
+障害を起こした場合、クライアントのテレメトリが失われるリスクがある
+（つまり、両サービスの運命は共有される）。クライアントのテレメトリに
+別のホスト名が必要な場合（例：エンタープライズ環境での
+許可リスト登録）、独立したサービスとしてデプロイしても
+接続性の結果は類似性を持つ。</p>
+</div></section>
+<section data-pdf-bookmark="Scaling to the ecosystem" data-type="sect4"><div class="sect4" id="ch09_scaling_to_the_ecosystem">
+<h4>エコシステムへの拡張</h4>
+<p>クライアントテレメトリシステムの規模が拡大し、多くのアプリを扱うようになると、
+さらなる課題が生じる。デバイス上では、多くのアプリにわたる耐久性とアップロードを
+処理するための中央プロセスが望ましい場合がある。重要な
+要件は、このバックグラウンドプロセスを、それを利用するアプリが実行中の状態で
+インストール、起動、および
+終了できることである。なお、そのアプリは、プロセスを開始したアプリとは異なる場合がある。 テレメトリ・コレクター
+サービスは、隔離とパーティション分割を提供すべきであり、これにより、1つのクラッシュループに陥った
+アプリが他のアプリのクライアント・テレメトリを覆い隠すことがない。各アプリが
+独自のターゲットとなるテレメトリ・オブジェクト・モデルセットを持ち、十分な数のアプリ
+や独立したオブジェクトが存在する場合、オブジェクト定義の合計サイズは
+各アプリのバイナリサイズを大幅に増加させる可能性がある。 オブジェクトを
+それを使用するアプリにパーティション分割するために、テレメトリ・ワイヤプロトコルは、
+特定のアプリで使用されるオブジェクト定義のみを、当該アプリの<a data-primary="client-side telemetry" data-secondary="scaling" data-startref="cstel_scl" data-type="indexterm" id="id1715"></a><a data-primary="scaling" data-secondary="client telemetry" data-startref="scl_clntel" data-type="indexterm" id="id1716"></a>ビルドに含める手段を提供する必要がある。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="A final thought on client devices" data-type="sect3"><div class="sect3" id="ch09_a_final_thought_on_client_devices">
+<h3>クライアントデバイスに関する最後の考察</h3>
+<p>アプリやサービスプロバイダーは通常、
+クライアントデバイスを制御できないため、新バージョンの導入が遅れることがある。 一部のデバイスでは、
+計測機能の更新やワイヤプロトコルの変更が反映された最新のビルドを
+決して受け取らない場合もある。さらに、一部のデバイスでは時計が不正確であり、
+タイムスタンプがはるか過去や未来のものになってしまうことがある（ただし、
+デバイス上のアップローダーが自身の認識する
+現在時刻を提供すれば、これはある程度修正可能である）。また、バッチの途中で
+タイムスタンプが変化することもある。</p>
+<div data-type="tip"><h6>ヒント</h6>
+<p>クライアントテレメトリとその分析は、
+監視対象エンティティに関するメタデータ（ビルドバージョン、リリースチャネル、名称など）や、
+それが動作するプラットフォーム（OSとバージョン、
+ブラウザ名とバージョンなど）によって強化される。このメタデータにより、
+インストールベースを分析し、問題の範囲を把握することが可能になる。</p>
+</div>
+<p class="pagebreak-before less_space">YouTubeのアップロードの例に戻ると、チームはこのセクションで指摘された
+課題のそれぞれに直面し、克服した。彼らはこれらの課題を
+一度に解決しようとはせず、むしろ段階的に取り組み、初期の
+ノイズの多いシグナルを優先順位の決定に活用した。完璧なシグナルに
+こだわるのではなく、シグナルの品質を段階的に向上させてユーザーの信頼を築くというこのプロセスは、
+クライアント監視の受容と
+普及を促進する上で極めて重要である。</p>
+</div></section>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Customer-Centric Monitoring" data-type="sect1"><div class="sect1" id="ch09_customer_centric_monitoring">
+<h1>顧客中心の監視</h1>
+<p>従来、Googleでは<a data-primary="monitoring" data-secondary="customer-centric" data-type="indexterm" id="id1717"></a><a data-primary="customer-centric monitoring" data-type="indexterm" id="id1718"></a>を用いて、システム中心の監視手法（つまり、
+個々のサービスに計測機能を組み込むこと）により、システムの信頼性を測定していた。この
+アプローチでは、サーバ側の時系列データから導き出されたSLIに依存し、
+SLOの達成度をトラッキングしていた。 有用ではあるものの、これらの時系列データは必ずしも
+顧客の実際の体験を完全に捉えているわけではなく、
+前章でSLO設定の指針として提案された「ユーザの満足度」を
+適切に反映する指標とは言い難い。 システム中心の
+監視によくある障害モードは、サーバ側の時系列データから導き出されたSLOが、
+実際には顧客が重要なタスクを
+完了できない状態にあるにもかかわらず、システムが「正常」であると示してしまうことだ。例えば、メールサーバーは
+完璧に動作しているように見えても、アプリケーション内の「送信」ボタンが
+無効になっている場合、従来のサーバ側の時系列データでは、この
+重大なユーザーへの影響を検知できない。</p>
+<section data-pdf-bookmark="Measuring Experienced Reliability" data-type="sect2"><div class="sect2" id="ch09_measuring_experienced_reliability">
+<h2>体験される信頼性の測定</h2>
+<p>この理解<a data-primary="monitoring" data-secondary="customer-centric" data-tertiary="measuring reliability" data-type="indexterm" id="mon_custcen_rel"></a><a data-primary="customer-centric monitoring" data-secondary="measuring reliability" data-type="indexterm" id="custcen_mon_rel"></a> に基づき、我々は顧客中心の SLI および SLO を採用することになった。これは、
+アプリケーション内で直接、<a href="https://sre.google/workbook/implementing-slos/#modeling-user-journeys">重要なユーザージャーニー（CUJ）</a>を特定し、
+計測することに焦点を当てたアプローチである。 これにより、我々は
+可観測性ツールと完全に統合され、SLOの設定、
+タイムリーなアラートの生成、そして真に重要な要素、すなわち
+顧客が目標を達成できる能力に基づいてシステムの正常性を可視化できる、
+堅牢なフレームワークを開発し（そして
+現在も改善を続けている）。</p>
+<p>Googleでは、<a data-type="xref" href="#ch09_fig04">図9-4に</a>示すように、CUJ（<a data-primary="CUJ (critical user journey)" data-secondary="client experience monitoring" data-type="indexterm" id="id1719"></a>）を用いて
+<a href="https://sre.google/resources/practices-and-processes/product-focused-reliability-for-sre">ユーザのニーズを深く理解している</a>。各CUJには、
+「<em>目標」</em>と「<em>タスク」</em>という2つの主要な構成要素がある。目標とは、ユーザが
+製品とやり取りする根本的な理由を表すものだ。これは、ユーザが
+達成しようとしていることを明確に表現した、簡潔で意欲を掻き立てる文言である。 一方、タスクとは、
+ユーザーが目標を達成するために行う具体的な手順を指し、多くの場合、
+製品との直接的なやり取りを伴う。ユーザはタスクを達成するために
+1つ以上のアクションを実行し、目標を達成するには複数のタスクが必要となる場合もある。
+この構造により、特定の
+ユーザアクション（タスク）をより意味のあるユーザニーズ（目標）に結びつけることで、
+単にタスク単独で分析するだけにとどまらない、豊かな理解が生まれる。</p>
+<figure><div class="figure" id="ch09_fig04">
+<img alt='Diagram illustrating the hierarchy of a critical user journey showing how goals like "communicate with friends" connect to tasks such as "send an email" and interactions like "click compose," then link to instrumentation and service level objectives.' src="assets/sre2_0904.png"/>
+<h6><span class="label">図9-4. </span>アクション、タスク、目標がどのようにCUJを構成するかの階層関係を示す実用的な<span class="label">例 </span></h6>
+</div></figure>
+<p>CUJを定義する際は、シンプルさを目指すことが重要だ。
+タスクのみに焦点を当てて範囲を狭めすぎたり、逆に広すぎて
+特定の製品にマッピングするのが困難になったりしないようにする。理想的な目標とは、ユーザが
+真に達成したいことを捉え、製品との体験に直接結びついているものである。</p>
+<p>ユーザの目標やタスクを製品と効果的に結びつけるために、
+<em>クリティカル・ユーザ対話</em>（CUI）<em>を</em>導入する。CUI<a data-primary="CUIs (critical user interactions)" data-type="indexterm" id="id1720"></a>とは、
+非常に一般的であるか、エンドユーザにとって不可欠であるため重要とみなされるアクションであり、
+これらは絶対に正しく実装しなければならないものだ。 CUIsは、重要な
+ユーザージャーニーの基礎となる構成要素として機能する。CUJフレームワークにおいて、ジャーニーとは、ある種の
+ユーザ、その重要な目標、およびそれらを達成するために
+行うタスクを定義するものである。一方、タスクは通常、<a data-type="xref" href="#ch09_fig04">図9-4に</a>示すように、
+一連のCUIsで構成される。</p>
+<p>しかし、重要な製品振る舞いの多くは
+ユーザ対話型ではなく、むしろ、ユーザーの直接的な関与を
+必要とさえしない、製品の定常的な機能に関わるものである。例えば、
+「Google マップのユーザとして、運転中に『<em>分岐点で左折</em>』といった<em>
+</em>音声案内を聞きたい」という記述は、通知の瞬間に必ずしも直接的な
+やり取りが必要ではない、不可欠な製品振る舞いを表している。 製品の機能仕様を完全に把握し、
+CUJのリストを補完するために、我々は
+<em>機能要件</em>（FR）<a data-primary="functional requirements (FRs)" data-type="indexterm" id="frs"></a><a data-primary="nonfunctional requirements (NFRs)" data-type="indexterm" id="nfrs"></a><em>および非機能要件
+</em>（NFR）の概念も用いる。</p>
+<p>FRは単独で存在することもあれば、
+インタラクティブな振る舞いと関連付けられて、
+やり取りの<span class="keep-together">意図された結果を</span>
+さらに<span class="keep-together">具体的に規定することもある</span>。例えば、FR「現在地と実世界の
+注目地点間のルート検索では、結果が返されるべきである」は、
+やり取り「ルート案内検索ボックスで『Enter』をクリックする」と
+関連付けることで、期待される結果を定義できる。 NFRは
+、システムがどのように動作することが期待されるかについての記述であり、多くの場合、
+システムの<span class="keep-together">パフォーマンスを</span>評価する時系列指標
+<span class="keep-together">（すなわち</span>
+SLI）の基盤となる。 FRと同様に、NFRは独立して存在することもあれば、
+特定のやり取りと
+<span class="keep-together">関連付けられることもある</span>。この柔軟性により、プロダクトオーナーは
+
+要件の具体性を、自社のプロダクトの固有のニーズに
+<span class="keep-together">合わせて精密に調整できる</span>。検索ボックスでEnterキーを
+クリックして検索結果を受け取るという例に戻ると、NFRをその
+やり取りに結びつけ、<a data-primary="functional requirements (FRs)" data-startref="frs" data-type="indexterm" id="id1721"></a><a data-primary="nonfunctional requirements (NFRs)" data-startref="nfrs" data-type="indexterm" id="id1722"></a><a data-primary="monitoring" data-secondary="customer-centric" data-startref="mon_custcen_rel" data-tertiary="measuring reliability" data-type="indexterm" id="id1723"></a><a data-primary="customer-centric monitoring" data-secondary="measuring reliability" data-startref="custcen_mon_rel" data-type="indexterm" id="id1724"></a>ルートがX
+ミリ秒以内に読み込まれるべきであることを指定することができる。</p>
+</div></section>
+<section data-pdf-bookmark="Defense in Depth" data-type="sect2"><div class="sect2" id="ch09_defense_in_depth">
+<h2>多層防御</h2>
+<p>CUJとその<a data-primary="monitoring" data-secondary="outage prevention and detection" data-type="indexterm" id="id1725"></a><a data-primary="customer-centric monitoring" data-secondary="outage prevention and detection" data-type="indexterm" id="id1726"></a> 信頼性要件を文書化した後、エンドユーザ体験が
+正常に機能しているかどうかを示すテレメトリを収集し（<a data-type="xref" href="#ch09_implementation">「実装」を</a>参照）、
+これらのシグナルを自動化された予防・検知
+メカニズムに連携させることを推奨する。これにより、問題のあるCUJの振る舞いに基づいて
+変更管理アクションを実行したり、アラートを発信したりすることが可能となる。
+その具体例を以下の小見出しで示す。 CUJに影響を及ぼすサービス停止は回避すべきであり、
+それらはユーザの信頼を低下させ、エンゲージメント、
+採用率、定着率といった重要なビジネスメトリックに悪影響を及ぼす可能性が高い。</p>
+<p>CUJ に基づく自動的な変更監視および検知
+機能に投資することで、問題を早期に発見でき、
+影響を受けるユーザ数と影響の継続期間を大幅に削減できる。</p>
+<p>この予防的なアプローチは、信頼性問題の修正コストも
+劇的に削減する。
+ソフトウェア開発ライフサイクルの早い段階（例えば、
+<span class="keep-together">コードの提出時やソフトウェアリリース時</span>）で特定された<span class="keep-together">問題は、
+</span>本番環境で発見された問題よりも
+解決コストがはるかに
+<span class="keep-together">低いためだ</span>。例えば、<span class="keep-together">
+</span>さらにデプロイされると<span class="keep-together">ユーザに影響を及ぼすような</span>ロールアウトを自動的に一時停止またはロールバックすることは、
+オンコール担当者を呼び出して対応させるよりも<span class="keep-together">
+</span>はるかに容易である。</p>
+<section data-pdf-bookmark="Automated CUJ change supervision" data-type="sect3"><div class="sect3" id="ch09_automated_cuj_change_supervision">
+<h3>CUJの変更監視の自動化</h3>
+<p>変更は<a data-primary="monitoring" data-secondary="outage prevention and detection" data-tertiary="automated CUJ change supervision" data-type="indexterm" id="mon_opdet_autcuj"></a><a data-primary="customer-centric monitoring" data-secondary="outage prevention and detection" data-tertiary="automated CUJ change supervision" data-type="indexterm" id="ccm_opd_acuj"></a><a data-primary="CUJ (critical user journey)" data-secondary="automated change supervision" data-type="indexterm" id="cuj_acs"></a>、自動システムによって継続的に監視され、必要に応じて一時停止され、差し迫った障害についてエンジニアにアラートが送られる。これらの
+システムはCUJのテレメトリを取り込み、開発ライフサイクル全体を通じて以下の項目について
+自動フィードバックを提供する：</p>
+<ul class="pagebreak-before less_space">
+<li>
+<p>サーババイナリのリリース。ここでは、サーバコードの新しいバージョンが
+Cloudにデプロイされる</p>
+</li>
+<li>
+<p>サーバー構成：サーバの振る舞いを制御する新しい設定値のセットが、
+サーババイナリ自体とは独立して
+デプロイされる場合</p>
+</li>
+<li>
+<p>モバイルアプリケーションのバイナリリリース。ここでは、
+アプリケーションのコードの新バージョンがモバイルアプリストアに配信される（この変更ベクトルは、
+ユーザに影響を与える問題が含まれている場合、
+クラウド上のサーバのようにリリース済みのアプリをロールバックできないため、
+特に困難である）</p>
+</li>
+<li>
+<p>機能の段階的導入。ユーザのX％を対象に新機能をテストすると、
+特定のユーザ層に問題が生じる可能性がある</p>
+</li>
+<li>
+<p>データの更新。基盤となる情報（地図データなど）の変更が
+ユーザに直接影響する問題を引き起こす場合</p>
+</li>
+</ul>
+<p>場合によっては、本番環境で
+監視しているのと同じユーザーフローをプレリリーステストにマッピングし、検出をさらに
+早期にずらすことが可能だ。早期かつ自動的な検出は、障害の「修正コスト」を
+削減する。自動化により変更をロールバックし、バグレポートを作成するため、オンコール担当者は
+緊急の本番インシデントで<a data-primary="monitoring" data-secondary="outage prevention and detection" data-startref="mon_opdet_autcuj" data-tertiary="automated CUJ change supervision" data-type="indexterm" id="id1727"></a><a data-primary="customer-centric monitoring" data-secondary="outage prevention and detection" data-startref="ccm_opd_acuj" data-tertiary="automated CUJ change supervision" data-type="indexterm" id="id1728"></a><a data-primary="CUJ (critical user journey)" data-secondary="automated change supervision" data-startref="cuj_acs" data-type="indexterm" id="id1729"></a>呼び出されることなく、さらに調査を行うことができる。</p>
+</div></section>
+<section data-pdf-bookmark="CUJ-focused SLOs" data-type="sect3"><div class="sect3" id="ch09_cuj_focused_slos">
+<h3>CUJに焦点を当てたSLO</h3>
+<p><a data-primary="monitoring" data-secondary="CUJ-focused SLOs" data-type="indexterm" id="mon_cujslo"></a><a data-primary="customer-centric monitoring" data-secondary="CUJ-focused SLOs" data-type="indexterm" id="ccm_cujslo"></a><a data-primary="CUJ (critical user journey)" data-secondary="CUJ-focused SLOs" data-type="indexterm" id="cuj_cujslo"></a>また、ロールアウト後に発生する問題を検出するために、
+SLO形式の監視を導入することも推奨する。時折、我々の
+制御外の変更がサービス停止を引き起こすこともあるが、それでも
+迅速に対応し、タイムリーな緩和策を講じたい。CUJの概念をSLOに適用することは、
+最初はかなり抽象的で高レベルに聞こえるかもしれないが、<a data-type="xref" href="ch08.html#ch08">第8章</a>で紹介した
+SLIやSLOの概念に照らし合わせて考えることで、より
+扱いやすくなる。 CUIとCUJの階層的な性質により、1つのCUJは
+集約されたSLOに関連付けられる一方で、各CUIは
+1つ以上のSLOに寄与し得る。目標は機能要件および非機能要件から導き出され、
+SLIはCUIを測定する時系列データに基づいている。</p>
+<p>SLOの集計はすぐに複雑さが増加するが、「バッド・ミニット」
+アプローチは比較的単純であり、多くの構成CUIを持つCUJの
+全体的な信頼性を理解するのに有効だ。このアプローチは
+具体例で説明するのが最も分かりやすいので、Googleの
+マップのユーザが実世界の目的地へナビゲートし、ルート上の問題に関する
+リアルタイム情報を得ている状況を例に挙げてみよう。ここには潜在的に
+かなりの数のやり取りが存在する：</p>
+<ul class="pagebreak-before less_space">
+<li>
+<p>ユーザは検索クエリを入力し、
+選択肢を発見して決定できる結果リストを表示できなければならない。</p>
+</li>
+<li>
+<p>ユーザは、各選択肢がどこにあるかを把握するために、
+地図上でパン、クリック、ズームを行える必要があり、その間、アプリは
+レスポンシブに地図データを取得する。</p>
+</li>
+<li>
+<p>目的地を選択した後、ユーザは、
+選択した目的地へのルート案を確認できなければならない。</p>
+</li>
+<li>
+<p>ルートが選択されたら、ユーザは「ナビゲーションを開始」をクリックして
+移動を開始できるようにしなければならない。</p>
+</li>
+</ul>
+<p>これらのやり取りのそれぞれについて、可用性
+およびエンドツーエンドの遅延に関するSLOを設定することもできる。そうすれば、構成要素となるSLIのいずれかが
+特定の監視間隔（通常は1分間であるため、
+「バッド・ミニット」という名称が用いられる）において
+「不良」と判定された場合に、CUJ全体が「不良」とみなされる
+SLIを定義でき、SLOの目標は、良好な状態にある
+間隔の割合として表現される。</p>
+<p class="fix_tracking">複雑な分散システムでは、たった1つのCUIを処理するだけでも
+複数のサービスからのリクエストが関与することがあり、その多くは
+エンドユーザではなく、他の内部サービスとのみ通信する。 どの
+CUIが処理されているかという情報は、リクエストが処理スタック内で
+進むにつれて把握しにくくなる。極端な例を挙げれば、データベースは
+どのように<code translate="no">してあるSELECTリクエスト</code>と別の<code translate="no">SELECTリクエストを</code>区別すればよいのだろうか。Googleはこの問題に対処するため、
+着信リクエストを既知のCUI/CUJに関連付け、
+<a data-type="xref" href="#ch09_fig05">図9-5に</a>示すように、RPCサイドチャネルを通じて伝達されるトレース
+コンテキストを介して、この情報を処理スタック全体に伝播させる方法を採用した。</p>
+<p>このプロセスにより、どのサービスも時系列データをエクスポートし、CUJメタデータでタグ付けされたログを
+書き込むことができる。この方法で測定する場合、CUJは単に
+「ユーザの国」
+や「フロントエンド・サービング・クラスタ」と同様に、<a data-primary="monitoring" data-secondary="CUJ-focused SLOs" data-startref="mon_cujslo" data-type="indexterm" id="id1730"></a><a data-primary="customer-centric monitoring" data-secondary="CUJ-focused SLOs" data-startref="ccm_cujslo" data-type="indexterm" id="id1731"></a><a data-primary="CUJ (critical user journey)" data-secondary="CUJ-focused SLOs" data-startref="cuj_cujslo" data-type="indexterm" id="id1732"></a>の可観測性データをスライスするためのもう一つの次元に過ぎない。</p>
+<figure><div class="figure" id="ch09_fig05">
+<img alt='Diagram showing the anonymized dependencies within the "Search Query Issued" CUI for Google Maps, illustrating the interconnected services and their communication paths.' src="assets/sre2_0905.png"/>
+<h6><span class="label">図9-5. </span>Googleマップ（Geo）における「検索クエリの発行」CUI<span class="label">の匿名化された </span>依存関係</h6>
+</div></figure>
+</div></section>
+<section data-pdf-bookmark="Supporting infrastructure" data-type="sect3"><div class="sect3" id="ch09_supporting_infrastructure">
+<h3>サポートインフラ</h3>
+<p>CUJフレームワークにおける<a data-primary="monitoring" data-secondary="supporting infrastructure" data-type="indexterm" id="mon_supinf"></a><a data-primary="customer-centric monitoring" data-secondary="supporting infrastructure" data-type="indexterm" id="ccm_supinf"></a><a data-primary="infrastructure" data-secondary="customer-centric monitoring" data-type="indexterm" id="inf_ccmon"></a><a data-primary="CUIs (critical user interactions)" data-secondary="supporting infrastructure" data-type="indexterm" id="cuis_supinf"></a><a data-primary="CUJ (critical user journey)" data-secondary="supporting infrastructure" data-type="indexterm" id="cuj_supinf"></a>の革新の多くは、根本的に、
+チームがCUJ、CUI、ユーザーゴールなどを含む製品仕様を保存するための
+唯一の信頼できる情報源として機能する集中型システムを必要とする。
+このシステムは、ジャーニーパス全体の計測、収集、
+可視化を可能にするため、他の
+可観測性インフラストラクチャとシームレスに統合されるべきだ。 テレメトリとCUJとの関連性を配信するライブラリやSDKの形で、
+明確な導入パスを確立し、
+組織全体でツールやインフラを標準化することを強く推奨する。</p>
+<p class="pagebreak-before less_space"><a data-type="xref" href="ch03.html#ch03">第3章</a>で述べるように、このようにインフラを標準化するには
+初期コストは高くなるが、
+組織の成長に伴い、大きな規模の経済効果をもたらすことができる。
+チームは依然として、自チームのサービスに対するCUIや
+CUJを定義し、関連するSLOを測定するために必要なテレメトリを
+エクスポートするという骨の折れる作業を行う必要がある。 しかし、すべてのチームが<em>同じ
+方法で</em>この作業を行えば、ロギング、集計、
+可視化など、下流のすべてのインフラストラクチャは、ほぼ同じ形式の入力データで動作できるようになり、
+これらのサービスを運用・保守するチームは、組織全体の共有プラットフォームとして一元的に対応できるようになる。 このプラットフォーム向けに開発された
+新しい可観測性機能は、それを利用する
+すべてのチームが即座に利用できるようになり、貴重な戦力増強要因となる。さらに、
+クライアントチームは、独自の孤立した機能を構築する代わりに
+プラットフォームへの貢献を促されるため、時間の経過とともに
+プラスのネットワーク効果が生まれる。これらの利点こそが、プラットフォーム
+エンジニアリング（<a data-type="xref" href="ch18.html#ch18">第18章で</a>論じる）が業界全体でこれほどまでに人気となった理由である。</p>
+<p>顧客中心の監視において最も重要な統合は、
+CUJのトラッキングを行うシステムと、SLOの定義、測定、可視化を
+可能にするツールとの間で行われるものだ。 前章で説明した
+GoogleのSLOリポジトリは、CUJの構造およびその構成要素である
+CUIやSLOを反映した階層的なビューを提供する。複雑なシステムでは、
+ほとんどのCUJは複数のフレームワークや製品を用いて構築されており、
+多くの場合、組織内の異なるチームが管理している。 CUJのパフォーマンスが低下し始めた場合、あるいは
+より深刻なケースとしてアラートがトリガーされた場合、
+こうした関連性を可視化することが極めて重要な第一歩となる。
+「ウェルライト・パス」を活用することで、ツールはテレメトリ・システム内の
+正しいエントリとの直接的な関連付けを容易にするべきであり、
+これはCUJの障害を引き起こした要因を特定する上で極めて重要だ。</p>
+<p>AIの進化により、SRE、特にSLOは変革され、
+<em>AI主導の最適化</em>が可能になると期待される。こうした<a data-primary="AI (artificial intelligence)" data-secondary="SLO optimizations" data-type="indexterm" id="id1733"></a><a data-primary="SLOs (service level objectives)" data-secondary="AI optimizations" data-type="indexterm" id="id1734"></a>な最適化には、AIによる
+重要なユーザージャーニーの特定、システムの振る舞いやユーザー体験に基づいた
+動的なSLO閾値の設定、そして特定の
+顧客行動パターンに対する高度な異常検出を通じて、より正確で
+実行可能なアラートを提供することが含まれる。
+<a data-type="xref" href="#ch09_observability_and_ai">「可観測性とAI」</a>では、さらに詳しい情報を提供している。</p>
+<p>真に顧客中心の
+監視に向けたこれらの進歩的な取り組みを最大限に活用するためには、高カーディナリティをサポートする堅牢なテレメトリ保存
+システムが要件だ（<a data-type="xref" href="#ch09_high_availability_telemetry">「高可用性テレメトリ」</a>を参照）。高カーディナリティにより、
+AIがユーザ体験を分析し、
+微妙な異常を特定するために必要な詳細なビューが可能になる。 きめ細かなデータを保存・照会する能力がなければ、
+SLOの最適化や優れた
+ユーザ体験の提供におけるAIの可能性は著しく制限されることになる。このようなシステムにより、
+匿名化されたユーザーセッションやユーザ対話、およびそれらに
+対応するメトリックを追跡することが可能となり、AI
+アルゴリズムが<a data-primary="monitoring" data-secondary="supporting infrastructure" data-startref="mon_supinf" data-type="indexterm" id="id1735"></a><a data-primary="customer-centric monitoring" data-secondary="supporting infrastructure" data-startref="ccm_supinf" data-type="indexterm" id="id1736"></a><a data-primary="infrastructure" data-secondary="customer-centric monitoring" data-startref="inf_ccmon" data-type="indexterm" id="id1737"></a><a data-primary="CUIs (critical user interactions)" data-secondary="supporting infrastructure" data-startref="cuis_supinf" data-type="indexterm" id="id1738"></a><a data-primary="CUJ (critical user journey)" data-secondary="supporting infrastructure" data-startref="cuj_supinf" data-type="indexterm" id="id1739"></a>のユーザ振る舞いを正確にモデル化し、偏差を検出するために必要な豊富なデータセットが提供される。</p>
+</div></section>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="How Customer-Centric Monitoring Improves the User Experience: 
+A Google Maps Case Study" data-type="sect1"><div class="sect1" id="how-customer-centric-monitoring-improves-the-user-experience:-a-google-maps-case-study">
+<h1>顧客中心の監視がユーザ体験を向上させる方法：
+<span class="keep-together">Google マップのケーススタディ</span></h1>
+<p>Google マップのような製品において、<a data-primary="Google" data-secondary="Google Maps customer-centric monitoring case study" data-type="indexterm" id="gog_mpsccmon_cstd"></a>信頼性の高いエンドユーザ体験を確保することは、
+さまざまなデバイスやプラットフォームにわたって月間 20 億人以上のアクティブユーザにサービスを提供していることから、
+大きな技術的課題となる。
+従来、RPCのエラーや遅延の監視では、ユーザ体験に直接影響を及ぼす、
+微妙でありながら深刻なサービス停止を見逃すことが多かった。例えば、
+<a data-type="xref" href="#ch09_fig06">図9-6に</a>示すように、RPCベースのエラーや遅延の監視では、
+サーバが不正な形式のデータを返すことで「成功した失敗」を起こし、
+ユーザのクエリに対して検索結果が返されないような問題を
+検出できない。 顧客中心の監視は、たとえサーバ側のRPC SLOがこのやり取りを
+成功と見なしたとしても、「顧客がゼロではない有効な結果を目にする」という不変条件が満たされているかどうかを測定することで、
+こうした状況をカバーする。</p>
+<figure><div class="figure" id="ch09_fig06">
+<img alt="Screenshot of Google Maps displaying a search for &quot;coffee&quot; with no results found, highlighting an issue with the application's ability to return relevant search results despite having location information visible on the right." src="assets/sre2_0906.png"/>
+<h6><span class="label">図9-6. </span>Google マップで検索結果<span class="label">が表示されない </span></h6>
+</div></figure>
+<p class="pagebreak-before less_space">時間の経過とともに、我々はCUJの信頼性を、組織にとって
+重要な機能の提供に統合した。製品チームとの協業開始当初は、
+新しいクライアント計測機能によって、しばしば問題が発見された。
+当初、我々が開発したより優れた検出メカニズムにより、
+本来なら検出されなかったかもしれない非常に
+些細で微妙な問題も捕捉できるようになったため、
+障害の発生件数が増加したように見えた。また、これらの障害のデバッグや修正には多大なコストがかかる傾向にあった。検索結果がゼロとなる
+ケースについては、これらすべての要因から「コードイエロー」を発動することになった。これは、機能開発作業を直ちに停止し、
+重要な問題に対処するための臨時チームを結成する事態である。</p>
+<p>この取り組みの重要な柱は、<a data-type="xref" href="#ch09_defense_in_depth">「多層防御」</a>で説明されている基盤的な機能を構築し、
+ユーザにとって予期せぬ検索結果の発生率を高めるかどうかを基準に、
+本番環境への変更を制御することだった。この多層防御の安全
+メカニズムは、「検索結果なし」の問題を食い止めることに成功し、
+検出のタイミングをより早期にずらすことができた。 具体的な例として、「コード・イエロー」発生後、
+検索結果がゼロになる発生率を高めるサーバのロールアウトは、
+カナリアテストのプロセスで自動的に一時停止され、それによって
+より広範囲にわたるサービス停止を回避できた。これらの機能の成功は、
+経営陣や私たち自身にとって「Aha!」と納得する瞬間となった。問題を
+より早期に自動的に捕捉できたことで、どの変更が問題を引き起こしたかが
+明確になったため、ユーザへの影響だけでなく、修正にかかるコストも
+削減できた。</p>
+<p class="fix_tracking">「コード・イエロー」でデプロイされたCUJベースの変更監視の成功は、
+ユーザ中心の信頼性について語る方法を変化させた。特定の
+機能に関して、チームに顧客中心の監視への投資を
+提案する際、私たちは信頼性と同様に、デリバリーやベロシティの
+観点からも説明することが多い。 しかし、「<a data-primary="Google" data-secondary="Google Maps customer-centric monitoring case study" data-startref="gog_mpsccmon_cstd" data-type="indexterm" id="id1740"></a>が『Code Yellow』で採用したのと同じ
+自動化された変更監視を、新しい
+機能にも適用しよう」といった表現を使って
+これらの投資について説明すると、肯定的なレスポンスが得られることが発見された。</p>
+</div></section>
+<section data-pdf-bookmark="Observability Data—Value Versus Cost" data-type="sect1"><div class="sect1" id="ch09_observability_data_value_vs_cost">
+<h1>可観測性データ――価値対コスト</h1>
+<p>可観測性データの<a data-primary="observability" data-secondary="data value versus storage cost" data-type="indexterm" id="id1741"></a><a data-primary="data" data-secondary="observability, value versus cost" data-type="indexterm" id="dat_obsrv_valvcst"></a> な価値と、その保存コストとのバランスを取ることは、
+特に大規模な
+環境において、<a href="https://oreil.ly/sgFob">極めて重要な課題</a>だ。賢明なテレメトリデータ保持戦略には、
+そのデータの価値と、ストレージコストおよびシステムの
+制約とのバランスが求められる。</p>
+<p>可観測性データはシステムの振る舞いを理解する上で極めて貴重だが、
+すべての履歴データを無期限に保持し続けると、膨大な量の
+リソースを消費し、クエリのパフォーマンスに影響を及ぼす可能性があり、
+コスト面でも現実的ではないだろう。保持期間は、プライバシー
+およびコンプライアンス要件を満たす上でも重要な要素だ。ポリシーを策定することで、
+データの有用性とそれを保持するためのコストとの
+適切なバランスを実現できる。</p>
+<section data-pdf-bookmark="Observability Data Retention" data-type="sect2"><div class="sect2" id="ch09_observability_data_retention">
+<h2>可観測性のデータ保持</h2>
+<p>リソースの制約<a data-primary="observability" data-secondary="data value versus storage cost" data-tertiary="resource constraints considerations" data-type="indexterm" id="id1742"></a> は調査すべき重要な側面だ。現代のシステムでは
+通常、何らかの形のクォータや制限が課されており、監視対象の製品に
+コストを帰属させるチャージバック機能を備えている。
+例えばGoogle Cloudでは、人為的ミスや
+より悪質な行為（ビットコインマイニングのハッキングなど）から保護するため、
+各製品およびサービスごとに各顧客に一連のクォータを
+提供している。 このプラットフォームでは、顧客がリソースにメタデータ値（
+<a href="https://oreil.ly/ufqO5">ラベルや</a>
+<a href="https://oreil.ly/Ra7Ou">タグの</a>形式で）
+を紐付けることで、財務上の発生額やチャージバックを管理できる。このような戦略は、データ
+保持期間の最適化に対する直接的な金銭的インセンティブを生み出し、インフラコストに関する意思決定を支援する可能性がある。
+データの保存は、高速アクセスのためのメモリ内、ディスク上、あるいはオブジェクト
+ストレージ（Google Cloud Storageなど）のいずれであっても、ストレージ、
+処理能力、ネットワーク帯域幅に関連する多額のコストが発生する可能性があるため、
+適切なバランスを見極めることが重要だ。</p>
+<p>このバランスを発見するのに役立つテクニックの一つは、データの
+有用性を判断することだ。データの即時的な関連性は、時間の経過とともに低下する。データが
+古くなるにつれて、特に通常の変動と有意な異常を
+区別することが困難な場合、その有用性は低下する可能性がある。
+リアルタイムのインシデント対応には通常、最新の高解像度の
+データが必要だが、長期的な傾向分析では低解像度の
+データでも十分である。一部のシステムでは、集計済みまたはダウンサンプリングされたデータ（
+「<em>事前計算</em>」と呼ばれる）を提供しており、これらはより長期間保存できる。
+事前計算とは、生の時系列データから継続的に
+集計データを生成する「常時実行クエリ」である。 これにより、データ
+総量を削減しつつ、一般的な分析
+ニーズに対するクエリ性能も向上する。その結果、ストレージコストが削減され、かつ不可欠な
+過去の知見が保持される。トレースやログなどの他のデータセットでは、
+重要性が認められるデータを他のデータよりも長く
+保持する戦略が採用される場合がある。重要性の判断基準としては、そのような
+データへの過去のアクセス履歴や、コンプライアンスおよび監査の要件などが挙げられる。</p>
+<p>考慮すべき技術的な制約もある。大規模な
+ストレージシステムであっても、保持できるデータ量や
+クエリの効率性には限界がある。どのシステムにも
+何らかの制約が存在することを認識しておくことが重要だ。極めて大規模な
+データセットに対するクエリ処理は遅くなり、リソースを大量に消費するため、
+インシデント発生時にデータを迅速に分析する能力に影響を及ぼす可能性がある。 また、システムは
+増え続けるデータ量を処理するために、常に拡張性を確保しなければならない。これは
+継続的な技術的課題である。例えば、時系列データベースでは、
+監視データ量が増加するにつれて、継続的な拡張性の向上が必要となる場合がある。</p>
+</div></section>
+<section data-pdf-bookmark="Google’s Strategic Approach to Data Retention" data-type="sect2"><div class="sect2" id="ch09_google_s_strategic_approach_to_data_retention">
+<h2>データ保持に対するGoogleの戦略的アプローチ</h2>
+<p>これらの要素を効果的に<a data-primary="data" data-secondary="Google approach to retention" data-type="indexterm" id="dat_gogappret"></a><a data-primary="Google" data-secondary="data retention approach" data-type="indexterm" id="gog_datretapp"></a> バランスさせるため、Googleはいくつかのテクニックを採用している。
+すべての可観測性データには有限の保持期間がある。ログの保持期間は
+重要性に基づいて決定され、構造化ログの場合は列ごとに設定されることもある。トレースは
+アクセスパターンに応じてダウンサンプリングされるか、より長期間保持される。
+時系列データの保持ポリシーは最も柔軟な設定が可能であり、以下を定義する：</p>
+<dl>
+<dt>媒体</dt>
+<dd>
+<p>データの保存場所</p>
+</dd>
+<dt>範囲とサンプリングレート</dt>
+<dd>
+<p>データの保存期間と
+サンプリング頻度。生データは、メモリ内での
+保持期間が短いことが多い一方、集計データはディスク上に
+より長い期間、低い頻度で保持される。</p>
+</dd>
+<dt>さまざまな次元における詳細度</dt>
+<dd>
+<p>集計データはデータ量が
+はるかに少ない場合もあるが、監視対象のシステムの
+本質的な振る舞いは保持されている。</p>
+</dd>
+</dl>
+<p>データは定期的にダウンサンプリング（サンプリング頻度の低減）され、
+時間軸に沿って集計される。ダウンサンプリングにより、全体的な傾向を維持しつつ、
+ストレージコストを大幅に削減できる。サンプリング頻度は綿密に監視している。
+アラートや SLO 違反の調査に使用される重要な時系列データは
+より高い頻度で収集される一方、重要度の低い時系列データは
+サンプリング頻度が低くなる場合がある。1 分に 1 回以上の頻度で
+評価される時系列データはめったにないが、その入力データは
+短時間の問題（例：
+わずかなトラフィックの急増）を捕捉するために 1 秒ごとに収集される場合がある。 SLOに使用される測定値は、
+より多くのデータがなければ問題やその他の
+影響の分析ができない場合を除き、最高頻度で
+ポーリングする必要はない。その場合は、
+チームが最適な緩和策やトラブルシューティングの道筋を導き出せるよう、
+より頻繁に収集すべきだ。</p>
+<p>各チームはコストやクォータの使用状況を積極的にトラッキングし、予算を設定し、
+可観測性を損なうことなく支出を削減できるよう、非効率な点を
+洗い出している。保存ポリシーの見直しは定期的に行われ、
+新しいシステムの振る舞いが
+進化しても、それらが関連性がありかつ費用対効果の高い状態を維持できるよう確保されている。</p>
+<p>これらの戦略の実装により、Googleはエンジニアに対し、
+システムの正常性に関する必要な可視性を提供し、迅速な
+診断と効率的なレスポンスを可能にすると同時に、グローバル規模の<a data-primary="data" data-secondary="Google approach to retention" data-startref="dat_gogappret" data-type="indexterm" id="id1743"></a><a data-primary="Google" data-secondary="data retention approach" data-startref="gog_datretapp" data-type="indexterm" id="id1744"></a>可観測性インフラに伴う多額の
+コストを管理することを目指している。</p>
+</div></section>
+<section data-pdf-bookmark="Horizontal Monitoring Data: A Centralized Approach" data-type="sect2"><div class="sect2" id="horizontal-monitoring-data:-a-centralized-approach">
+<h2>水平監視データ：一元化されたアプローチ</h2>
+<p><a data-primary="observability" data-secondary="data value versus storage cost" data-tertiary="Horizontal Monitoring Data" data-type="indexterm" id="obsrv_datvcst_hmd"></a><a data-primary="HMD (Horizontal Monitoring Data)" data-type="indexterm" id="hmd"></a><a data-primary="Horizontal Monitoring Data (HMD)" data-type="indexterm" id="hormondat"></a> Googleでは、一般的な時系列データに対して、
+「水平モニタリングデータ（HMD）」と呼ばれる水平的なアプローチを採用している。この戦略により、
+ベストプラクティスを効率的に実装しつつ、
+特定のサービス要件に合わせたカスタマイズも可能となる。基本的に、
+広く使用されているすべてのモニタリング時系列データは、管理されたポリシーを通じて
+一元的に収集・保持される。 このアプローチにより、すべてのサービスにおいてデータの可用性と
+信頼性が確保され、関連するすべてのクォータやリソース
+要件が計画・予算化される。その結果、新たに立ち上げられたサービスでは、
+すべてではないにせよ、有用な時系列データの大部分がすでに
+適切に収集・保存されていることが期待できる。この仕組みにより、
+設定の忘れや誤りによる、コストのかかる、あるいは
+信頼性の低い監視につながるリスクを回避できる。</p>
+<p>ほとんどの場合、HMDは1分単位の粒度で生データの時系列データを収集し、それらをメモリ内に短期間（数時間）保持した後、
+ディスク上でより長い期間（数週間）保持する。メモリ内ストレージは最も
+コストがかかるが、収集から数秒以内に最新のデータを
+クエリできる。 メモリ内での保存期間が短いことは、この生データに基づく事前計算の
+効率的な評価の必要性、ディスクベースのデータの相対的な
+鮮度、およびメモリベースの保存にかかる高コストとのバランスをとっている。
+HMDのポリシーは、時系列の性質や
+どのエンティティから収集されているかによって異なる場合がある。</p>
+<p>HMDは、収集されたデータに対して事前計算を設定する。このような事前計算では、
+通常、インシデント以外では役に立たない詳細情報（例えば、本番ジョブの多くのタスクのうち、
+どのタスクがデータをエクスポートしたかなど）を集計して除去する。この
+集計により、通常、1桁以上の容量削減が実現されるほか、
+対話型クエリの効率性も大幅に向上する。 HMDでは通常、
+事前計算済みのデータをメモリ内（数時間分）、ディスク上に1分単位の
+フル解像度で（数週間分）、およびディスク上に30分単位にダウンサンプリングされた解像度で
+（数年分）保持する。この保持期間の設定は、本番環境のインシデント発生時の
+インタラクティブなグラフ作成のための効率的なクエリ、最近の障害の調査や事後分析報告書の作成に
+必要なフル解像度のデータ、そして<a data-primary="observability" data-secondary="data value versus storage cost" data-startref="obsrv_datvcst_hmd" data-tertiary="Horizontal Monitoring Data" data-type="indexterm" id="id1745"></a><a data-primary="HMD (Horizontal Monitoring Data)" data-startref="hmd" data-type="indexterm" id="id1746"></a><a data-primary="Horizontal Monitoring Data (HMD)" data-startref="hormondat" data-type="indexterm" id="id1747"></a>の傾向を数年単位で分析する能力の
+バランスをとっている。</p>
+</div></section>
+<section data-pdf-bookmark="Adapting for the Future" data-type="sect2"><div class="sect2" id="ch09_adapting_for_the_future">
+<h2>将来への対応</h2>
+<p>時間の経過とともに、一部のデータを保持する必要性は変化する可能性がある。ソフトウェアや
+ユースケースが進化するにつれ、新しい時系列が追加され（水平方向に保持される場合もある）、
+他の時系列は重要性を失うかもしれない。HMDは
+時系列の使用状況に関する統計を維持し、数ヶ月にわたってほとんど
+または全く使用されない時系列を段階的に廃止する。 時系列データの所有者や関係者は、
+重要ではあるがアクセス頻度の低いデータが利用可能な状態を維持できる。その結果、
+監視リソースは最も有用なデータに割り当てられ、
+不要になった際には他の用途に再利用される。</p>
+<p>さらに、より具体的な要件があるサービス（例：コンプライアンスのために
+より長い保持期間が必要な場合）については、サービス所有者が
+自らデータ保持期間を設定できる。これには、ドメイン固有言語（DSL）を
+使用して、各サービスの保持ポリシーを構成することが含まれる。これは通常、
+サービス固有の時系列に対して行われるほか、場合によっては、時間的
+分解能を高めたり、保持期間を拡張したりするために行われる。 サービス所有者は、このデータに対して
+十分な監視クォータが確保されていることを確認する責任を負う。十分な
+クォータがない場合、<a data-primary="data" data-secondary="observability, value versus cost" data-startref="dat_obsrv_valvcst" data-type="indexterm" id="id1748"></a>のデータ保持期間が短縮されたり、データ収集が
+完全に停止されたりする可能性がある。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Observability Data: Privacy, Compliance 
+and Security Concerns" data-type="sect1"><div class="sect1" id="ch09_observability_data_privacy_compliance_and_security_concerns">
+<h1>可観測性データ：プライバシー、コンプライアンス、
+<span class="keep-together">およびセキュリティ上の懸念</span></h1>
+<p>可観測性<a data-primary="observability" data-secondary="managing data" data-tertiary="regulatory compliance" data-type="indexterm" id="id1749"></a><a data-primary="data" data-secondary="regulatory compliance" data-type="indexterm" id="id1750"></a> データ、特に顧客情報を管理するには、
+厳格なコンプライアンス遵守、堅牢なデータ分類、および「コンプライアンス・バイ・デザイン」の原則が必要だ。このプロセスには、世界中のさまざまな法域におけるプライバシー
+規制への対応、データの感度に応じた分類、
+および強力なアクセス制御の実装が含まれる。 また、
+ワークロード内のインメモリデータから他のシステムにエクスポートされた
+データに至るまで、可観測性・スタック全体にわたるエンドツーエンドのプライバシーとセキュリティを確保しつつ、
+一元化されたクライアントとポリシーを適用することで、情報の過剰な共有を
+防止することも重要性がある。</p>
+<section data-pdf-bookmark="Compliance with Regulatory Requirements" data-type="sect2"><div class="sect2" id="ch09_compliance_with_regulatory_requirements">
+<h2>規制要件への準拠</h2>
+<p>オブザーバビリティ
+データを含め、顧客から、または顧客に関して収集されるあらゆるデータは、
+欧州連合の一般データ保護規則（GDPR）や
+カリフォルニア州消費者プライバシー法（CCPA）などの
+セキュリティおよびプライバシーに関するコンプライアンス規制の対象となる。ユーザデータは、
+追加の契約上の義務の対象となる場合もある。組織としては、
+ユーザデータを収集する前に適用される規制を確認し、
+定期的に規制を見直し、必要に応じてデータ取り扱いポリシーを
+更新することが極めて重要である。</p>
+</div></section>
+<section data-pdf-bookmark="Data Categorization" data-type="sect2"><div class="sect2" id="ch09_data_categorization">
+<h2>データの分類</h2>
+<p>データセット<a data-primary="observability" data-secondary="managing data" data-tertiary="data categorization" data-type="indexterm" id="obs_mandat_cat"></a><a data-primary="data" data-secondary="categorization" data-type="indexterm" id="dat_cata"></a><a data-primary="customer data, managing" data-type="indexterm" id="custdat_man"></a>は、その機密性レベルに基づいて分類されるべきであり、
+この分類は、データが処理または保存される可能性のあるすべてのパスに
+反映される必要がある。ガバナンスの目的でデータにメタデータを適用することは、
+基本的な慣行である。Googleは、可観測性データを含め、
+すべてのデータについて、顧客データが含まれているかどうかに応じて
+注釈を付与している。</p>
+<p>一般的に、顧客データを含まないとみなせる可観測性データの例には、
+次のようなものがある：</p>
+<ul>
+<li>
+<p>CPU使用率やRAM
+使用率などの内部ジョブの健全性メトリック</p>
+</li>
+<li>
+<p>内部ジョブ間のRPCの送受信レート</p>
+</li>
+<li>
+<p>内部ジョブのエラー率</p>
+</li>
+<li>
+<p>可用性および遅延のSLI</p>
+</li>
+</ul>
+<p>顧客データを含む可能性が高い可観測性データの
+例としては、次のようなものがある：</p>
+<ul>
+<li>
+<p>顧客の
+ジョブに関して収集された、前述のデータ型のリストに含まれるいずれか</p>
+</li>
+<li>
+<p>機能の利用率</p>
+</li>
+<li>
+<p>詳細なログ（例：エラーログ、リクエストログ、監査ログ、トランザクション
+ログ）</p>
+</li>
+</ul>
+<p>可観測性データが顧客の入力から直接収集された場合、
+そのデータも顧客データとみなされる。</p>
+<p>顧客の
+振る舞いに基づいて集計されたデータセットを分類する際は注意が必要だ。集計されたユーザ振る舞いについて収集されたデータが
+十分に匿名化されていることを確認しなければならない。単に顧客識別子を
+含まない状態でデータを保存するだけでは不十分な場合がある。例えば、地域ごとの
+「匿名」の利用データを保存しているが、特定の地域に顧客が
+1人しかいない場合、その地域のデータはすべてその1人の顧客に
+帰属させることができるため、匿名化されていないことになる。</p>
+<p>しかし、データガバナンスの観点からデータセット全体を機密データとして分類することは、
+その中に含まれる最も機密性の高いデータに基づいて厳格な制限が課されることが多いため、
+問題となる可能性がある。 特定のデータフィールドについて、よりきめ細かな
+分類が必要となる場合が頻繁にある。例えば、
+Googleは現在、テレメトリデータセット全体を
+顧客データを含むものとして分類している。しかし、この同じデータセットには、内部
+メトリック（つまり、顧客との関連付けのない
+ジョブパフォーマンスに関するテレメトリ）と実際の顧客データの両方が含まれており、明確な区別がなされていない。
+この分類により、ストレージシステム全体が
+顧客データ分類の最高レベルとして扱われることになる。このデータに依存するツール、
+例えば内部システム向けのアラート機能を提供するものや、
+データへのアクセスを許可したパートナー顧客に
+高度な監視サービスを提供するものは、最も機密性の高い顧客データと同じ
+厳格な基準に従わなければならない。</p>
+<p>理想的には、可観測性ツールは、
+データセットの特定のスライスに対するデータガバナンスを制御できる、きめ細かなアクセス制御リスト（ACL）をサポートすべきだ。もしサポートしていない場合は、
+データセットを手動で個別の可観測性「シャード」に分割し、
+それぞれに独自の注釈とガバナンスレベルを設定することを検討すべきだ。 データ型ごとに異なる
+シャードを設けることは、EUデジタル市場法第
+5条(2)の遵守が求められるシステムにおいては必須要件となる可能性がある。同条項は、大企業が
+中核となるプラットフォームの<a data-primary="observability" data-secondary="managing data" data-startref="obs_mandat_cat" data-tertiary="data categorization" data-type="indexterm" id="id1751"></a><a data-primary="data" data-secondary="categorization" data-startref="dat_cata" data-type="indexterm" id="id1752"></a><a data-primary="customer data, managing" data-startref="custdat_man" data-type="indexterm" id="id1753"></a>サービス（YouTubeや検索など）をまたいで
+個人データを結合することを禁止している。</p>
+</div></section>
+<section data-pdf-bookmark="Compliance by Design" data-type="sect2"><div class="sect2" id="ch09_compliance_by_design">
+<h2>設計段階からのコンプライアンス</h2>
+<p>可観測性データ<a data-primary="observability" data-secondary="managing data" data-tertiary="regulatory compliance" data-type="indexterm" id="obs_mandat_regcomp"></a><a data-primary="data" data-secondary="regulatory compliance" data-type="indexterm" id="dat_comp"></a>は、特に顧客データを扱う場合、デフォルトおよび
+設計上、コンプライアンスに準拠し、安全でなければならない。このセクションでは、
+データ処理のニーズと根本的に
+互いに同時使用できないシステムを回避するために、設計プロセスにプライバシー、セキュリティ、およびコンプライアンスの
+懸念事項をどのように積極的に組み込むかについて論じる。</p>
+<section data-pdf-bookmark="Data minimization" data-type="sect3"><div class="sect3" id="ch09_data_minimization">
+<h3>データの最小化</h3>
+<p>正当なビジネス目的に必要な最小限の可観測性データのみを収集する。
+収集されたデータを定期的に監査し、不要になったシグナルを除去する。顧客
+データやPIIを収集する際は、トラブルシューティング中にこれらのデータをさらに保護するために
+データマスキングを適用する。</p>
+</div></section>
+<section data-pdf-bookmark="Data locale" data-type="sect3"><div class="sect3" id="ch09_data_locale">
+<h3>データの保存場所</h3>
+<p>一部の法域では、特定の場所に保存する意図で書き込まれたデータは、
+その場所に留まらなければならないと要件としている。データがライフサイクル全体（保存中、使用中、転送中）を通じて
+そのリージョン内に留まることを保証する仕組みを、いかに組み込むかを
+積極的に検討する。付加的な利点として、リージョンごとのパターンと
+全面的なロールアウトを採用するシステムは、グローバルな
+サービス停止を引き起こす可能性のあるリスク要因の影響を受けにくい。</p>
+</div></section>
+<section data-pdf-bookmark="Data wipeout" data-type="sect3"><div class="sect3" id="ch09_data_wipeout">
+<h3>データの消去</h3>
+<p>他のストレージシステムと同様に、可観測性には、
+正当なビジネス目的で不要となったデータを削除する仕組みを組み込む必要がある。例えば、
+Google Cloud<a href="https://oreil.ly/n_jvP">はデータ
+削除に関する</a>具体的な
+<a href="https://oreil.ly/n_jvP">ポリシーを</a>公開している。可観測性においては、これらのポリシーは、
+顧客データを含むデータセットに最大保存期間ポリシーを適用することで実装される：</p>
+<dl>
+<dt>トレースとテキストログ</dt>
+<dd>
+<p>これらは最も機密性の高いデータであり、
+実行される個々の操作に密接に関連しており、限定された保存期間の終了後、直ちに
+削除される。</p>
+</dd>
+<dt>構造化ログ</dt>
+<dd>
+<p>これらは、
+適切な保存計画によってその必要性が正当化される場合、他のデータと同様に、
+顧客ごとの削除ポリシーに従い、より長期間保存されることがある。</p>
+</dd>
+<dt>時系列</dt>
+<dd>
+<p>時系列データには複数のポリシーが適用される場合がある。
+詳細なデータは、可観測性のニーズやその他の法的要件を満たすため、
+保存期間が短く制限されている。しかし、集計され、
+匿名化されたデータについては、そのビジネス目的について明確な
+正当性が示されれば、より長期間保存することができる。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Access control" data-type="sect3"><div class="sect3" id="ch09_access_control">
+<h3>アクセス制御</h3>
+<p>ACLを通じて<a data-primary="access control, observability data" data-type="indexterm" id="id1754"></a>の可観測性データへのアクセスを制御することは
+極めて重要だ。効果的な可観測性システムは、データ
+保護と、効果的な可観測性
+プロセスに必要なアクセシビリティとのバランスをとらなければならない。</p>
+<p>「セキュリティ・バイ・デザイン」は、可観測性システムにおける推奨基準である。
+この標準では、一般的な
+パターンやデータ分類に基づいたデフォルトのACLセットを提供することが求められる。これらのACLは調整可能であり、
+データの感度に応じてより厳格な制御を可能にするか、
+顧客契約などの外部要因に基づいてより緩やかな制御を可能にするべきである。
+より機密性の高いデータへのアクセスについては、ACLにおいて、
+アクセスが許可される前に複数当事者による承認を
+必要とする場合があり、これにより、正当な
+業務上の理由がある場合にのみデータにアクセスされることが保証される。</p>
+<p>可観測性データはデータセット間で結合されることが多いため、
+大規模なACLをリファクタリングすると、意図せず重要なアクセスを遮断してしまうリスクがある。
+したがって、最初からきめ細かなACLシステムを設計することがベストプラクティスである。
+このシステムは、単一のACL内のメンバー数を増やすのではなく、
+ACLの数を増やしても対応できるよう設計すべきであり、
+それによって将来のリファクタリングに伴うリスクと複雑さを最小限に抑えることができる。</p>
+</div></section>
+<section data-pdf-bookmark="Encrypted data" data-type="sect3"><div class="sect3" id="ch09_encrypted_data">
+<h3>暗号化されたデータ</h3>
+<p>テレメトリからユーザ情報を推測される可能性があるため、ログや
+トレースを含む機密性の高い可観測性データは、他の顧客データと同様の
+セキュリティ対策で暗号化することが不可欠だ（<a data-primary="encrypted data, observability" data-type="indexterm" id="id1755"></a>）。クラウド
+プロバイダーは自動暗号化機能を提供しているが、顧客管理型暗号化キー
+（CMEK）を利用すれば、暗号化キーを直接管理できる。これはコンプライアンス要件を満たし、
+セキュリティを向上させる上で重要だ。 機密性の高いデータを扱うサービスについては、
+CMEK機能を提供し、<a data-primary="observability" data-secondary="managing data" data-startref="obs_mandat_regcomp" data-tertiary="regulatory compliance" data-type="indexterm" id="id1756"></a><a data-primary="data" data-secondary="regulatory compliance" data-startref="dat_comp" data-type="indexterm" id="id1757"></a>の顧客が自身のテレメトリデータを
+暗号化する鍵を管理できるようにすることが推奨される。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="E2E Observability Privacy and Security Considerations" data-type="sect2"><div class="sect2" id="ch09_e2e_observability_privacy_and_security_considerations">
+<h2>E2E 可観測性におけるプライバシーとセキュリティの考慮事項</h2>
+<p><a data-primary="observability" data-secondary="privacy and security considerations, E2E" data-type="indexterm" id="observ_secpriv_ete"></a><a data-primary="security" data-secondary="E2E observability" data-type="indexterm" id="sec_obsrv_ete"></a><a data-primary="privacy" data-secondary="E2E observability" data-type="indexterm" id="priv_obsrv_ete"></a>の可観測性におけるプライバシーとセキュリティを検討する際は、
+可観測性スタックのすべての構成要素にわたってデータを
+慎重に扱うことが極めて重要だ。データストレージのみに焦点を当てると、
+いくつかの領域が脆弱なままになる可能性がある：</p>
+<dl>
+<dt>ローカルクライアント上のインメモリデータ</dt>
+<dd>
+<p>ローカル
+クライアントのメモリ内に存在するデータは抽出される可能性がある。例えば、OpenTelemetryには
+ユーザがメモリ内のデータを取得するためのメソッドが用意されており、理論上はこれを
+利用してテレメトリを再構築することが可能だ。</p>
+</dd>
+<dt>コレクターを介したデータルーティング</dt>
+<dd>
+<p>技術的には、
+コレクター（OTelコレクターなど）が可観測性データを検索し、
+それを他のソースに転送することが可能である。</p>
+</dd>
+<dt>大規模組織における情報の過剰共有</dt>
+<dd>
+<p>テレメトリデータの
+広範な共有は、大規模な
+組織において問題の緩和までの時間を短縮できる一方で、必要以上に
+データを広く公開してしまう可能性がある。</p>
+</dd>
+</dl>
+<p>これらのリスクの一部は、OTel SDKのような、
+企業全体にわたるポリシーやサポートされる機能を規定する
+一元化された可観測性クライアントを導入することで緩和できる。単一の検証可能なSDKを使用することで、
+ユーザにデータアノテーションに必要な機能を提供しつつ、
+データポリシーの徹底を支援できる。Googleはさらに、ソフトウェアサプライ
+チェーン検証メカニズム
+（<a href="https://oreil.ly/156lB">Borgのバイナリ
+Authorization for Borg</a>、略称BAB）を活用し、本番環境のバイナリが
+検証可能なソースに由来することを保証している。これにより、中央のチームは
+コンプライアンスを検証し、一元的なポリシー
+適用を可能にする仕組みを実装できる。理想的には、専任チームが全社的にこの
+クライアントの開発を監督し、可観測性のあるコードが徹底的に
+精査されるようにすべきだ。</p>
+<p class="pagebreak-before less_space">一元化されたポリシーは、すべてのクライアントにわたって一貫したデータ処理を
+確保するのに役立つ。これには以下が含まれる可能性がある：</p>
+<dl>
+<dt>デバッグエンドポイントへのアクセス制限</dt>
+<dd>
+<p>各クライアントの
+デバッグエンドポイントは、最小権限の原則に従い、
+所有チームのみがアクセスできるようにすべきだ。</p>
+</dd>
+<dt>転送中のデータの暗号化</dt>
+<dd>
+<p>クライアントと
+集中型可観測性ツール間のコミュニケーションチャネルは暗号化すべきであり、
+権限のないクライアントによる可観測性データの書き込みを防止する。保存データと同様に、
+ログやトレースなどの機密データにはCMEKの使用を検討すべきだ。</p>
+</dd>
+<dt>成果物の検証</dt>
+<dd>
+<p>BAB、Notary Project、
+Sigstore などのメカニズムは、本番環境のバイナリとデプロイされたコード、
+および特定の操作につながった変更を結びつける証跡を提供する。</p>
+</dd>
+<dt>ハンドシェイクプロトコル</dt>
+<dd>
+<p>クライアント、サーバ間のハンドシェイクプロトコルにより、パフォーマンスを向上させるとともに、サーバが適切なセキュリティ
+保護措置を正しく設定されていない場合に、クライアントがデータを送信するのを
+防ぐことができる（意図しないデータの書き出しを回避する）。</p>
+</dd>
+</dl>
+<p>厳格な管理が行われていても、可観測性システム内での
+保護データの偶発的な漏洩はリスクとなる。したがって、可観測性ソリューションは
+書き込まれたデータを積極的に監視し、ポリシー違反を検出し、
+データを迅速に除去する仕組みを提供すべきだ。これらの
+ソリューションの有効性を確保するためには、バックアップやその他の<a data-primary="observability" data-secondary="privacy and security considerations, E2E" data-startref="observ_secpriv_ete" data-type="indexterm" id="id1758"></a><a data-primary="security" data-secondary="E2E observability" data-startref="sec_obsrv_ete" data-type="indexterm" id="id1759"></a><a data-primary="privacy" data-secondary="E2E observability" data-startref="priv_obsrv_ete" data-type="indexterm" id="id1760"></a>の重要な運用と同様の慣行を踏襲し、
+定期的なテストが不可欠である。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Variation-Based Monitoring and Statistics" data-type="sect1"><div class="sect1" id="ch09_variation_based_monitoring_and_statistics">
+<h1>変動に基づく監視と統計</h1>
+<p>モニタリングシステムは、サービスの
+正常性について、不完全なサンプリングされた見解を提供するに過ぎない。収集されるデータは、
+分散システムの連続的かつ複雑な実態を
+正確に表していることを<em>期待する</em>、離散的な測定値のストリームである。統計学は、
+この不完全なデータを解釈することを可能にする形式的な数学的フレームワークであり（
+<a href="https://sre.google/sre-book/introduction">「希望」が単なる「戦略」にならないよう</a>支援する）。</p>
+<p>このセクションでは、監視データを統計的にどう捉えるかについて論じる。
+このデータに内在する限界について解説し、
+ページングシステムの信号対雑音比を大幅に
+向上させることができる、堅牢な統計ベースのアラートメソッドを紹介する。</p>
+<section data-pdf-bookmark="The Imperfect Lens of Monitoring" data-type="sect2"><div class="sect2" id="ch09_the_imperfect_lens_of_monitoring">
+<h2>監視という不完全なレンズ</h2>
+<p><a data-primary="monitoring" data-secondary="imperfection of" data-type="indexterm" id="id1761"></a>にあるすべての監視データは、システムの状態を
+不完全な形で表しているに過ぎない。データのサンプリング、収集、集計の
+プロセスには、必然的に情報の損失が伴う。</p>
+<p>リクエストの遅延を例に考えてみよう。あるサービスは 1 秒あたり数千件のリクエストを
+処理する場合がある。すべてのリクエストについて正確な遅延を測定し、保存することは
+現実的に不可能なほどコストがかかる。その代わりに、通常は
+集計データを用いて分析を行う。一般的な手法として、遅延ごとにリクエストを
+バケット分けしてヒストグラムを作成することが挙げられる。これは、完全な忠実度を犠牲にする代わりに、
+遅延の分布をよりコンパクトで扱いやすい形で表現しているのだ。</p>
+<p>時間的な集計についても同様だ。1秒あたりのCPU負荷を示す
+メトリックは、1分あたりの平均を示すものよりもきめ細かい
+視点を提供するが、1秒ごとのデータでさえ、ミリ秒単位で発生しうる
+利用率の急上昇を平滑化してしまう。</p>
+<div data-type="tip"><h6>ヒント</h6>
+<p>監視データは手がかりの集まりであり、本番環境で何が
+起きたかを完全に記録したものではない。統計分析により、これらの手がかりから
+現実のありそうな状況を再構築することができる。この考え方の転換は、
+監視データを正しく解釈するために不可欠だ。</p>
+</div>
+</div></section>
+<section data-pdf-bookmark="Understanding the Limits: Cardinality and Noise" data-type="sect2"><div class="sect2" id="understanding-the-limits:-cardinality-and-noise">
+<h2>限界の理解：カーディナリティとノイズ</h2>
+<p>本章の前の部分<a data-primary="monitoring" data-secondary="limitations" data-type="indexterm" id="id1762"></a>で述べたように、監視における最も重要な
+課題の一つは、データの膨大な量と次元性を
+管理することだ。 きめ細かな洞察を求めるあまり、
+メトリクスのカーディナリティが爆発的に増加してしまうことがある。例えば、リクエストエラーをトラッキングし、
+データセンター、クラスター、ジョブ、RPCメソッド、クライアントバージョンごとに
+分類すると、時系列データの数が管理不能なレベルに達する可能性がある。このレベルの
+詳細情報はアドホックなデバッグには極めて有用だが、
+アラートシステムとしては不適切な基盤となる。</p>
+<p>単純なアラート規則を想像してみよう。「いずれかの
+クライアントバージョンのエラー数が1分あたり10件を超えた場合、ページを送信する」。クライアント
+バージョンが数千あり、その多くが極めてトラフィックが少ない場合、ランダムな変動によって
+このアラートが頻繁にトリガーされてしまう。 1分間にわずか20件のリクエストしか送信せず、
+一時的なネットワークエラーを1回経験したクライアントのエラー率は5％となり、
+これを単独で見れば憂慮すべき事態に見えるかもしれない。しかし、この事象は
+おそらく統計的なノイズであり、実際の問題ではない。この事象でページングされた
+エンジニアはすぐにこれを無視するようになり、アラートシステム全体の
+価値を低下させてしまう。</p>
+<p>この時点で、統計的な思考が極めて重要になる。高カーディナリティのディメンションについて、
+生のカウント値に基づいてアラートを発するのではなく、
+統計的に有意な偏差に基づいてアラートを発する必要がある。トラフィックの少ないクライアントが一時的な
+不具合を経験している場合と、トラフィックの多いクライアントが
+ベースラインのエラー率において、わずかではあるが意味のある増加を示している場合とを
+区別できるメソッドが必要だ。</p>
+</div></section>
+<section data-pdf-bookmark="Alerting with the Binomial Distribution" data-type="sect2"><div class="sect2" id="ch09_alerting_with_the_binomial_distribution">
+<h2>二項分布を用いたアラート設定</h2>
+<p><a data-primary="monitoring" data-secondary="alerting, binomial distribution" data-type="indexterm" id="mon_alrt_bidist"></a><a data-primary="alerts" data-secondary="binomial distribution" data-type="indexterm" id="alrt_bidist"></a><a data-primary="binomial distribution, alerting" data-type="indexterm" id="binomdist_alrt"></a>で監視するイベントの多くは、それぞれが成功か失敗という二値の結果を持つ、
+独立した試行の連続としてモデル化できる。リクエストは
+成功するか失敗するかのいずれかだ。クエリは（期限に対して）
+速いか遅いかのいずれかだ。この種の<a data-primary="Bernoulli trial" data-type="indexterm" id="id1763"></a>イベントは、<em>ベルヌーイ
+試行</em>として知られている。</p>
+<p>このような試行を<em>n 回</em>観察した場合（例：1 分間のウィンドウ内で<em>n 回のリクエスト</em>）、各試行における失敗確率<em>p</em> が一定であると仮定すると、失敗の合計数<em>k</em> は二項分布に従う。サービスの SLO
+は、この確率<em>p</em> の目標値を示すことができる。
+例えば、可用性の SLO が 99.9% である場合、目標となる失敗
+確率は<em>p</em>= 0.001 となる。</p>
+<p>この統計モデルは、シグナルとノイズを分離し、
+観測されたエラー数が単なるノイズではなく、
+システムの振る舞いの変化に起因していると信頼性が高い状況にのみ
+アラートを発するように制限する。このモデルは、しばしばノイズが多すぎる単純で静的な
+閾値（例：「エラーが10を超えたらアラート」など）に比べて、大幅な改善である。</p>
+<p>実際には、
+<a href="https://oreil.ly/PgAky">二項
+比率の信頼区間</a>を用いることで、
+実用的なアラート閾値を導き出すことができる。この手法では、観測された試行数（<em>n</em>）と失敗数（<em>k</em>）に基づき、エラー
+確率の信頼区間を算出する。</p>
+<p>アラート発動のロジックは次のようになる：</p>
+<ol>
+<li>
+<p>SLOに基づいて、許容できないエラー率（<em><sub>pslo</sub></em>）を定義する。</p>
+</li>
+<li>
+<p>各時間間隔において、リクエスト数（<em>n</em>）と失敗数（<em>k</em>）を観察する。</p>
+</li>
+<li>
+<p>真の失敗率<em>p</em> の信頼区間を
+算出する。</p>
+</li>
+<li>
+<p>この信頼区間の<em>下限</em>が許容できないエラー率<em><sub>pslo</sub></em> を上回る場合にのみ、アラートを発行する。</p>
+</li>
+</ol>
+<p>このロジックは、真のエラー
+率がSLOが許容する範囲を超えていると信頼性をもって確信できた場合にアラートを発する。トラフィックの
+変動を自動的に考慮に入れ、トラフィック量が少ない
+状況での多くのエラーを排除する。</p>
+<p>この簡潔な例は、統計学を用いてデータの不完全性（この場合は、
+サンプルサイズの制限）を考慮に入れ、システムの実際の振る舞いについて
+推論を行う方法を示している。</p>
+<p><a data-type="xref" href="#ch09_fig07">図9-7は</a>、統計学のツールを活用することで、
+特定の、明確に定義されたノイズのカテゴリーに対してよりレジリエンスのある
+規則を作成できることを示している。この図は、エラー率（青色）が
+ノイズの影響で変動し、アラート閾値を数回超えても、
+アラートが発動しない様子を示している。 アラートの発動は実際には、二項分布の割合の信頼区間の下限を用いて計算された、
+より保守的なノイズ除去済みのエラー率（緑色）によって
+決定される。点線の
+垂直線において、振る舞いに統計的に有意な変化が生じると、
+ノイズ除去済みの二項分布信号が
+アラート閾値を超え、アラートがトリガーされる。</p>
+<figure><div class="figure" id="ch09_fig07">
+<img alt="Graph showing error rates with observed data in blue and a de-noised signal in green. The graph illustrates how the de-noised signal crosses the alerting threshold at a statistically significant change indicated by a vertical line, triggering an alert." src="assets/sre2_0907.png"/>
+<h6><span class="label">図9-7. </span>二項分布の割合の信頼区間を用いた<span class="label">アラート発行 </span></h6>
+</div></figure>
+</div></section>
+<section data-pdf-bookmark="Composing SLOs" data-type="sect2"><div class="sect2" id="ch09_composing_slos">
+<h2>SLOの構成</h2>
+<p>先ほど紹介した二項分布に基づくアラート戦略<a data-primary="monitoring" data-secondary="alerting, binomial distribution" data-startref="mon_alrt_bidist" data-type="indexterm" id="id1764"></a><a data-primary="alerts" data-secondary="binomial distribution" data-startref="alrt_bidist" data-type="indexterm" id="id1765"></a><a data-primary="binomial distribution, alerting" data-startref="binomdist_alrt" data-type="indexterm" id="id1766"></a> <a data-primary="SLOs (service level objectives)" data-secondary="composition strategies" data-type="indexterm" id="slo_compstrat"></a> は、単一の
+サービスに焦点を当てている。ここでは、類似の原則を
+異なるサービスにまたがって適用する方法、特に、依存関係が提供する保証に基づいて
+現実的なSLOを提案する方法について検討する。</p>
+<section data-pdf-bookmark="Reasoning about dependencies" data-type="sect3"><div class="sect3" id="ch09_reasoning_about_dependencies">
+<h3>依存関係に関する推論</h3>
+<p>サービス呼び出しの際に、その依存関係のパフォーマンスは
+自サービスの SLO を達成する能力に直接影響する。サービスに対して現実的な
+目標を設定するには、依存関係の信頼性を
+推論するための数学的モデルがあると役立つ。一般的だが欠陥のある
+近道として、単に依存関係のエラーバジェットを合計する方法があるが、この
+方法は多くの場合非現実的である。 より堅牢なモデルは、
+自サービスのワークフローが依存関係とどのようにやり取りし、それらの
+信頼性が組み合わさって自サービスの信頼性にどのような影響を与えるかを理解することだ。計算は、
+依存関係自体の信頼性、および依存関係の障害モード間の
+相関関係に依存する。</p>
+</div></section>
+<section data-pdf-bookmark="Multiple fail-close dependencies" data-type="sect3"><div class="sect3" id="ch09_multiple_fail_close_dependencies">
+<h3>複数のフェイルクローズ型依存関係</h3>
+<p>ユーザのリクエストを処理するために、2つの
+呼び出しを順次行うサービスを考えてみよう。まずサービスBへ、次にサービスCへ呼び出す。
+ユーザのリクエストが成功するためには、BとCの両方への呼び出しが成功しなければならない。この
+パターンは一般的であり、例えば、ある
+バックエンドからデータの読み込みを行い、別のバックエンドにデータの書き出しを行うサービスなどで見られる。</p>
+<p>このシナリオでは、サービスの可用性は、
+個々の依存関係の可用性<em>よりも低くなる</em>。チェーンに別のサービスが
+追加されるたびに、新たな潜在的な失敗点が加わる。サービスBの
+可用性SLOが80％、サービスCの可用性SLOが90％の場合、
+サービスが達成できる最高の可用性はわずか72％にとどまる（各
+サービスが独立して失敗すると仮定した場合。<a data-type="xref" href="app05.html#appe">付録Eを</a>参照）。 この計算により、
+（少なくともこの単純なパターンにおいては）自身のSLOに
+数学的な上限が設定される。
+依存関係を考慮した上で、数学的に可能な値よりも高いSLOを
+約束することは、チームを失敗へと導くことになる。ただし、
+サービスの呼び出しパターンを変更することで、SLOを
+改善できる可能性がある方法も存在する。その一例を次に説明する。</p>
+</div></section>
+<section data-pdf-bookmark="Increasing resilience with hedging" data-type="sect3"><div class="sect3" id="ch09_increasing_resilience_with_hedging">
+<h3>ヘッジによるレジリエンスの向上</h3>
+<p>場合によっては、依存関係を組み合わせることで耐障害性を向上させることができる。
+一般的なパターンとして、リクエスト・ヘッジングがある。<sup><a data-type="noteref" href="ch09.html#id1767" id="id1767-marker" translate="no">6</a></sup> これは、
+あるサービスが同じリクエストを2つ以上のバックエンドに同時に
+送信し、最初に成功したレスポンスを採用するものである。</p>
+<p>もし、並列呼び出し<em>の両方が</em>失敗した場合にのみ全体的な処理が失敗するのであれば、
+組み合わせた可用性は、個々の構成要素の可用性よりも
+大幅に高くなる可能性がある。 前述のサービスB（可用性80％）
+およびサービスC（可用性90％）の例を用いると、並列ヘッジ
+戦略により、理論上の可用性は98％に達する可能性がある。この戦略は、
+依存関係を処理するためのアーキテクチャ上の選択が、
+サービスが提供できる信頼性にどれほど大きな影響を与えるかを示している。</p>
+</div></section>
+<section data-pdf-bookmark="The important caveat: Correlation" data-type="sect3"><div class="sect3" id="the-important-caveat:-correlation">
+<h3>重要な注意点：相関性</h3>
+<p>これらの計算は、重要な前提に基づいている。すなわち、
+依存関係の失敗が統計的に独立しているという前提だ。多くの実世界のシステムでは、
+この前提は成り立たない。依存関係は、独自の
+下流の依存関係（データベースやロックサービスなど）や
+インフラ（同じネットワークファブリックやデータセンター）を共有している可能性がある。共有構成要素での
+失敗により、両方のサービスが同時に停止する可能性がある。
+失敗間の相関関係は複雑な役割を果たす。それは
+信頼性を悪化させることもあれば（ヘッジの効果を制限する）、あるいは向上させることもある
+（例：地域的に隔離された<a data-primary="SLOs (service level objectives)" data-secondary="composition strategies" data-startref="slo_compstrat" data-type="indexterm" id="id1768"></a> の失敗が、失敗の封じ込めにつながる場合など）。</p>
+<p>直列および並列（ヘッジ付き）の両ケースにおける複合SLOの実例については、
+<a data-type="xref" href="app05.html#appe">付録Eを</a>参照のこと。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Extending Confidence Intervals to Relative Metrics: 
+Alerting on Latencies" data-type="sect2"><div class="sect2" id="extending-confidence-intervals-to-relative-metrics:-alerting-on-latencies">
+<h2>信頼区間を相対メトリクスへ拡張：
+<span class="keep-together">遅延に関するアラート</span></h2>
+<p>これまで議論してきた統計的手法<a data-primary="alerting systems, handling relative metrics" data-type="indexterm" id="id1769"></a><a data-primary="monitoring" data-secondary="alerting systems, handling relative metrics" data-type="indexterm" id="id1770"></a><a data-primary="metrics" data-secondary="relative" data-type="indexterm" id="id1771"></a>は、エラー率のように
+「良好」と「不良」の定義が明確なメトリクスに対して強力だ。しかし、
+遅延のようなメトリクスについてはどうだろうか？「遅い」という
+普遍的な定義がない場合、どのようにして遅いリクエストを検出すればよいのか？特定の
+クエリの実行時間は、データのサイズ、
+リクエストの複雑さ、システム全体の負荷など、多くの要因に依存する。 1秒の
+遅延は、単純な検索では極めて良好であっても、キャッシュされた
+読み取りでは極めて悪い結果となる可能性がある。固定のしきい値（例：「8時間を超えるクエリをアラートする」）は、
+有意義なリアルタイムのパフォーマンス
+低下を検出する上で、実質的に役に立たない。</p>
+<p>解決策は、絶対的な閾値から相対的な閾値へと移行することだ。
+「このクエリは遅いのか？」と問うのではなく、「この
+クエリは<em>普段</em>より遅くなっているか？」と問うべきだ。これまで
+約6秒かかっていたクエリが突然長引いた場合、それは潜在的な問題の
+強い兆候となる。このアプローチでは、ワークロード自身の
+履歴を動的なベースラインとして利用し、事実上、暗黙のSLOを作成する（<a data-type="xref" href="ch08.html#ch08_implicit_slos">「暗黙のSLO」</a>を参照）。</p>
+<p class="fix_tracking">大規模なサービスでこの解決策を実装するため、類似した
+ワークロードを「コホート」にグループ化する。 コホートとは、
+同様のパフォーマンス特性を持つと期待されるクエリの集まりである。
+例えば、RPCメソッド、顧客ID、あるいは
+ワークロードの一般的な構造に基づいてクエリをグループ化することがある。目標は、
+安定した統計的シグナルを提供できるほど十分に大きく、かつ、
+本質的に異なる振る舞いを持つワークロードを区別できるほどきめ細かい
+コホートを作成することである。 もし
+コホートが小さすぎ（ワークロード数が少なすぎ）ると、
+パフォーマンスのばらつきが大きくなり、統計的検出力が低下する可能性が高い。したがって、
+ワークロードの大半を網羅できるほど大まかでありながら、
+コホート間のパフォーマンスの違いを捉えられるほど
+きめ細かいコホートを選択するよう注意を払う必要がある。</p>
+<p>コホートが定義されたら、各コホートの履歴データ（例えば、過去30日間の遅延の平均値や標準偏差など）を用いて、
+各コホートのベースラインパフォーマンスプロファイルを確立する。そうすることで、
+新たに到着したクエリのパフォーマンスを、
+それぞれのコホートのベースラインと比較することができる。</p>
+<p>この比較により、外れ値の「過剰」を検知することで
+サービスの性能低下を検知する強力なアラートシステムを作成できる。もし
+あるコホートにおいて、クエリの相当な割合が
+過去の平均値より多くの標準偏差分も劣るパフォーマンスを示し始めた場合、それは
+サービスの性能低下を示す強力な指標となる。</p>
+<p>この手法は、単位を持たない相対的な偏差（しばしば
+<em>「zスコア」</em>と呼ばれる）を測定するため、異なる
+コホート間、さらには異なる製品やサービス間でも直接比較が可能だ。このアプローチにより、
+微細だが広範囲にわたるパフォーマンスの低下に敏感な、単一で強力な劣化検出器を構築できる。
+これにより、何千もの恣意的な遅延の
+閾値を手動で定義し、<a data-primary="monitoring" data-secondary="alerting systems" data-startref="mon_alrtsys_relmet" data-tertiary="handling relative metrics" data-type="indexterm" id="id1772"></a>維持する必要がなくなる。</p>
+<p>このトピックに関するより詳細な議論については、<a data-type="xref" href="app06.html#appf">付録Fを</a>参照のこと。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Observability and AI" data-type="sect1"><div class="sect1" id="ch09_observability_and_ai">
+<h1>可観測性とAI</h1>
+<p>人工<a data-primary="AI (artificial intelligence)" data-secondary="proactive monitoring" data-type="indexterm" id="ai_promon"></a><a data-primary="proactive monitoring, AI considerations" data-type="indexterm" id="promon_aicons"></a><a data-primary="monitoring" data-secondary="AI considerations" data-type="indexterm" id="mon_aicons"></a>知能の急速な進歩は、
+これまで容易に解決できなかった一部のビジネスユースケースを
+解決する機会をもたらしている。Googleにおいて、我々の可観測性の領域は、
+この機会を活かすための最有力な候補である。 当社のシステムは複雑であり、やり取りの網は多次元的な複雑さを増し、
+サブシステム間の依存関係も強まっている。ログやトレースといった
+より多くのデータソースでテレメトリを充実させるにつれ、シグナルの
+膨大な量は、従来の監視では人間が妥当な時間枠内で容易に
+解釈できなくなるほどの速度で増加している。同時に、顧客のニーズに応えるため、
+より高いレベルのサービス品質を提供する必要がある。 その結果、極めて
+豊富かつ広大な可観測性データレイクが形成されており、これはAIを活用して
+有意義かつ実用的な知見を導き出すための理想的な環境だ。具体的には、AIはすでに
+いくつかの重要な分野において特に有用であることが実証されている。すなわち、異常検出による
+プロアクティブな監視、手作業の削減、そして最適化に関する
+知見の生成である。</p>
+<p>従来、可観測性へのアプローチは事後対応型だった。 SLIを作成し、静的なSLOを定義し、アラートを設定し、SLOのパフォーマンスを可視化するためのダッシュボードを構築していた。インシデントが発生すると、
+これらの事前設定されたダッシュボードを使用して、
+原因となる要因や潜在的な緩和策を手動で検索していた。最良の場合でも、
+予見できた問題や過去に経験したことがある問題に対してのみ、
+プレイブックを用意していたに過ぎない。AIにより、よりプロアクティブなモデルへと移行することが可能になる。</p>
+<section data-pdf-bookmark="AI Approaches to Proactive Monitoring" data-type="sect2"><div class="sect2" id="ch09_ai_approaches_to_proactive_monitoring">
+<h2>プロアクティブ監視へのAIアプローチ</h2>
+<p>プロアクティブ監視とは、潜在的な問題が障害を引き起こす前に、
+それを特定し対処することに焦点を当てた戦略である。これは、
+異常検出の概念に大きく依存している。実際には、インシデントとは、
+システムが通常の安定状態から、障害を引き起こすほどに
+逸脱した状況を指す。主要業績評価指標を継続的にトラッキングし、データを分析して異常を検知することで、
+パフォーマンスの最適化、信頼性の向上、
+停止時間の最小化に向けた予防措置を講じることができる。</p>
+<p>あらゆる想定されるインシデントに対して、人間が静的な
+ダッシュボードを予測・事前設定することに頼る（これは不可能なタスクだ）代わりに、AIは
+さまざまなシグナルに対してアドホックなクエリを生成し、それを基に
+コンテキストに応じたダッシュボードを生成することができる。 当社の異常検出メカニズムは絶えず
+データを分析し、問題となる可能性のある微妙な変化を特定して、
+潜在的なトリガーを直接指し示す洞察をSREチームとアラートシステムの
+双方に提示する。これらのメカニズムにより、
+重大な影響が生じる前に、インシデントを
+早期段階で検知し、緩和することが可能になる。</p>
+<p>モデルはシステムログのシーケンスに基づいてファインチューニングされている。これは、
+ログ行を1行ずつ観察するだけでは、異常を検出するのに十分なコンテキストが得られないためだ。
+生成AIモデルのマルチモーダル機能により、
+監視ダッシュボードのスクリーンショットをモデルに送信し、
+問題の特定や異常検出に役立てることができる。</p>
+<p>異常検出により、問題を
+先手を打って対処できるだけでなく、巨大なデータセットの中から
+「干し草の山の中の針」――つまり、小さく、具体的で、しばしば希少な情報、あるいは
+予期せぬ事象――を発見することも可能になる。例えば、当社のAI
+システムは、特定の地理的地域における特定のユーザータスクのクラスターで、
+微細ながらも持続的な遅延の増加を検知できる。 この
+問題は、潜在的なサービス停止の前兆となる可能性があり、
+従来の監視システムでは、あまりにも些細な変化であるため、
+アラートを発動させるには至らなかったかもしれない。異常が特定された際、
+それを最近のコードデプロイと相関させ、具体的な
+洞察を導き出すことで、SREチームが変更をロールバックし、
+サービスの中断を防ぐことが可能になる。</p>
+<p>サービス監視における従来からの課題の一つは、
+顧客の真の期待を理解することだ：</p>
+<ul>
+<li>
+<p>顧客の観点から、遅延の増加はいつ「高すぎる」とみなされるのか？</p>
+</li>
+<li>
+<p>組み込みのクライアント再試行機能がある場合、サービスエラーは
+顧客に認識されるか？</p>
+</li>
+<li>
+<p>その機能は、設計された通りに顧客によって利用されているか？</p>
+</li>
+</ul>
+<p>AIはまた、サポートチャットからの顧客フィードバックを分析したり、
+ソーシャルメディア上の苦情をトラッキングしたりする機能も提供してくれる。さまざまな顧客の課題を、
+同じ根本的な問題に結びつけ、顧客の感情を推定して
+問題の深刻度を導き出すことができるのは、非常に強力な機能だ。これにより、
+潜在的な問題に対するより深い洞察が得られ、
+これまで特定・対処できなかった課題を
+特定し、解決することが可能になる。 この新しい可観測性シグナルの追加により、
+より顧客中心の監視アプローチが実現する。</p>
+<p>AIの導入はまだ初期段階にあるため、当社のマシン
+支援は現在、調査段階に重点を置いている。この段階では
+人間が常にプロセスに関与し、より
+的を絞った効率的な方法で判断を下せるようになっている。SREの役割は、データ
+探偵からシステム戦略家へと移行しつつある。 SREはもはや
+手作業でチャートを精査することに時間を費やすのではなく、AIシステムから得られた
+要約されたインサイトを解釈し、顧客への直接的な成果に
+より近い、より高レベルの意思決定を行うことに注力している。モデルが成熟し
+の結果が向上するにつれ、我々はセルフヒーリングへの移行を目指しており、
+人間の介入なしにAIが自動的に問題を検出し、調査し、
+その誘因を特定し、緩和できるようにする。
+この移行には、<a href="https://saif.google">安全で責任あるAIシステムの</a>作成に向けた取り組みが
+併せて進められている。自己修復を
+実現するためには、AIモデルが意図しない変更を行わないよう、
+極めて堅牢で信頼性の高い解決策が必要だ。<a data-primary="AI (artificial intelligence)" data-secondary="proactive monitoring" data-startref="ai_promon" data-type="indexterm" id="id1773"></a><a data-primary="proactive monitoring, AI considerations" data-startref="promon_aicons" data-type="indexterm" id="id1774"></a><a data-primary="monitoring" data-secondary="AI considerations" data-startref="mon_aicons" data-type="indexterm" id="id1775"></a></p>
+</div></section>
+<section data-pdf-bookmark="AI for Toil Reduction" data-type="sect2"><div class="sect2" id="ch09_ai_for_toil_reduction">
+<h2>作業負荷軽減のためのAI</h2>
+<p>AI によって改善が可能となる 2 つ目の<a data-primary="AI (artificial intelligence)" data-secondary="toil reduction" data-type="indexterm" id="id1776"></a><a data-primary="toil" data-secondary="AI considerations" data-type="indexterm" id="id1777"></a><a data-primary="monitoring" data-secondary="toil reduction" data-type="indexterm" id="id1778"></a>重要な分野は、
+作業負荷の軽減だ。可観測性の分野では、多くの場合、
+さまざまな設定言語、クエリ、およびクエリの最適化に関する専門知識が求められる。
+他のコード生成タスクと同様に、LLMs は設定やクエリを
+自動的に生成することができる。 例えば、LLMは現在、「過去24時間に<em>わたりus-region1で</em>実行<em>されているfoo</em>ジョブ内のすべてのタスクの平均RPCエラー率を表示して」といった
+自然言語のプロンプトを受け取り、正確で最適化されたクエリを生成できる。この機能は、
+ユーザの労力や認知的負荷を軽減するだけでなく、
+より高品質な結果をもたらす。</p>
+<p>さらに、LLMsは要約を用いて複雑なデータを
+簡素化する点で優れている。これらの要約は、インシデントの
+現状を素早く把握したり、ログ内の重大なエラーを強調したり、さらには
+インシデント中に実施された対応を要約することで、事後分析レポートの作成を
+スムーズに進める手助けとなる。</p>
+<div data-type="note" epub:type="note"><h6>注</h6>
+<p>可観測性におけるAIの行方はどこへ向かうのか。我々は、
+人間がコマンドラインインタフェースやダッシュボードを介して時系列データや
+ログクエリを操作する従来の監視手法が、システムを監視し、
+先制的な自己修復アクションを実行する自律型エージェントに取って代わられると期待している。</p>
+</div>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Conclusion" data-type="sect1"><div class="sect1" id="ch09_conclusion">
+<h1>結論</h1>
+<p>本章で概説した可観測性の原則、
+すなわち重要なユーザージャーニーの計測、クライアントサイドの
+テレメトリへの投資、高度な統計メソッドの適用を取り入れることで、
+エンジニアは単に不具合を検出するだけでなく、その原因を理解し、
+さらには将来発生しうる不具合を予測できるようになる。 この能力は
+最終的に、より信頼性が高く、レジリエンスがあり、ひいては
+自己修復可能なシステムへの道を開き、常に最高の
+顧客体験を提供できるようになる。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id1638"><sup><a href="ch09.html#id1638-marker">1</a></sup> 一部の解決策では、イベントがより広範に利用され、すべての可観測性データのニーズを表すために用いられているが、それらの解決策はトレースとそのスパンの拡張に重点を置いている。</p><p data-type="footnote" id="id1646"><sup><a href="ch09.html#id1646-marker">2</a></sup> 本文では、「AI」という用語を、機械学習（ML）テクニックを含む人工知能の全領域を表すために使用している。</p><p data-type="footnote" id="id1647"><sup><a href="ch09.html#id1647-marker">3</a></sup> RAGとは、LLMsが外部データソース（検索やデータベースなど）から新しい情報を検索し、取り込むことを可能にするテクニックである。</p><p data-type="footnote" id="id1684"><sup><a href="ch09.html#id1684-marker">4</a></sup> Wazeは2013年にGoogleに買収されたが、買収後も維持された組織構造とプロセスを確立していた。</p><p data-type="footnote" id="id1695"><sup><a href="ch09.html#id1695-marker">5</a></sup> OpenCensusは、Googleの社内システム「Census」を起源とするオープンソースのメトリックおよびトレーシングライブラリであった。その後、OpenTracingという別のプロジェクトと統合され、OpenTelemetryが形成された。</p><p data-type="footnote" id="id1767"><sup><a href="ch09.html#id1767-marker">6</a></sup> Jeffrey DeanおよびLuiz André Barroso、<a href="https://oreil.ly/Iqm7X">「The Tail at Scale」</a>、<em>Communications of the ACM</em>56、第2号（2013年2月）：74–80。</p></div></div></section></body></html>

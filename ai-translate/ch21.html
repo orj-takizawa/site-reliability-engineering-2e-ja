@@ -1,0 +1,1225 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>AIがSREをどのように支援するか</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Chapter 21. How AI Supports SRE" data-type="chapter" epub:type="chapter"><div class="chapter" id="ch21">
+<h1><span class="label">第21章 </span>　AIがSREを<span class="label">どのように </span>支援するか</h1><div data-type="note"><p>この作品はAIを使って翻訳されている。ご意見、ご感想をお待ちしている：<a href="mailto:translation-feedback@oreilly.com">translation-feedback@oreilly.com</a></p></div>
+<p class="byline">著者：ボリス・アルヌー、クリス・ワシック、
+<span class="keep-together">クレマン・ベイス、</span>
+<span class="keep-together">ダニエル・マーシャル、</span>イオアニス・パパパナギオトゥ、
+<span class="keep-together">ラモン・メドラノ・ジャマス、</span>
+<span class="keep-together">ルスラン・メシェンバーグ、</span>ステヴァン・マレセヴィッチ、
+<span class="keep-together">トーマス・C・ハブシュマン、ウィリアム・サーストン</span><br/>
+<span class="keep-together">ガレット・ホルタウスとの</span>共著</p>
+<p>サイト信頼性エンジニアリング（SRE）へのAIの統合は、
+本番システムの設計、運用、構築方法における根本的な
+転換である。
+しかし、SREにおけるAIの活用方法について論じるには、特有の課題がある。
+すべてが急速に変化しているため、
+今後も確実に当てはまると断言できることを書き留めるのは難しいのだ。</p>
+<p>本稿を執筆している現在、多くの組織が、新規コードのうちAIによって
+生成される割合がますます高まっていると報告しており、エージェントが
+複雑なトラブルシューティングの流れを自律的に進め始めている。わずか1年前までは、
+AIによるコード生成は有用ではあったものの、多大な人的
+やり取りを必要としていた。 2年前、言語モデルによるエージェント型ツールの利用は
+信頼性が低く、不安定だった。来年も同様に
+AIの機能とデプロイにおいて大きな進歩が見込まれ、
+今日書かれた特定のツールや「ハウツー」ガイドは、数ヶ月も経たないうちに時代遅れになってしまうだろう。</p>
+<p>したがって、本章では現在のツールを紹介する一方で、
+AIファーストのアプローチにおける不変の原則に重点を置く。
+その関連性を維持するためには、SRE組織は、
+AIの能力がビジネス上の課題に真に一致する機会を発見することを優先し、
+その能力の進化に合わせて適応性を持つようチームを構築しなければならない。</p>
+<section data-pdf-bookmark="Complexity, Scale, and Risk" data-type="sect1"><div class="sect1" id="ch21_complexity_scale_and_risk">
+<h1>複雑さ、規模、およびリスク</h1>
+<p>SREにAIを適用する際、<a data-primary="services" data-secondary="growing complexity of" data-type="indexterm" id="serv_complex"></a>がどのように機能するかを理解するには、まず、
+システムに重くのしかかっている新たなプレッシャーを認識しなければならない。マイクロサービスアーキテクチャは、
+チームとインフラのスケーリングにおいて重要な役割を果たしたが、それには
+代償が伴った。構成要素間のやり取りが指数関数的に
+複雑化したのだ。現代のサービスは今や、広大な地理的トポロジー、
+多様なハードウェア、そしてますます複雑化する規制環境にまたがっている。
+こうしたシステムを理解するために必要な膨大な認知的負荷が、
+それ自体が信頼性のリスクとなっている。</p>
+<p>この複雑さは、変化の加速によってさらに増幅されている。ビジネスの
+要求はかねてより絶え間ない更新を促してきたが、AI主導の開発の
+台頭により、その構図は根本的に変化した。
+開発者は今や、かつてないほど迅速に、劇的に多くのシステム変更を
+提供できるようになった。このスピードは諸刃の剣だ。機能の
+提供が加速するにつれ、失敗の発生率も同様に高まる可能性が高い。我々は
+、すでに理解が困難なシステムに、より大規模で迅速な変更を
+押し込んでいるのだ。</p>
+<p>スクリプト、ランブック、単純なロジックといった標準的な自動化は、
+既知のタスクを実行するには優れているが、脆弱だ。複雑な
+分散システム特有の、事実上非決定論的な新たな障害モードに直面すると、
+頻繁に失敗してしまう。AIはこの複雑さを乗り越える手段を提供する。AIは
+非構造化されたシグナルを処理し、意図を推論し、厳格な規則なしに
+複雑なトポロジーをナビゲートすることができる。</p>
+<p>しかし、この能力には根本的なトレードオフが伴う。特定のエラーコードで
+成功か失敗かが明確なスクリプトとは異なり、<a data-primary="AI (artificial intelligence)" data-secondary="probabilistic operation, consequences" data-type="indexterm" id="id2839"></a>のAIは
+確率論的に動作する。それは信頼区間や最善の推測を扱うものであり、
+決定論的な実行ツリーではない。この確率的性質を大規模かつ高速な本番環境に導入すると、
+大規模な確率論的障害のリスクが生じる。 人間によるやり取りの規模では、
+曖昧なプロセスは通常、1回または数回の
+決定論的なエラーが発生した後に気づかれ、捕捉される。AIの場合、やり取りの規模は
+本番環境全体に拡大され、たとえ1％のエラー率であっても、すぐに
+壊滅的な影響につながる可能性がある。 その結果、単に既存のプロセスにAIを
+上乗せするだけでは済まない。変化の規模を考慮すれば、
+信頼性へのアプローチを根本から再構築し、この新たな種類のリスクを管理するために
+チーム内の文化変革を優先しなければならない。多くの
+組織は、検証可能な
+正しさを重視する文化から、<a data-primary="services" data-secondary="growing complexity of" data-startref="serv_complex" data-type="indexterm" id="id2840"></a> 品質と
+安全性のスペクトラムの中で、非決定論を受け入れながら快適に運用できる文化へと
+転換する必要がある。</p>
+</div></section>
+<section data-pdf-bookmark="Structuring for Evolution" data-type="sect1"><div class="sect1" id="ch21_structuring_for_evolution">
+<h1>進化に向けた体制構築</h1>
+<p><a data-primary="services" data-secondary="growing complexity of" data-tertiary="capabilities needed" data-type="indexterm" id="serv_complex_capab"></a><a data-primary="AI (artificial intelligence)" data-secondary="infrastructure complexity, capabilities needed" data-type="indexterm" id="ai_infra_capned"></a> この急速な進展に対応するため、組織は3つの
+明確な
+<span class="keep-together">能力を</span>育成しなければならない<span class="keep-together">。</span></p>
+<p class="fix_tracking"><em>実験は</em>、発見と妥当性確認のメカニズムとして機能する。
+組織内の専任チームが、現在のAI
+機能が現在のニーズに一致しているかを問い、実験を行って
+その一致性を確認すべきだ。このグループは、モデルや
+エージェントの機能の最先端をテストし、「すぐに失敗し」、
+その機能が実用可能となる瞬間を特定することを目標とする。 AI
+およびモデル機能の現在の変化のペースでは、今日失敗したAI実験の後に、
+わずか数ヶ月で成功が訪れる可能性があるため、実験
+結果は最終的なものではなく、暫定的なものと見なすのが最善だ。</p>
+<p>実験が完了したら、組織は
+その結果が<em>本番環境への導入や</em>より広範な展開の準備が整っているかどうかを判断しなければならない。
+より広範な展開が正当化される場合、実験を
+本番レベルの信頼性を持つツールへと強化するために必要な、
+ガードレールや評価パイプラインの構築、および
+既存のインフラとの統合といった、厳格なエンジニアリング作業が伴う。AIの能力は
+動的かつ不均一に進展する可能性があるため、
+振る舞いや影響に対する継続的な妥当性確認と監視が必要だ。 一例として、既存のプロセスを
+駆動する高性能なモデルは、本番環境で
+期待以上のアクションを実行する可能性があり、効果的に妥当性確認・
+監視されなければ望ましくない結果を招く恐れがある。</p>
+<p>最後に、急速な変化には、<em>環境整備</em>と変更管理が必要だ。
+AIファーストへの移行は、人的な摩擦を大きく生むため、
+トレーニングと企業文化に重点的に取り組む必要がある。決定論的システムに慣れた
+ベテランエンジニアの直感を再構築すると同時に、AIアシスタントなしでは<a data-primary="services" data-secondary="growing complexity of" data-startref="serv_complex_capab" data-tertiary="capabilities needed" data-type="indexterm" id="id2841"></a><a data-primary="AI (artificial intelligence)" data-secondary="infrastructure complexity, capabilities needed" data-startref="ai_infra_capned" data-type="indexterm" id="id2842"></a>インシデントのトリアージを行うことさえできないかもしれない
+若手エンジニアのスキルアップを図らなければならない。</p>
+</div></section>
+<section data-pdf-bookmark="The Hierarchy of Production Health" data-type="sect1"><div class="sect1" id="ch21_the_hierarchy_of_production_health">
+<h1>本番環境の健全性の階層</h1>
+<p>我々は、<a data-type="xref" href="ch01.html#ch01">第1章</a>で紹介した本番環境の健全性の階層構造に基づいて、AI戦略を<a data-primary="hierarchy of production health" data-secondary="sociotechnical foundations" data-type="indexterm" id="id2843"></a><a data-primary="hierarchy of production health" data-type="indexterm" id="id2844"></a>構築している。この
+階層構造は、AIがどれほど急速に進歩し、変化がどれほど速く訪れようとも、不変である
+基礎的な要素を優先するものだ。我々は
+この階層構造に従って、SREにおけるAIについて探求していく：</p>
+<dl>
+<dt>1. 社会技術的基盤（心理的安全性と継続的改善）</dt>
+<dd>
+<p>生産管理に
+AIエージェントをデプロイする前に、人間がその結果もたらされる
+変化を信頼し、改善案を提案できるようなポジションに立てるよう、ガバナンス、
+安全性、そして文化的フレームワークを確立しなければならない。</p>
+</dd>
+<dt>2. 状況認識</dt>
+<dd>
+<p>単純な監視にとどまらず、
+AIを活用してノイズの中から意図や影響を把握し、深い
+理解へと踏み込む。</p>
+</dd>
+<dt>3. 継続的な準備態勢</dt>
+<dd>
+<p>システムに障害が発生した際、AIは
+インシデント管理、影響緩和、および学習におけるパートナーとして機能する。</p>
+</dd>
+<dt>4. インフラの設計</dt>
+<dd>
+<p>標準化されたインタフェース、適応型リリースエンジニアリング、および
+無駄な作業の排除を活用し、
+堅牢性を持つ環境を構築する。</p>
+</dd>
+<dt>5. レジリエンスのある製品</dt>
+<dd>
+<p>信頼性は、AIを活用した設計とテストを通じて、
+製品開発の初期段階から組み込まれる。</p>
+</dd>
+<dt>6. 創発的信頼性</dt>
+<dd>
+<p>究極の目標は、デフォルトで信頼性の高い
+システムであり、自律性によって手動介入の必要性が低減されることだ。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Sociotechnical Foundations" data-type="sect1"><div class="sect1" id="ch21_psychological_safety_and_continuous_improvement">
+<h1>社会技術的基盤</h1>
+<p>人間がAIを信頼し、それを改善できるようにするための<a data-primary="hierarchy of production health" data-secondary="sociotechnical foundations" data-type="indexterm" id="id2845"></a><a data-primary="AI (artificial intelligence)" data-secondary="cultivating trust in" data-type="indexterm" id="ai_trst"></a><a data-primary="psychological safety" data-secondary="cultivating" data-type="indexterm" id="psysaf_cult"></a> における重要な第一歩は、真の心理的安全性を確立することだ。つまり、
+エンジニアが、本番環境における可能性の限界を押し広げるために、
+十分な情報に基づいたリスクを積極的に取れるような、非難されない環境である。</p>
+<p>この変換は、正のフィードバックループに依存している。
+決定論的な自動化から確率論的な運用管理へと転換するにつれ、
+非難されないという強固な文化が成功の前提条件となる。
+組織は、十分な安全性とガバナンス対策を統合する前に、
+機械的なAI導入を強制するという罠を避けなければならない。
+そうすることは、信頼と、これらの
+実践の長期的な持続可能性の両方を損なうからだ。</p>
+<section data-pdf-bookmark="The Role of Humans" data-type="sect2"><div class="sect2" id="ch21_the_role_of_humans">
+<h2>人間の役割</h2>
+<p>AIが<a data-primary="hierarchy of production health" data-secondary="sociotechnical foundations" data-tertiary="role of humans" data-type="indexterm" id="hierprodh_soctech_hum"></a><a data-primary="AI (artificial intelligence)" data-secondary="increasing use of, changing role of humans" data-type="indexterm" id="ai_incus_rolhum"></a>となり、従来はドメインの専門家が担当していたワークフローを
+信頼性高く拡張性のある形で自動化する手段として定着するにつれ、当然ながら
+懸念が生じる。エンジニアたちは、AIに職を奪われるのではないか、AIが
+人間の信頼性ベンチマークと一致できるのか、そして重大な障害発生時に非決定論的な
+アーキテクチャを信頼できるのかと不安を抱いている。こうした懸念は、
+数十年にわたり確立されてきた信頼性のベストプラクティスに挑む
+抜本的な変化に対する自然な反応である。 現在のワークフローは、
+人間の介入に関する特定の前提に基づいて設計されているが、AIはしばしば
+そうした前提を無効にしてしまう。このような劇的な変化を実現するには、技術の進化だけでは
+不十分であり、社会技術的な変化管理の要件がある。</p>
+<p>この初期段階において、最先端モデルの急速な進化と改善を踏まえると、人間の将来の役割についてはかなりの不確実性と議論が存在する。「ヒューマン・イン・ザ・ループ」から「ヒューマン・オーバー・ザ・ループ」へ――人間はループから<em>外れてしまう</em>のだろうか？</p>
+<p>歴史に裏付けられた我々の仮説は、SREの分野においてAIが
+人間に取って代わることはない、というものである。むしろその逆だ。人間は深い
+ドメイン専門知識と、そして何よりも重要な「判断力」を備えている。AIはこれを、
+マシン並みの応答時間と常時稼働による監視機能で補完する。 すでに
+AIの知見を武器にしたドメインエキスパートは、AIの助けを借りない同僚に比べて、問題をより迅速に検出し、
+より正確に診断し、より徹底的に是正していることが
+確認されている。さらに、以前は
+コストが高すぎて正当化できなかった運用——大規模な移行や広範囲にわたるコードのリファクタリングなど——が実現可能になりつつあり、AI導入前のコストの
+ごく一部で、大規模な利点をもたらしている。</p>
+<p>現在、本番環境に関する専門知識の需要は供給を上回っている。AIの
+支援は、より多くのエンジニアが本番環境の責任を担えるようにすることで、
+このギャップを埋める一助となる。これにより、若手エンジニアも
+ベストプラクティスを日常業務に統合でき、AIは脅威ではなくトレーニングの
+促進剤として機能する。そのトレードオフとして、AIはさらなる抽象化の層を
+作成し、エンジニアをマシンレベルで起きている事象から隔てることになる。 AIは、これまでの業界における変換（GUIやIaCなど）とは
+根本的に異なる。その変換のスピードが速いだけでなく、
+その影響は特定の実践や業界に限定されない――AIの導入と、
+それに伴う変化が、あらゆる知識集約型ドメインへと急速に
+広がっているのが見て取れる。</p>
+<p>我々は、経済学の概念である
+<a href="https://oreil.ly/H81tN">「ジェヴォンズのパラドックス</a>」に類似性を持つ動態を予測している。<a data-primary="Jevons paradox" data-type="indexterm" id="id2846"></a>によると、技術によってリソースの利用効率性が
+向上するにつれて、そのリソースの合計消費量は
+減少するどころか増加するというものである。 AIは個々のサービスの信頼性を確保するためのコストを
+削減する初期の兆しを見せているため、組織が
+人員を削減する可能性は低い。むしろ、組織はこうした効率性の
+恩恵を、AIを稼働させるために必要なコンピューティングリソースやデータセンター
+リソースの増加を吸収するか、あるいはより広範なサービスポートフォリオ全体で
+より高い信頼性を要求することで消費することになるだろう。いずれにせよ、SRE業務の
+合計範囲は拡大することになる。</p>
+<p>しかし、SREという役割そのものは、大きな変化を遂げるだろう。 この
+分野が確立されて以来、SREは単調で反復的な作業を
+自動化するために絶え間ない努力を続けてきた。AIにより、この
+重労働を大幅に軽減できるようになり、エンジニアは単にシステムを
+運用するだけでなく、アーキテクチャの構築、設計、本番システム向け
+システムの堅牢化といった、役割の創造的な側面に集中できるようになる。この変化により、SREは
+「デフォルトで信頼性の高いシステム」を構築するという究極の目標に一歩近づく。 人間は
+ミッションクリティカルな運用において依然として不可欠だが、
+静的なプレイブックを実行するのではなく、主に
+専門知識と判断力が決定的な役割を果たす重要な局面で関与することになる。こうした人間主導のやり取りは記録され、モデルのトレーニングや
+将来の反復プロセスに組み込まれることで、AIが人間の
+判断により密接に合致するよう保証される。このやり取りのサイクルにより、エンジニアとAI
+システムの双方が継続的に<a data-primary="hierarchy of production health" data-secondary="sociotechnical foundations" data-startref="hierprodh_soctech_hum" data-tertiary="role of humans" data-type="indexterm" id="id2847"></a><a data-primary="AI (artificial intelligence)" data-secondary="increasing use of, changing role of humans" data-startref="ai_incus_rolhum" data-type="indexterm" id="id2848"></a> 改善していくことが可能になる。</p>
+</div></section>
+<section data-pdf-bookmark="The Safety and Reliability of AI Solutions" data-type="sect2"><div class="sect2" id="ch21_safety_and_reliability_of_ai_solutions">
+<h2>AI解決策の安全性と信頼性</h2>
+<p>本番環境にAIエージェント<a data-primary="hierarchy of production health" data-secondary="sociotechnical foundations" data-tertiary="changes to system risk" data-type="indexterm" id="hierprodh_soctech_rsk"></a><a data-primary="AI agents" data-secondary="changes to system risk" data-type="indexterm" id="ai_sysrsk"></a>を導入することは、システムのリスクプロファイルを根本的に
+変える。決定論的ロジックを実行する従来のソフトウェアとは異なり、
+AIエージェントはある程度の
+非決定論と自律性を持って動作する。これを
+生産管理に適用する際の主な課題は、安全な実行環境が存在しないことだ。 ソフトウェア
+開発において、コーディングエージェントはローカルリポジトリ内で
+安全にミスを犯すことができる。最悪の場合でもビルドが失敗する程度だ。しかし
+本番環境では、エージェントは実際のユーザートラフィック、実際の
+収益源、そして重要なデータとやり取りを行う。ここでミスが起きると――例えば、
+正常なクラスターを異常と誤認してリソースを解放してしまうような場合――
+即座に具体的なサービス停止を引き起こす。</p>
+<p>このリスクは、やり取りの膨大な量によってさらに増幅される。AIが
+ソフトウェア開発を加速させるにつれ、本番環境へ向かう変更の量は
+大幅に増加すると予想される――現在の数桁以上にも及ぶ可能性がある。 すでに当社のチームでは、SREたちが
+現在のプロセスではこの変化のペースに追いつくのに
+苦労しているのが見受けられる。これに対応するため、当社のSREたちは現在、開発段階のAIに
+追いつくためだけに、本番環境でAIを活用している。これらの本番環境エージェントの安全性<a data-primary="hierarchy of production health" data-secondary="sociotechnical foundations" data-startref="hierprodh_soctech_rsk" data-tertiary="changes to system risk" data-type="indexterm" id="id2849"></a><a data-primary="AI agents" data-secondary="changes to system risk" data-startref="ai_sysrsk" data-type="indexterm" id="id2850"></a>は
+最優先事項である。</p>
+<p>AI<a data-primary="AI (artificial intelligence)" data-secondary="safety architecture considerations" data-type="indexterm" id="id2851"></a><a data-primary="hierarchy of production health" data-secondary="sociotechnical foundations" data-tertiary="safety architecture considerations" data-type="indexterm" id="id2852"></a>に本番環境へのアクセス権を委ねるには、<em>透明性、文脈認識</em>、
+<em>段階的認可</em>という3つの柱に基づいた安全アーキテクチャが
+必要となる。</p>
+<p>これらの柱は孤立して存在するものではなく、
+確立されたSREの実践の延長線上にある。例えば、AIの安全境界は
+エラーバジェットに直接結びつけることができる。あるサービスのエラーバジェットが枯渇した場合、
+安全アーキテクチャは、バジェットが回復するまで、AIの動作を
+自律的実行から「ヒューマン・イン・ザ・ループ」型の助言
+役割へと自動的にダウングレードすることができる。</p>
+<p>このアーキテクチャを実装する際、チームはまず
+基礎的な制御を優先すべきだ。具体的には、AIエージェントに対する
+厳格な最小権限アクセスと、ドライラン監査機能である。これらの「デイゼロ」制御が
+実証されて初めて、チームは複雑で動的な異常検出や
+自動緩和機能を重ねていくべきだ。</p>
+<p>AIエージェントに本番環境へのアクセス権を委ねるには、まず、AIが透明性を備えている必要がある。エージェントが
+緩和措置を実行するだけでは不十分であり、その推論、
+使用したシグナル、および信頼性を説明できなければならない。この透明性により、人間のオペレーターは
+アクションの背後にある「理由」をリアルタイムで検証できる。第二に、エージェントは
+コンテキスト認識能力を備えていなければならない。 特定のコマンドは、
+顧客トラフィックが少ない火曜日の朝には安全であっても、
+トラフィックのピーク時には壊滅的な結果を招く可能性がある。したがって、すべてのアクションは、
+実行前に、デプロイの凍結、エラーバジェット、進行中の
+インシデントなど、周囲の
+コンテキストを考慮したリアルタイムのリスク評価を経なければならない。</p>
+<p>最後に、段階的な認可を採用している。エージェントに
+導入初日からルートアクセス権を付与することはない。その代わりに、信頼は獲得されるものだ。エージェントは通常、
+読み取り専用アクセスから開始し、状態を変更する能力を持たずに
+問題を診断する。評価
+パイプラインや実際の運用において一貫した成功を実証して初めて、人間による
+承認を求めるアクションの提案へと段階を進め、最終的には低リスクなタスクの自律的な実行へと移行する。
+この段階的なアプローチにより、エージェントの自律性が
+実証済みの能力を超えるリスクを低減し、発生したミスや
+人間による修正が継続的な
+改善のプロセスに反映されることを保証する。</p>
+<p>この動的な評価システム<a data-primary="AI (artificial intelligence)" data-secondary="service reliability considerations" data-type="indexterm" id="ai_servrel"></a><a data-primary="hierarchy of production health" data-secondary="sociotechnical foundations" data-tertiary="AI performance as service reliability problem" data-type="indexterm" id="hier_stf_rel"></a>は、AIのパフォーマンスをサービスの
+信頼性問題として扱う。AIの有用性や精度は、標準的なSLOを用いて
+追跡できる。例えば、AIエージェントには
+「緩和策提案の遅延」に関するSLOが設定される一方、安全制約の違反は
+「AIエラーバジェット」を消費し、これを超過すると自律的
+運用が一時停止される。</p>
+<p>エージェントが成熟していても、人間による絶対的な制御は依然として不可欠だ。
+エージェントが異常な動作を始めた場合、本番環境へのアクセスを直ちに遮断するための
+緊急停止メカニズムが必要となる。進行中または計画中のあらゆるアクションを
+迅速に停止できる能力があれば、エンジニアはより信頼性を持って、かつ心理的に安全な
+形でエージェントと関わり合えることが分かっている。</p>
+<p>重要な点として、我々は<em>可逆的な
+操作という</em>原則を導入する。つまり、エージェントがその操作を
+元に戻す方法を知らない限り、実行操作は行われない。エージェントがレイテンシを修正するために
+構成変更を適用する場合、適切な、
+コンテキストを意識した時間ウィンドウ内で、直ちにその結果を監視しなければならない。通常のウォームアップ期間を考慮した後も、サービスが期待される健全性
+閾値に達しない場合、エージェントは
+自律的に逆操作をトリガーし、以前の
+状態を復元しなければならない。 アクション、妥当性確認、および潜在的なロールバックは、
+完全に成功するか、あるいは完全に元に戻されるかのいずれかとなる単一のトランザクションとして扱われる。
+可逆的なアクションの原則はSREの基礎であるが、
+実際には――とりわけ業界全体を見渡すと――ロールバック手法の
+広範な採用は依然として稀である。 業界の慣行としては、
+危機発生時には「フォワード修正」に頼ることが多い。逆説的だが、AIエージェントこそが
+厳格な可逆性を最終的に実装するための原動力となる。
+なぜなら、エージェントには「フォワード修正」シナリオを安全に
+乗り切るために必要な人間の直感が欠けているため、自動化された確実な
+ロールバックの要件が絶対的なものとなるからだ。<sup><a data-type="noteref" href="ch21.html#id2853" id="id2853-marker" translate="no">1</a></sup></p>
+<p>これらの安全メカニズムの信頼性は、
+その基盤となる技術的基盤の品質に完全に依存している。エージェントの性能は、
+それが認識するデータの品質に左右される。したがって、システムトポロジー、
+依存関係マップ、サービスのライフサイクルイベント、
+および過去のインシデントデータへの高忠実度アクセスを確保しなければならない。 これは多くの場合、リアルタイムの
+RAG（検索拡張生成）プラットフォームを介して管理され、これによりエージェントは
+アクション実行時点における世界の即時状態を取得できる。
+さらに、エージェントはクリーンで
+標準化されたインタフェースを通じて世界とやり取りしなければならない。ツールは、
+Model Context Protocol（MCP）のようなプロトコルを介して公開されるべきであり、これによりエージェントは
+インフラストラクチャAPIと決定論的にやり取りできるようになる。 マルチエージェントシステムへと
+移行するにつれ、標準化されたエージェント間（A2A）
+通信プロトコルも必要となる。これにより、専門化されたエージェントが
+人間の仲介なしに汎用エージェントと連携できるようになる。こうした
+エージェント群のオーケストレーション――信頼性の高い起動、監視、接続――は、大規模かつ安全に運用するために
+解決すべき最重要のインフラ課題として浮上している。</p>
+<p>最終的には、運用と改善のループを閉じる必要がある。
+信頼性を確保するには、静的なテストスイートにとどまらず、
+安全性、有用性、
+正確性についてエージェントを評価する動的な評価システムへと移行する必要がある。 従来のサービスが可用性SLO
+（例：99.9%の稼働率）やエラーバジェットを用いてデプロイ速度を管理するのと同様に、
+AIエージェントにも有用性SLO（例：人間に受け入れられる提案が95%
+）と安全性SLOが必要だ。これらのAI評価シグナルは、
+確立された信頼性フレームワークに統合されなければならない。 例えば、
+AIエージェントが安全性のエラーバジェットを使い果たした場合、自動的に
+自律的実行モードから「ヒューマン・イン・ザ・ループ」モードへと降格され、
+AIの影響評価は他のサービス
+の性能低下と全く同様に扱われる。このフィードバックループ（<a data-type="xref" href="#ch21_fig01">図21-1参照</a>）により、
+モデルの再学習やプロンプトの改良が可能となり、エージェントが
+支援するインシデントごとに、より賢く、より安全になることが保証される<a data-primary="AI (artificial intelligence)" data-secondary="service reliability considerations" data-startref="ai_servrel" data-type="indexterm" id="id2854"></a><a data-primary="hierarchy of production health" data-secondary="sociotechnical foundations" data-startref="hier_stf_rel" data-tertiary="AI performance as service reliability problem" data-type="indexterm" id="id2855"></a> 。</p>
+<figure><div class="figure" id="ch21_fig01">
+<img alt="Diagram illustrating the AI operations safety architecture and feedback loop, highlighting the process from AI agent proposal to risk assessment and human approval, with pathways for execution and feedback for model refinement." src="assets/sre2_2101.png"/>
+<h6><span class="label">図21-1. AI </span>運用における安全アーキテクチャとフィードバックループ</h6>
+</div></figure>
+<p>こうした安全アーキテクチャとフィードバックループを確立することで、
+人間がその結果もたらされる変化を信頼するために必要な
+心理的安全性と継続的な改善を生み出す。そうして初めて、これらのエージェントを活用し、
+複雑なシステムに対する優れた状況認識を実現することができるのだ。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Situational Awareness" data-type="sect1"><div class="sect1" id="ch21_situational_awareness">
+<h1>状況認識</h1>
+<p>安全性の基盤が整った後、階層の次の段階は、何が
+起きているかを把握することだ。AIはシステムの認識方法を根本的に変え、
+メトリックから意味への移行を可能にする。AIは従来の
+可観測性シグナルに取って代わるのではなく、それらを統合し、
+異種データストリームを相関させることで、高レベルな意味的
+コンテキストと実用的な洞察を提供する。</p>
+<section data-pdf-bookmark="From Metrics to Meaning" data-type="sect2"><div class="sect2" id="ch21_from_metrics_to_meaning">
+<h2>メトリックから意味へ</h2>
+<p>インシデント検出<a data-primary="hierarchy of production health" data-secondary="situational awareness" data-type="indexterm" id="hier_sitawar"></a><a data-primary="situational awareness" data-secondary="incident detection" data-type="indexterm" id="sitawar_incdet"></a><a data-primary="incident detection and analysis" data-type="indexterm" id="incdetanal"></a>は従来、本番環境の問題を特定するために、
+確立されたテレメトリ（メトリック、ログ、トレース）に依存してきた。これらは
+不可欠ではあるが、これらのメソッドでは、新規の、
+微妙な、あるいは新興の問題、あるいは可観測性シグナルの明確な偏差というよりは
+主にユーザが認識する問題として現れる事象を見逃しがちだ。 AI導入前の検知システムは、
+通常、範囲が広すぎたり、既知の障害モードに限定されたりしており、アラート
+ロジックは製品のライフサイクルを通じて事後的に蓄積されていく。この戦略は
+スケーラビリティに乏しい。人間には、新たな障害モードが
+発生する前にすべてを予測することはできないからだ。</p>
+<p>さらに、測定対象が必ずしも顧客の
+体験と一致するとは限らない。個々の顧客のユースケースに関する詳細な知識がなければ、
+SLOはあくまで近似値に過ぎない。0.1％のエラー率は集計上では
+無視できる程度に見えるかもしれないが、1回の操作につきAPIを1,000回呼び出す
+顧客にとっては、そのエラー率ではほぼすべての試行で失敗が確実となる。 また、
+リクエストが処理される過程で、
+高レベルのダッシュボードが示すよりもはるかに高いエラー率を招いている顧客も存在するかもしれない。
+例えば、0.1％のエラー率の大部分は、
+10％の確率で失敗する独自の利用パターンを持つ、わずか1％の
+顧客に起因している可能性がある。 こうした
+コンテキストに依存するギャップ――メトリックは正常に見えるが、ユーザは
+苦痛を感じている状況――こそが、AIが我々の
+状況認識に革命をもたらす可能性が最も高い領域だ。</p>
+<p><a data-type="xref" href="ch08.html#ch08_implicit_slos">「暗黙のSLO」</a>では、顧客の
+期待が過去のパフォーマンスにアンカリングされていることについて論じた。その結果、このギャップを埋めるために、従来の
+機械学習テクニックを用いた異常検出に関する多くの
+研究が行われてきた。しかし、
+<a data-type="xref" href="#ch21_fig02">図21-2</a>に示されているように、ノイズの多い本番環境では、無害な異常と真の失敗を
+区別することが困難であることが判明した。 新機能のリリース、
+地域ごとのトラフィックの移行、あるいは負荷制限メカニズムの発動などは、
+数学的にはすべて異常のように見える。これらの統計的アプローチは、
+ユーザの意図——ユーザは実際に期待していた
+結果を得られたのか——に対する理解が欠けていたため、
+広く採用されるには至らなかった。</p>
+<figure><div class="figure" id="ch21_fig02">
+<img alt="Diagram comparing network traffic over time between an ideal scenario with a clear anomaly and a reality scenario with dynamic fluctuations caused by events like feature launches and regional traffic migrations." src="assets/sre2_2102.png"/>
+<h6><span class="label">図21-2. </span>経時的な<span class="label">ネットワーク </span>トラフィック：理想と現実の比較</h6>
+</div></figure>
+<p>ユーザーの意図と密接に関連する、これまで十分に活用されてこなかったデータソースが一つある。それは、
+顧客フィードバックだ。従来、サポートチケットや
+ソーシャルメディア、フォーラムからの非構造化フィードバックの処理は、
+運用上のシグナルとして活用するには遅すぎたが、言語モデルがこの
+状況を根本的に変えた。従来のメトリックとは異なり、この情報は
+コンテキストが豊富で、多くの場合「環境YでXを試みたところ、
+結果Zとなった」という形式をとっている。</p>
+<p>時間範囲、
+操作、環境、地域といった共通の特性に基づいてフィードバックをクラスタリングすることで、AIは
+発生しつつある障害について極めて信頼性の高いシグナルを提供する。 言語モデルの意味推論能力により、
+個々には十分な詳細が欠けているが、
+集合的には明確な失敗パターンを
+示す断片的な報告を統合することができる。これらのクラスターは、従来のアラートに比べて
+明確な利点がある。クラスターの規模が自然な重大度シグナルとして機能し、
+フィードバックを書くために必要な本質的な労力<a data-primary="situational awareness" data-secondary="incident detection" data-startref="sitawar_incdet" data-type="indexterm" id="id2856"></a><a data-primary="incident detection and analysis" data-startref="incdetanal" data-type="indexterm" id="id2857"></a>がノイズ
+フィルターとして働くのだ。</p>
+</div></section>
+<section data-pdf-bookmark="Case Study: Detectr" data-type="sect2"><div class="sect2" id="ch21_case_study_detectr">
+<h2>ケーススタディ：Detectr</h2>
+<p>これらの<a data-primary="situational awareness" data-secondary="incident detection" data-tertiary="Detectr platform" data-type="indexterm" id="sitawar_incdet_dp"></a><a data-primary="incident detection and analysis" data-secondary="Detectr platform" data-type="indexterm" id="incdetanal_dp"></a> の概念が理論から実運用へと移行する過程を説明するために、
+Google SREが開発したGemini搭載プラットフォーム「Detectr」を見てみよう。
+これはユーザフィードバックを分析・整理し、ユーザから報告された
+障害を検出するものだ。多くの現代のシステムには、一部のユーザや特定の
+ユースケースにのみ影響を与える断続的な障害モードが存在するため、
+これは現代のシステム監視に不可欠である。こうした顧客向けシステムにAIを
+導入するにつれ、システムは確率的かつ部分的に障害を起こすようになるだろう。 結局のところ、エンドユーザが
+こうした特定の部分的な失敗を最初に検知する可能性が高い。Detectrは
+単にユーザフィードバックに対処する手段を提供するだけでなく、
+そのフィードバックを活用して、実際の人間ユーザに基づいた
+エンドツーエンドの品質測定を可能にする。</p>
+<p>Detectrは、ソーシャルメディア、カスタマーサポート、
+製品フォーラム、その他の人間による情報源からシグナルを集約する。これは従来の
+監視体制に対する重要な
+バックアップとして機能し、メトリクスベースの監視網をすり抜ける新たな問題を
+捕捉するように設計されている。<a data-type="xref" href="#ch21_fig03">図21-3</a>に示すように、これは
+構造化された障害レポートを生成するマルチパスAIパイプラインを通じて
+行われる：</p>
+<dl>
+<dt>1. 拡張</dt>
+<dd>
+<p>苦情の発生時点から、
+システム状態に関する内部情報が添付される。</p>
+</dd>
+<dt>2. LLMフィルター</dt>
+<dd>
+<p>無関係な投稿は除去され、データは分類される。</p>
+</dd>
+<dt>3. 埋め込みクラスタリング</dt>
+<dd>
+<p>検索空間を縮小するために、
+ルーズ・エンベディング・クラスタリングが実行される。</p>
+</dd>
+<dt>4. LLMクラスター</dt>
+<dd>
+<p>関連するレポートをグループ化して、
+潜在的なサービス停止を特定する。</p>
+</dd>
+<dt>5. LLMレポート</dt>
+<dd>
+<p>トリアージ用に構造化されたレポートが生成される。</p>
+</dd>
+<dt>6. 通知</dt>
+<dd>
+<p>このレポートは、電子メール、チケット、ページングといった
+通常の手段を通じて配信できる。</p>
+</dd>
+</dl>
+<p>このプロセスにより、雑然とした非構造化のユーザフィードバックが、
+適切なチームに送信可能な、構造化された実用的な障害通知へと
+変換される。</p>
+<figure><div class="figure" id="ch21_fig03">
+<img alt="Diagram of a data processing pipeline transforming unstructured data through LLM filtering and clustering into actionable alerts." src="assets/sre2_2103.png"/>
+<h6><span class="label">図21-3. </span>非構造化データを拡張性を持って処理するための<span class="label">パイプライン </span></h6>
+</div></figure>
+<p>2026年初頭、Detectrはプロトタイプから中核的な
+インフラへと成熟した。Googleの主要なすべての製品にわたるチームに
+採用され、多くのサービス停止において主要なエスカレーション手段として
+成功裏に機能している。 2025年第4四半期および2026年第1四半期に実施された測定結果に基づき、
+Detectrの価値を推定した。早期検知とより深い
+理解のおかげで、これらの事象が顧客に与える影響を
+累計で数千時間分軽減した。SRE担当副社長のルスラン・メシェンバーグは次のようにコメントしている：</p>
+<blockquote>「Detectrは、今年のAI Opsプログラムにおける最も意義深いプロジェクト／製品の1つだったと思う。すでに
+YouTube、Maps、Ads、GCP（Google Cloud）といった複数のPAにおいて、大きなビジネス上の影響を示しており、問題や障害を大幅に早期に検知することで、
+SRE／SWEチームがより早く問題に対処できるようにしている。」 Detectrの活用によって
+もたらされた収益の保全と、信頼性の評判の維持という
+相乗効果は、いくら強調してもしすぎることはない。これは、GoogleのすべてのPAで
+ほぼ普遍的に利用されるようになるという明確な軌跡に乗っている。AI Opsプログラムの
+エグゼクティブ・スポンサーとして、これは2025年の最大の
+ブレイクアウト・ヒットの一つになりつつあると考える。</blockquote>
+<p>この成功は<a data-type="xref" href="#ch21_structuring_for_evolution">、「Structuring for Evolution」</a>で議論した、
+AIの本番運用における本番環境導入フェーズを如実に示している<a data-type="xref" href="#ch21_structuring_for_evolution">。</a>Detectrは
+意味論的推論の実験として始まったが、その価値は厳格な
+エンジニアリング——実験を<a data-primary="situational awareness" data-secondary="incident detection" data-startref="sitawar_incdet_dp" data-tertiary="Detectr platform" data-type="indexterm" id="id2858"></a><a data-primary="incident detection and analysis" data-secondary="Detectr platform" data-startref="incdetanal_dp" data-type="indexterm" id="id2859"></a> の堅牢な信頼性ツールへと変えた
+ガードレール、フィルター、統合パイプラインの構築——に由来する。</p>
+</div></section>
+<section data-pdf-bookmark="AI Impact Assessment" data-type="sect2"><div class="sect2" id="ch21_ai_impact_assessment">
+<h2>AI影響評価</h2>
+<p>最後に、<a data-primary="situational awareness" data-secondary="AI impact assessment" data-type="indexterm" id="id2860"></a><a data-primary="hierarchy of production health" data-secondary="situational awareness" data-startref="hier_sitawar" data-type="indexterm" id="id2861"></a>な状況認識には、
+影響の<em>範囲</em>を理解することが必要だ。現代のサービスにおける複雑さは、
+インシデントの影響範囲を曖昧にし、対象を絞った顧客へのコミュニケーションを困難にすることが多い。</p>
+<p>我々はAIを活用し、技術的な症状と顧客への
+影響との間のギャップを埋めている。AIエージェントはインシデントの概要を確認し、それを最も
+可能性の高い場所やサービスにマッピングし、資産管理
+システムと相関させることで、影響を受ける可能性が最も高い顧客群を特定できる。
+さらに、AIベースのマッチングシステムは、寄せられる顧客の
+問い合わせを進行中のインシデントとリアルタイムで相関させ、
+新たな報告が既知の障害の兆候であるかどうかを自動的に検出する。これにより、影響評価は
+インシデント発生後の推定からリアルタイムの運用シグナルへと移行し、
+SREが影響を受けるすべての人々と明確にコミュニケーションを取れるようになる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Continuous Preparedness" data-type="sect1"><div class="sect1" id="ch21_emergency_preparedness">
+<h1>継続的な準備態勢</h1>
+<p><a data-primary="continuous preparedness" data-secondary="incident response" data-type="indexterm" id="contprp_incidresp"></a>システムに失敗が発生したことが判明したら、それを修復しなければならない。この層は、
+失敗への対応、すなわちインシデントの複雑さの管理、
+影響の緩和、そして再発防止のために
+その失敗から確実に学ぶことを扱う。</p>
+<section data-pdf-bookmark="Managing Incident Complexity" data-type="sect2"><div class="sect2" id="ch21_managing_incident_complexity">
+<h2>インシデントの複雑さの管理</h2>
+<p>適切に実行された<a data-primary="hierarchy of production health" data-secondary="continuous preparedness" data-tertiary="incident complexity" data-type="indexterm" id="hier_contprp_inccom"></a><a data-primary="AI agents" data-secondary="generating incident-specific insights" data-type="indexterm" id="aignts_incspcinsght"></a><a data-primary="incident response" data-secondary="AI agents" data-tertiary="generating incident-specific insights" data-type="indexterm" id="incresp_aignt_incspc"></a>のインシデント対応は、ビジネス上の損失や
+顧客への影響との競争である。影響が最も大きいインシデントでは、
+対応者の数が増加し、それに伴ってコミュニケーションの
+オーバーヘッドも増大するのが一般的だ。インシデントに関わる全員が自身の役割を
+理解し、割り当てられたタスクに集中できるようにしたい。オーバーヘッドと
+注意散漫を減らすことは重要な目標であり、AIはここで大きな助けとなる。</p>
+<p>インシデント指揮官に、新たに参画したメンバーのために状況を手動で要約するよう依頼する代わりに、
+AIエージェントが、従来のインシデント対応ツール、チャットスペース、
+ビデオ会議、トラッキング文書など、インシデント中に使用されるコミュニケーションチャネルを監視する。そして、
+この情報ストリームを統合・要約し、適切な情報が
+適切なタイミングで共有されるようにする。 さらに、エージェントはインシデントに参加する人間同士の
+コンテキスト共有（例えば、シフト交代時など）を促進し、
+コンテキストの喪失を防ぎ、手作業で引き継ぎ文書を作成する
+手間を省く。</p>
+<p>動的でリアルタイムかつ実用的なコンテキストの必要性は、
+コミュニケーションにとどまらず、インシデント対応中に使用するツールにも及ぶ。従来の
+監視ダッシュボードは静的なものが多く、数ヶ月あるいは数年前に定義された規則に基づいた
+あらかじめ決められた一連のメトリックを表示していた。このアプローチは
+特定のインシデントに合わせて調整されることはなく、対応者が現状を把握するために
+利用できる単一のビューを提供することはほとんどない。 その結果、
+インシデント対応にあたる担当者は通常、複数の
+ダッシュボードを開く必要があった。各ダッシュボードには、重要性がわからない
+複数のグラフが表示されており、場所、時間、顧客セグメンテーションなど、
+インシデントに関連するディメンションに基づいて手動でやり取りしなければならなかった。</p>
+<p>この複雑さを管理し、インシデント発生時の状況把握を迅速化するため、
+当社はAIを活用してインシデント固有のインサイトを生成し、
+グラフのセットをその場で最適化している。AIエージェントは複数の手法を用いて、
+ダッシュボードにどのグラフを表示すべきかを決定する：</p>
+<dl>
+<dt>過去の類似性</dt>
+<dd>
+<p>インシデントのコンテキストに埋め込みを使用し、
+過去のインシデントとの距離を比較することで、
+過去に有用だったグラフを発見する</p>
+</dd>
+<dt>プレイブックのコンテキスト</dt>
+<dd>
+<p>アラートによってトリガーされたプレイブック内で
+言及されているグラフを抽出する</p>
+</dd>
+<dt>インテント一致</dt>
+<dd>
+<p>インシデントの説明文の論理的な意図に
+合致するグラフを選択する</p>
+</dd>
+</dl>
+<p>エージェントがダッシュボードのセットを作成すると、対応担当者には、
+影響範囲、関連システム、およびトラブルの潜在的な初期兆候を示す、
+関連性の高いダッシュボードやビューの提案が表示される。
+エージェントは多数のシグナルやコンテキストソースを
+迅速に検索できるため、この機能により、Google全体における<a data-primary="hierarchy of production health" data-secondary="continuous preparedness" data-startref="hier_contprp_inccom" data-tertiary="incident complexity" data-type="indexterm" id="id2862"></a><a data-primary="AI agents" data-secondary="generating incident-specific insights" data-startref="aignts_incspcinsght" data-type="indexterm" id="id2863"></a><a data-primary="incident response" data-secondary="AI agents" data-startref="incresp_aignt_incspc" data-tertiary="generating incident-specific insights" data-type="indexterm" id="id2864"></a> のインシデントを緩和するのに要する時間が
+測定可能なほど短縮された。</p>
+</div></section>
+<section data-pdf-bookmark="Mitigation Versus Root Cause Analysis" data-type="sect2"><div class="sect2" id="ch21_mitigation_vs_root_cause_analysis">
+<h2>緩和措置と根本原因分析</h2>
+<p><a data-primary="hierarchy of production health" data-secondary="continuous preparedness" data-tertiary="incident response goals" data-type="indexterm" id="hier_contprp_incresgls"></a><a data-primary="incident response" data-secondary="AI agents" data-tertiary="response goals" data-type="indexterm" id="incresp_aignt_rspgls"></a> のインシデント対応にAIを適用する際、
+異なる目標を持つ2つの<a data-primary="mitigations" data-secondary="incident response" data-type="indexterm" id="id2865"></a><a data-primary="RCA (root cause analysis)" data-secondary="incident response" data-type="indexterm" id="id2866"></a> フェーズ、すなわち影響の<em>緩和</em>と、
+より深い理解を求める<em>要因の根本原因分析を</em>区別することが重要だ。</p>
+<p>多くのサービスにおいて、適切な影響緩和戦略を見つけることは、
+多くの場合、「発見」というよりは「選択」のプロセスである。Googleでは、
+インシデント対応AIシステムがアラート種別、エラーコード、システムメトリクス、
+時刻、システムの特性を分析し、「ロールバック」、
+「ドレイン」、あるいは「スケールアップ」といった事前定義されたセットから、最も適切なアクションを特定する。このフェーズでは、深い理解は
+スピードに次ぐ二次的な要素となる。どの緩和策が効果的かつ安全であるかを
+判断することが最優先事項だ。「ロールバックにより緩和される確率は95％」といった
+高信頼性の推奨事項を人間のオペレーターに提示することで、<sup><a data-type="noteref" href="ch21.html#id2867" id="id2867-marker" translate="no">2</a></sup> AIは
+、人間の専門家が判断を下すことを確保しつつ、インシデントや顧客への影響を軽減するための
+実用的なパスを提供する。</p>
+<p>対照的に、根本原因分析には綿密な調査が必要となる。ここでは、
+AIは探偵のように振る舞い、システムのトポロジー
+や依存関係に基づいて仮説を立て、インシデントの発生源を特定する。また、
+分散システムを通じて異常を遡及し、エラーの発生源を特定することで、
+ログを丹念に精査するという煩雑な作業を自動化する。これを
+効果的に行うため、AIは可観測性データを用いて
+調査を事実に基づかせ、トポロジーデータを用いて
+問題のドメインを特定し、異常検出<a data-primary="hierarchy of production health" data-secondary="continuous preparedness" data-startref="hier_contprp_incresgls" data-tertiary="incident response goals" data-type="indexterm" id="id2868"></a><a data-primary="incident response" data-secondary="AI agents" data-startref="incresp_aignt_rspgls" data-tertiary="response goals" data-type="indexterm" id="id2869"></a>システムを用いて
+偏差箇所を特定する。</p>
+</div></section>
+<section data-pdf-bookmark="Learning from Failure" data-type="sect2"><div class="sect2" id="ch21_learning_from_failure">
+<h2>失敗からの学び</h2>
+<p>準備の最後の、そして<a data-primary="hierarchy of production health" data-secondary="continuous preparedness" data-tertiary="learning" data-type="indexterm" id="id2870"></a>おそらく最も重要なステップは、
+同じ過ちを繰り返さないようにすることだ。我々はインシデントからの豊富な履歴データを活用し、
+継続的な改善を推進するとともに、体系的な学習を通じて
+リスクを体系的に排除する。</p>
+<p>このプロセスはインシデントレポートの作成から始まる。本書第1版の
+<a href="https://sre.google/sre-book/postmortem-culture">第15章で</a>説明したように、
+インシデントレポートは失敗から学ぶ文化を支えるが、
+その作成にはタイムスタンプ、チャット
+ログ、グラフの収集といった手作業の労力を要する。 我々はAIを活用し、インシデント報告書の自動作成、リスクのタグ付け、
+アクション項目の提案を行うことで、この学習の負担を除去する。これにより、
+文書がより迅速に作成され、一貫した構造が保たれるため、人間はタイムラインの
+形式調整に時間を費やすのではなく、得られた教訓について議論することに
+時間を割くことができる。</p>
+<p>この学習を個々の文書にとどまらず、
+過去のデータ全体へと拡張できる。AIは過去のインシデントを処理し、
+共通の根本原因、成功した緩和策、
+運用原則の違反といったメタ情報を導き出す。この集約された視点により、
+人間が見落としがちな適切なリスクタグ付けが常に確保され、
+より賢明なエンジニアリング投資を促進する。</p>
+<p>この知見は最終的に、コードや文書化にフィードバックされる。
+AIは類似した問題のクラスターを特定して効果的な
+重複排除を促進し、複数のエンジニアが同じ
+バグを調査する事態を防ぎ、過去の類似した
+解決策に基づいてコードレベルの修正案を提案することさえできる。データから得られたこの洞察を活用し、
+プレイブックを最適化することで、運用ノウハウの持続性を確保する。 プレイブックはしばしば
+陳腐化し、コードやトポロジーとの同期がずれてしまう。この
+ずれに対処するため、AIシステムはインシデント発生時の
+実際の運用状況と照らし合わせ、既存のプレイブックを継続的に見直す。もし
+プレイブックが存在しないインシデントが発生した場合、システムはインシデントデータと
+人間が実施した対応を基にプレイブックの草案を自動生成し、次に
+ページャーが作動した際、当直のエンジニアが前回よりも
+万全の準備を整えられるようにする。
+現在、多くの個別システムが全体像の
+ごく一部を実現しているが、最終目標は<a data-primary="continuous preparedness" data-secondary="incident response" data-startref="contprp_incidresp" data-type="indexterm" id="id2871"></a> 自律的な
+エンドツーエンドの体験を作成することだ。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Infrastructure Design" data-type="sect1"><div class="sect1" id="ch21_infrastructure_design">
+<h1>インフラ設計</h1>
+<p>このレイヤーは、サービスが稼働する環境を<a data-primary="hierarchy of production health" data-secondary="infrastructure design" data-type="indexterm" id="id2872"></a><a data-primary="infrastructure design" data-type="indexterm" id="id2873"></a>的に設計することに関するものだ。
+これは本番環境の健全性を向上させるための強力なツールであり、リリース
+手順、テスト、およびルーチン作業の排除を網羅している。ここで紹介する
+アプローチは互いに独立して適用可能であり、それらを
+実施する順序は、組織固有のニーズや
+優先順位に基づいて決定すべきだ。</p>
+<section data-pdf-bookmark="Adaptive Change Management" data-type="sect2"><div class="sect2" id="ch21_adaptive_change_management">
+<h2>適応型変更管理</h2>
+<p>SREは通常、<a data-primary="hierarchy of production health" data-secondary="infrastructure design" data-tertiary="adaptive change management" data-type="indexterm" id="id2874"></a><a data-primary="infrastructure design" data-secondary="adaptive change management" data-type="indexterm" id="id2875"></a><a data-primary="change management" data-secondary="adaptive" data-type="indexterm" id="id2876"></a>デプロイに関する意思決定に関与している。具体的には、
+ロケーションの選択、依存関係のプロビジョニング、初期スケーリング
+係数の設定などだ。従来、これらの決定は人間の直感や
+静的なヒューリスティックに依存していた。現在では、AIを活用してサービス
+分類、依存関係の健全性、過去の需要からのシグナルを結びつけ、数学的に最適な
+デプロイ値を抽出している。</p>
+<p>この変化は、デプロイの安全性にも及んでいる。変更時の顧客への
+影響を最小限に抑えることはSREの重要な責務であり、多くの場合、
+「異なる障害ドメインへのデプロイの間隔を30分空ける」といった静的なポリシーによって管理されてきた。
+しかし、静的なポリシーは緊急の修正には遅すぎる一方で、
+微妙なリグレッションを阻止するには速すぎる場合が多い。我々はAIを活用して
+シグナルを相関させ、AI自身のリスク判断に基づいてデプロイのスピードを適応的に変更し、
+安全性と速度のバランスを動的に最適化することで、成果を上げている。</p>
+<p>現代のプラットフォームは設定オプションの多様性が大量であり、
+サービスへの需要も動的であるため、サービスの最適な構成は常に変化する目標となる。我々はAIシステムを活用し、
+稼働中のインフラをベストプラクティスに照らして継続的に検証している。
+高レベルの可用性ポリシーを解釈することで、これらのシステムは
+コードレベルの設定変更を大規模に生成・適用し、インフラ群が
+意図した設計から逸脱しないように確保する。</p>
+</div></section>
+<section data-pdf-bookmark="Eliminating Toil" data-type="sect2"><div class="sect2" id="ch21_the_elimination_of_toil">
+<h2>「トイル」の排除</h2>
+<p><a href="https://sre.google/sre-book/eliminating-toil">本書の初版では、</a>「トイル」を、手動で、
+パターンと繰り返しがあり、<a data-primary="hierarchy of production health" data-secondary="infrastructure design" data-tertiary="elimination of toil" data-type="indexterm" id="hier_infstr_toil"></a><a data-primary="infrastructure design" data-secondary="elimination of toil" data-type="indexterm" id="infstr_toil"></a><a data-primary="toil" data-secondary="elimination of" data-type="indexterm" id="toil_elim"></a> 自動化可能で、戦術的であり、永続的な価値がなく、サービスの
+成長に比例して線形に増加する作業と定義した。この定義の大部分は
+今もなお当てはまるが、AIは今や、
+自動化プロセスそのものを自動化する能力を私たちに提供している。</p>
+<p>「トイル」を削減する上での最初の課題は、それを明確に把握することだ。人間が
+「トイル」を特定する際には、近時バイアスがかかりやすい――私たちは今朝行った厄介な
+タスクを覚えているが、先月から続く慢性的な時間の浪費は覚えていないのだ。現在、
+私たちはAIを用いてチケットストリームのリアルタイム分析を行い、
+人間の行動、調査手順、および対策戦略を検証している。このデータを
+クラスタリングすることで、システムは人間が見落としがちな、
+自動化に適した高ボリュームの領域を特定する。 たとえチケットや予定外の作業のトラッキングのための
+明確なシステムが定義されていなくても、AIはメール、チャット、
+ドキュメントなどから予定外の作業に関する洞察を
+導き出す能力に非常に優れている。</p>
+<p>同時に、ソースでノイズに対処する。AIチケット
+インターセプターが受信した課題を精査し、類似する過去のチケットを発見し、<span class="keep-together">
+重複の</span>確率を
+算出する<span class="keep-together">。</span>これらの重複をまとめて処理することで
+対応の品質が向上し、担当者が状況をより正確に把握できるようになり、
+キュー内のルーチンワークの量を大幅に削減できる。</p>
+<p>手間のかかる作業のクラスターが特定されると、自動化に移行する。AIは、過去に人間が成功させた対応から
+プレイブックを生成する。 その後、エージェントがこれらのプレイブックを処理し、
+新しいチケットに対処するために必要な手順を自律的に実行する。自律的な
+実行は強力だが、どのアクションを完全に自律的に実行できるか、また
+レビューや承認の観点から人間の介入がいつ必要かを判断するための
+ガードレールを設ける必要がある。もし
+エージェントが未曾有の状況に遭遇した場合は、人間への
+支援リクエストに切り替わる。</p>
+<p>重要なのは、このシステムに自己調整ループが組み込まれている点だ。エージェントによって解決された
+チケットが人間によって再オープンされた場合、評価フェーズに入る。
+システムは自動修正が失敗した原因を分析し、プレイブックを再調整することで、
+次回エージェントがアクションを起こす際に、より適切なコンテキストが
+利用できるようにする。</p>
+<p>完全には自動化できない作業については、AIは情報の充実化に注力する。
+過去のデータによると、チケット解決時間の
+かなりの部分が、不足している情報の検索に費やされている。我々は、
+過去のやり取りを処理し、さまざまな問題タイプに
+どのようなコンテキストが必要かを理解するシステムを構築した。新しいチケットが到着すると、
+システムはそれをインターセプトし、必要な情報を確認した上で、
+SREに担当を引き継ぐ前に、直ちに
+提出者に不足情報の入力を依頼する。この単純な手順<a data-primary="hierarchy of production health" data-secondary="infrastructure design" data-startref="hier_infstr_toil" data-tertiary="elimination of toil" data-type="indexterm" id="id2877"></a><a data-primary="infrastructure design" data-secondary="elimination of toil" data-startref="infstr_toil" data-type="indexterm" id="id2878"></a><a data-primary="toil" data-secondary="elimination of" data-startref="toil_elim" data-type="indexterm" id="id2879"></a>により、
+コンテキスト収集に伴う時間のかかるやり取りが排除される。</p>
+</div></section>
+<section data-pdf-bookmark="Verifying Resilience" data-type="sect2"><div class="sect2" id="ch21_verifying_resilience">
+<h2>レジリエンスの検証</h2>
+<p>最後に、<a data-primary="hierarchy of production health" data-secondary="infrastructure design" data-tertiary="verifying resilience" data-type="indexterm" id="hier_infstr_resil"></a><a data-primary="infrastructure design" data-secondary="verifying resilience" data-type="indexterm" id="infstr_resil"></a><a data-primary="resilience" data-secondary="verifying" data-type="indexterm" id="resil_verf"></a>のインフラ設計においては、システムが
+失敗を乗り切れることを実証する必要がある。自然災害、サイバー攻撃、電力障害、
+および冷却システムの故障は避けられないものであり、こうした
+制約に対処できるよう、システムの耐障害性が設計される。AIは、何をテストするか、
+計画をどのように見直すか、そして結果をどのように分析するかという決定プロセスを変革しつつある。</p>
+<p>我々は、レジリエンステストを、
+データセンターの隔離やトラフィック管理といった
+レジリエンス特性の体系化された分類法に従って分類している。この分類法により、
+サービスのレジリエンスを妥当性確認するために必要な
+包括的な要件の範囲をパーティション分割することができる。</p>
+<p>多くの場合、テスト作成者は、形式的な特性ではなく、特定の失敗
+シナリオに対する直感的なアイデアから着手するため、評価対象となる具体的な
+レジリエンス特性がすぐには明らかにならないことがある。この問題に対処
+するため、AIはすべてのテスト計画案を精査し、その特定のシナリオに最も
+適合する特性を提案する。テストを自動的に分類することで、
+作成者の時間を節約し、レジリエンステストの全データセットにおいて
+データ精度の高さを維持する。</p>
+<p>Googleでは、本番環境で実行されるテストが
+十分に安全であるよう、厳格なレビューおよび承認プロセスを採用している。 これには多くの場合、
+失敗の影響範囲を段階的に拡大させることを目的とした一連の
+予備テストが含まれる。新しいテスト作成者がこのプロセスに
+順応できるよう支援するため、AIは確立された安全
+ガイドラインに照らしてすべてのテスト計画の
+予備レビューを行い、システムを不必要なリスクに
+さらす可能性のある潜在的な不備（過度に積極的な
+デプロイ戦略、不十分なユーザセグメンテーション、あるいは
+リスクの低い予備テストの欠如など）を特定する。 この自動化された予備審査により、
+十分に
+適切に策定されたテスト計画のみが評価対象として提示されることが保証され、専門の人間によるレビューの負担が軽減される。</p>
+<p>テスト実行後、AIはサービスの定常状態の振る舞いと
+テスト中に観測された振る舞いとの比較
+分析を行うことで、結果を解析する。評価対象となる具体的な
+レジリエンス特性に応じて、モデルは個別のメトリックを選択し、
+システムが正常に動作し続けたことを確認しつつ、テストが
+測定可能な影響をもたらしたことを検証する。</p>
+<p>例えば、システムがデータセンター全体の
+喪失に耐えられることを検証するテストの場合、結果からは、
+ダウンしたクラスターが処理していたトラフィックがゼロに減少し、
+他のクラスターがその結果生じた負荷を引き継いだことが示されなければならない。この場合、
+グローバルなトラフィックのメトリックは一定のままでも、AIは実行期間中の
+クラスター間でのトラフィックのシフトを検証する。これにより、システムが
+導入された特定の障害に対してレジリエンスを持っていたことが確認される。</p>
+<p>おそらくこのスペースにおけるAIの最も強力な活用法は、
+レジリエンスのギャップが最も大きい箇所を特定することだ。<a data-primary="AI (artificial intelligence)" data-secondary="locating resilience gaps" data-type="indexterm" id="id2880"></a>システムに最近の
+インシデントデータを投入し、どのレジリエンス特性があれば
+それらの特定の停止を緩和できたかを特定する。次に、このデータを
+最近実行された一連のテストと比較し、テストにおけるギャップを浮き彫りにする。これにより、
+レジリエンスを設計すべき箇所や、
+新たな保護策を講じた上でインシデントを再現する必要がある箇所を
+正確に特定できる。</p>
+<p>テストのギャップに関する知見に加え、提案はしばしば、
+単一のシステムから得られた教訓を組織全体に拡大しようとする、
+中央で定義されたレジリエンス・キャンペーンから生まれる。
+そのソースにかかわらず、モデルによって妥当性確認すべき領域が特定され次第、
+我々はこれらの提案を各チームに提示し、投資の重点を定めるように促す。</p>
+<p>過去の失敗シナリオが是正されたことの検証を、
+中央主導のレジリエンス・キャンペーンと並行して優先することは、依然として
+主に人間主導の作業である。これには、検証にかかるコストと
+望ましい検証の深度、インシデント再発の可能性、
+および失敗の影響を比較検討することが含まれる。複雑または影響の大きい失敗については
+より大規模な検証作業が必要となる場合がある一方、小規模なインシデントについては
+より局所的なテストや検証のみで済む場合もある。 また、
+チーム間やより大規模なグループにわたるインシデントのAI駆動型メタ分析も
+実験しており、これによりチームがテスト予算を
+影響度の最も高い検証作業に集中させられるよう支援している。</p>
+<p>最後に、特定から生成へと移行する。単に
+チームにギャップの解消を求めるのではなく、AIに
+詳細なテスト計画案を作成させ、チームがそれを確認・実行する方式を実験中だ。利用可能な
+テストやテンプレートのコーパスが増えるにつれ、モデルはそれらを参考にし、
+より高品質で<a data-primary="hierarchy of production health" data-secondary="infrastructure design" data-startref="hier_infstr_resil" data-tertiary="verifying resilience" data-type="indexterm" id="id2881"></a><a data-primary="infrastructure design" data-secondary="verifying resilience" data-startref="infstr_resil" data-type="indexterm" id="id2882"></a><a data-primary="resilience" data-secondary="verifying" data-startref="resil_verf" data-type="indexterm" id="id2883"></a>より影響力の大きいテスト計画が、
+全環境にわたって妥当性確認とテストが行われるようになる。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Resilient Products" data-type="sect1"><div class="sect1" id="ch21_resilient_products">
+<h1>レジリエンスのある製品</h1>
+<p>本番環境の<a data-primary="hierarchy of production health" data-secondary="resilient products" data-type="indexterm" id="id2884"></a><a data-primary="resilient products" data-type="indexterm" id="id2885"></a>の信頼性は、ソフトウェア開発の初期段階から始まる。
+レジリエントな製品の提供が根本的な目標であり、信頼性確保の
+実践を早期に導入すればするほど、その取り組みは
+より効果的になる。 実際には、このレジリエンスは、リクエストの成功率、
+遅延のパーセンタイル、データの鮮度といったユーザ体験メトリックを
+綿密にトラッキングするSLOを用いて定義・測定される。設計上の
+決定をこれらの具体的なSLOにアンカリングすることで、チームは
+アーキテクチャの選択が及ぼす影響を定量化し、信頼性が
+後付けではなく、設計段階から組み込まれた特性であることを
+保証できる。</p>
+<section data-pdf-bookmark="AI as an SRE Force Multiplier" data-type="sect2"><div class="sect2" id="ch21_ai_as_an_sre_force_multiplier">
+<h2>SREの戦力増強要因としてのAI</h2>
+<p>AIは<a data-primary="hierarchy of production health" data-secondary="resilient products" data-tertiary="SRE automation considerations" data-type="indexterm" id="id2886"></a><a data-primary="resilient products" data-secondary="SRE automation considerations" data-type="indexterm" id="id2887"></a> SREの自動化における次の段階を表しており、基本的な
+ワークフローの自動化から、人間の介入を最小限に抑えた自律的システムへと
+進化している。これらのシステムは継続的学習ループを確立する。
+インシデント後の分析、リアルタイムの本番環境メトリック、および過去の
+パフォーマンスデータが、継続的にAIモデルにフィードバックされる。これにより、
+AI主導の設計およびレビュープロセスが
+実世界の本番運用現実に基づいたものとなり、既知の障害モードの
+再発防止に寄与する。 しかし、AIの主な
+目的が単に「トイル」を排除することにあるという誤解がある。運用上の
+オーバーヘッドを削減することは重要な第一歩ではあるが、そこには数学的な上限があり、
+初期の成果ほど価値が高い。</p>
+<p>ルーチン作業の自動化は、運用におけるAIの
+最初の活用例となることが多いが、その成功を単に節約された時間で
+測ることは、AIツールの価値を根本的に
+誤解していることになる。SREチームが
+25％という健全なルーチン作業のベースラインを維持している場合、その処理量を
+5倍に増やしたとしても、従来のエンジニアリング
+生産性の向上はわずかなものに留まる。 その改善を超えて、AIは既存のベスト
+プラクティスのデプロイにおいてROIをプラスにし、標準化、
+セキュリティ、信頼性の向上につながる。しかし、運用におけるAIの真の可能性は、
+より少ない人員で同じ仕事をこなすことではなく、むしろ
+まったく新しい能力を切り拓くことにある。 SREが管理するシステムの規模と
+複雑さが絶えず拡大する中、AIは認知的なてことして機能し、
+SREがこれまで手の届かなかったような、体系的で先を見越した
+エンジニアリング業務を遂行できるようにする。</p>
+<p>論理的な次のステップは、そもそも自律的で信頼性の高いシステムを
+設計する能力を拡大することに潜む、計り知れない機会を
+活用することだ。日々のメンテナンスを超えて、GoogleのSRE業務の大部分は
+大規模なシステムの開発と変革にある。新しい構成要素の設計、移行の管理、
+コードレビューといった人間主導のタスクにAIを適用することで、
+単純なチケット自動化による利益をはるかに上回る
+「力の増幅効果」を引き出すことができる。</p>
+</div></section>
+<section data-pdf-bookmark="AI Design and Launch Reviews" data-type="sect2"><div class="sect2" id="ch21_ai_design_and_launch_reviews">
+<h2>AIによる設計およびリリースレビュー</h2>
+<p>SREチーム<a data-primary="hierarchy of production health" data-secondary="resilient products" data-tertiary="design and launch reviews" data-type="indexterm" id="id2888"></a><a data-primary="resilient products" data-secondary="design and launch reviews" data-type="indexterm" id="id2889"></a>は、設計文書が本番環境の基準を満たしているかを確認するためのレビューにおいて、重要な役割を果たしている。このプロセスには多くの場合、多大な人的労力が必要であり、結果の品質は特定のレビュー担当者の経験レベルに大きく依存しがちだ。</p>
+<p>この課題に対処するため、我々はAI設計レビューシステムを作成した。このシステムは、
+信頼性の高いシステム設計に関する社内ナレッジベースや、
+過去のインシデントレポートから得られた具体的な知見を用いて
+トレーニングさせたモデルに基づいている。
+このシステムは設計文書をスキャンし、既知の運用原則が
+遵守され、既知のリスクが回避されているかを確認する。このアプローチでは
+人間の判断が不要になるわけではないが、一次レビューを行うことで
+スループットを大幅に向上させる。これにより、人間は
+基本的なコンプライアンスチェックに費やす時間を減らし、複雑な
+アーキテクチャ上の意思決定により多くの時間を割けるようになる。同時に、リスクの低い設計であっても、
+人間のボトルネックを発生させることなく、最低限の品質基準を満たすことを保証する。</p>
+<p>同様に、リリースレビュープロセスも強化している。リリースのコンプライアンス確認は、
+チェックリストや手動検証を伴う、しばしば煩雑なタスクだ。現在では、
+AIエージェントを用いて、リリースが検討されている実際の本番用
+プロトタイプからシグナルをフィルタリングし、フラグを立てるようにしている。エージェントは、
+信頼性基準に照らしてプロトタイプの振る舞いを自動的に分析することで、
+レビューをより徹底的かつ費用対効果の高いものにし、脆弱なサービスが
+本番環境に投入されるのを未然に防いでいる。</p>
+<p>最後に、モデルの精度が向上するにつれ、我々は事後対応型のレビューから
+先制的な探索へと移行している。現在、大規模で複雑なコードベースを自律的にスキャンし、
+インシデントとして顕在化する前にリスクの高いパターンや
+重大な脆弱性を検出するAIシステムの実験を行っている。 これにより、
+インシデント報告の影響力が拡大する。得られた教訓を
+1つのサービスに適用するのではなく、AIがフリート内の
+他のすべてのサービスの中から同じ脆弱性を共有するものを特定し、
+それを修正するためのバグ報告を先制的に作成できるのだ。これは真の自己修復型設計の始まりであり、システムが
+組織全体の集合的な経験に基づいて
+自らを改善していくものだ。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Emergent Reliability" data-type="sect1"><div class="sect1" id="ch21_emergent_reliability">
+<h1>創発的な信頼性</h1>
+<p>究極の目標は、本番環境の健全性をすべての
+インフラ、開発、プロセス、そして文化に内在させることだ。ソフトウェアは
+デフォルトで信頼性が高くなる。</p>
+<section data-pdf-bookmark="The Path to Autonomy" data-type="sect2"><div class="sect2" id="ch21_the_path_to_autonomy">
+<h2>自律性へのパス</h2>
+<p>SREにおけるAIの導入は、<a data-primary="hierarchy of production health" data-secondary="emergent reliability" data-tertiary="levels of autonomy" data-type="indexterm" id="hier_emerrel_auton"></a><a data-primary="emergent reliability" data-secondary="levels of autonomy" data-type="indexterm" id="emrgnt_auton"></a>単純なオン／オフの切り替えではなく、
+標準的な人間主導のツールから完全自律型システムへと至る構造化された道のりである。
+この進化を安全かつ効果的に導くため、<a data-type="xref" href="#ch21_table_01">表21-1</a>に示すような成熟度モデルを用いる。
+このモデルは、システムが設計上より信頼性が高まり、
+手動による介入を最小限に抑える「<em>創発的信頼性</em>」の実現に役立つ。各レベルは、
+主要な運用機能（監視、調査、承認、実行、および自律的
+運用）における自動化の度合いによって定義される。</p>
+<table id="ch21_table_01">
+<caption><span class="label">表21-1. </span>自律性の<span class="label">レベル </span></caption>
+<thead>
+<tr>
+<th>アクション → レベル ↓</th>
+<th>監視</th>
+<th>調査</th>
+<th>承認</th>
+<th>実行</th>
+<th>自主的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>L0：手動</p></td>
+<td><p>自動化</p></td>
+<td><p>人間</p></td>
+<td><p>人間</p></td>
+<td><p>人間</p></td>
+<td><p>人間</p></td>
+</tr>
+<tr>
+<td><p>L1：支援型</p></td>
+<td><p>自動化</p></td>
+<td><p>自動化</p></td>
+<td><p>人間</p></td>
+<td><p>人間</p></td>
+<td><p>人間</p></td>
+</tr>
+<tr>
+<td><p>L2: 部分的</p></td>
+<td><p>自動化</p></td>
+<td><p>自動化</p></td>
+<td><p>人間</p></td>
+<td><p>自動化</p></td>
+<td><p>人間</p></td>
+</tr>
+<tr>
+<td><p>L3: 高</p></td>
+<td><p>自動化</p></td>
+<td><p>自動化</p></td>
+<td><p>自動化</p></td>
+<td><p>自動化</p></td>
+<td><p>人間</p></td>
+</tr>
+<tr>
+<td><p>L4：完全</p></td>
+<td><p>自動化</p></td>
+<td><p>自動化</p></td>
+<td><p>自動化</p></td>
+<td><p>自動化</p></td>
+<td><p>自動化</p></td>
+</tr>
+</tbody>
+</table>
+<p>自律性の度合いが高まる5つのレベルは以下の通りである：</p>
+<dl>
+<dt>L0：手動実行</dt>
+<dd>
+<p>すべての活動は人間主導である。人間は
+アラートを<em>調査し</em>、あらゆる対応策を<em>承認し</em>、
+変更<em>を実行し</em>、要件に応じて必要な<em>運用上の解決策を</em>処理しなければならない。</p>
+</dd>
+<dt>L1：支援型</dt>
+<dd>
+<p>自動化は<em>監視</em>と
+<em>調査</em>にまで拡張される。AIエージェントはデータを分析し、洞察や
+提案（AI主導のインシデント仮説）を提供できるが、いかなるアクションも<em>承認し</em>、手動で<em>実行するには</em>依然として
+人間が必要だ。</p>
+</dd>
+<dt>L2：部分的な自律性（人間の承認）</dt>
+<dd>
+<p>システムは<em>監視</em>、
+<em>調査</em>、さらには<em>変更の実行さえも行</em>える。しかし、システムが
+実行に移る前に、人間が
+計画を明示的に<em>承認</em>しなければならない。部分的な自律性は、安全チェックに失敗した場合に求められるほか、AIシステムへの信頼を築く過程における一時的なセーフティネットとしても機能する。</p>
+</dd>
+<dt>L3：高度な自律性</dt>
+<dd>
+<p>自動化は、具体的かつ明確に定義されたシナリオにおける<em>監視</em>、<em>調査</em>、
+<em>承認</em>、および<em>実行を</em>網羅する。AIエージェントは、人間の承認なしに、あらかじめ定義された範囲内で自律的に検知、判断、行動できるが、多くの場合、人間には通知が行われる。人間は依然として、
+<em>運用上の解決を</em>必要とする予期せぬ状況に対処する。安全性は
+技術的な制御やガードレールに大きく依存している。</p>
+</dd>
+<dt>L4：完全自律性</dt>
+<dd>
+<p>AIエージェントは以下を行うことができる：</p>
+<ul>
+<li>
+<p>インシデント、特に単純で直線的な
+プレイブックでは対応できないものを診断、緩和、
+解決するための一連のシーケンスを策定し、実行する。</p>
+</li>
+<li>
+<p>介入がシステムの状態やパフォーマンスに及ぼす影響を
+継続的に監視する。</p>
+</li>
+<li>
+<p>観測された結果に基づき、戦略をリアルタイムで適応させる。これには、
+初期の措置が効果を示さない場合に代替の緩和策を試みたり、措置が
+悪影響を及ぼした場合にロールバックを開始したりする能力が
+含まれる。</p>
+</li>
+<li>
+<p>システムが安定した望ましい状態に戻ったことが確認されるまで、
+インシデントのライフサイクル全体を管理する。これは、単なる
+初期のトリガーや実行にとどまらない。</p>
+</li>
+</ul>
+</dd>
+</dl>
+<p>システムがより高い自律性レベルへと移行するにつれ、特に
+複雑な本番環境において、自律的な動作に伴う潜在的なリスク
+や障害モードは著しく増加する。これらのリスクは、
+厳格なテストと厳密な技術的
+ガードレールを通じて管理されなければならない。</p>
+<p>システムをより高い自律性レベルへ移行させることは重要な決定であり、
+厳格な評価、実証された信頼性、そして
+堅牢な安全メカニズムによって承認されなければならない。より高いレベルへ
+進むための前提条件には、包括的なテストカバレッジ、明確に定義されたロールバックメカニズム、
+確立されたエラーバジェット、および
+現在の自律性レベルにおける運用成功の実績が含まれる。 主要な安全原則には、リスクに応じた
+厳格さ、徹底した評価、セキュアなAPI、監査可能性、そして明確な
+人の監視およびオーバーライド機能が含まれる。</p>
+<p>目標は、すべてのシステムが
+L4に到達することではないことを肝に銘じておくことが重要だ。適切な自律性レベルは具体的な
+コンテキストに依存し、信頼性の向上や労力の軽減といった利点と
+潜在的なリスクとのバランスを考慮する必要がある。適切なレベルを決定する際には、
+システムの重要度、組織のリスク
+許容度、運用上の成熟度、および失敗に伴うコストといった要因を考慮すべきだ。 自律性のレベルが低いAIシステムでも、
+適切に実装されれば、
+大きな価値をもたらすことができ、リスクが<a data-primary="hierarchy of production health" data-secondary="emergent reliability" data-startref="hier_emerrel_auton" data-tertiary="levels of autonomy" data-type="indexterm" id="id2890"></a><a data-primary="emergent reliability" data-secondary="levels of autonomy" data-startref="emrgnt_auton" data-type="indexterm" id="id2891"></a>な利点を上回る場合には、
+より高レベルのシステムよりも好ましい場合がある。</p>
+</div></section>
+<section data-pdf-bookmark="Case Study: AI Operator" data-type="sect2"><div class="sect2" id="ch21_case_study_ai_operator">
+<h2>事例研究：AIオペレーター</h2>
+<p><a data-primary="hierarchy of production health" data-secondary="emergent reliability" data-tertiary="AI Operator case study" data-type="indexterm" id="hier_emerrel_aiop"></a><a data-primary="emergent reliability" data-secondary="levels of autonomy" data-tertiary="AI Operator case study" data-type="indexterm" id="emrgnt_aiop"></a><a data-primary="AI Operator case study" data-type="indexterm" id="aiopcs"></a>がSREの自律性レベルをどのように辿ってきたかをより深く理解するために、
+Google SRE内のイニシアチブである「AI Operator」を見てみよう。これは、
+日常的かつ予測可能な本番環境のインシデントへの対応を自動化するものだ。AI Operatorのような
+AI駆動型の運用ツールは、現代のシステムの規模と
+複雑さを管理するために不可欠になりつつある。</p>
+<p>AI Operatorは、本番環境のアラートに対して
+最初に対応するAIエージェントとして機能する。アラート信号を取り込み、
+拡張可能な一連のモジュールを活用して複数の調査を実行する。その推論
+プロセス（<a data-type="xref" href="#ch21_fig04">図21-4に</a>示す通り）は、人間の専門家が過去に類似したインシデントを
+効果的に調査した方法から導き出された事例に基づいて行われる。これにより、
+エージェントは仮説を立て、検証して根本原因分析を行うことができる。 分析が完了すると、AI Operatorは利用可能な
+緩和措置のカタログから選択できる。あらかじめ設定された
+権限に基づき、選択された緩和措置を実行する。</p>
+<figure><div class="figure" id="ch21_fig04">
+<img alt="Diagram illustrating the AI Operator's workflow for handling production alerts, including tasks such as reading server errors, fetching job details, and investigating task failures." src="assets/sre2_2104.png"/>
+<h6><span class="label">図21-4. AIオペレーター </span>の思考の流れ</h6>
+</div></figure>
+<p>SREの自律性レベルにおけるAI演算子の進路は、本番環境でのAI導入に対する
+安全かつ段階的なアプローチを示している：</p>
+<dl class="fix_tracking">
+<dt>レベル1：アシスト</dt>
+<dd>
+<p>AI Operatorは、導入当初から支援
+機能を提供する。受信したアラートに対して自動的に<em>監視</em>と<em>調査を</em>
+実行し、シグナルを相関分析し、類似した過去の
+インシデントを確認し、発見を要約する。これにより、当直担当者は
+即座にコンテキストと潜在的な診断パスを把握でき、
+理解が加速される。<em>承認</em>、
+<em>実行</em>、<em>および複雑な計画立案は</em>、依然として当直担当者が行う。</p>
+</dd>
+<dt>レベル2：部分自動化</dt>
+<dd>
+<p>調査後、AIオペレーターは
+明確な根拠とともに具体的な緩和措置を提案する。これらの
+措置には、クラスターからのネットワークトラフィックの排出から、
+ソフトウェアや設定の更新をロールバックすることまで含まれる。システムは
+<em>監視</em>と<em>調査を</em>処理し、変更<em>を実行することも</em>できるが、
+人間の<em>承認</em>が必要となる。 具体的なコマンドと推論内容は
+人間のSREに提示され、SREは実行前に
+その措置を精査し、明示的に承認しなければならない。<em>複雑な計画立案は</em>依然として手動で行われる。この
+「ヒューマン・イン・ザ・ループ」モデルは安全性を確保しつつ、
+一般的なインシデントパターンに対する平均是正時間を大幅に
+短縮する。</p>
+</dd>
+<dt>レベル3：高度な自動化</dt>
+<dd>
+<p>AI Operatorは、具体的かつ十分に理解されているシナリオに対して
+レベル3の機能を提供する。これらはリスクの低いアクションであり、
+システムが<em>監視</em>、<em>調査</em>、<em>承認</em>、および
+<em>実行を</em>処理する。例としては、大規模なジョブ内の単一の異常な
+タスクを自律的に再起動することや、一時的な問題を引き起こすことが
+知られている特定の種類のキャッシュをクリアすることが挙げられる。 いずれのアクションをレベル3に昇格させるにも、
+専用の評価フレームワークにおける厳格な妥当性確認が必要であり、
+レベル2運用中に極めて高い成功率と優れた安全実績を実証しなければならない。
+通常、実行されたアクションについては人間に通知される。
+新規の問題に対する<em>複雑な計画立案は</em>、依然として人間のタスクである。</p>
+</dd>
+<dt>レベル4：完全自律的</dt>
+<dd>
+<p>AIオペレーターの長期的な構想は、
+幅広いシナリオにおいてレベル4の自律性を達成することだ。これには、
+高度なトラフィック管理や多段階の緩和措置など、
+運用ドメイン内の複雑なタスクをシステムが自律的に
+エンドツーエンドで処理できるようにすることが含まれる。 高度なユースケースにおいてこの完全自動化の状態に
+到達することは重要な目標であり、AIの推論、リアルタイムのリスク評価、および証明可能な
+安全性の保証におけるさらなる
+進歩にかかっている。</p>
+</dd>
+</dl>
+<p>AI Operatorには自己改善機能がある。インシデントのメタデータを分析し、自動化されたアクションを
+理想的な人間の対応（<em>ゴールデンデータ</em>と呼ばれる）と比較する評価
+フレームワークを通じて、システムは
+改善すべき領域を特定できる。<a href="https://oreil.ly/tvWcB">「審査員としてのLLM」</a>のような
+手法は、時間の経過とともに
+調査ロジックと意思決定を洗練させ、
+好フィードバックループを作成する。</p>
+<p><a data-type="xref" href="#ch21_fig05">図21-5は、</a>この評価フレームワークの動作例を示している。左側では、エージェントが
+問題を正しく診断し、緩和に成功している。右側では、
+エージェントが問題を誤って診断したため、緩和に
+失敗している。当社のLLMジャッジは、批判的な分析を行い、エージェントを改善するための提案を行った。</p>
+<figure><div class="figure" id="ch21_fig05">
+<img alt="Diagram comparing two scenarios using LLM-as-a-Judge: one where the AI operator successfully diagnoses and mitigates an issue, and another where both diagnosis and mitigation fail, with critiques for improvement." src="assets/sre2_2105.png"/>
+<h6><span class="label">図21-5. </span>AI Operatorの「審査員としてのLLM」<span class="label">フレームワークの活用 </span></h6>
+</div></figure>
+<p>AI Operatorの影響はすでに現れており、それは
+オンコール業務の本質そのものを変えつつある。単なるルーチンタスクを
+より迅速にこなす「手」として機能するのではなく、広大で
+相互接続されたインフラストラクチャ層全体にわたるシグナルを瞬時に統合できる
+分析パートナーとしての役割を果たしている。膨大な
+データ相関分析や初期の仮説検定をAIに委譲することで、人間の
+エンジニアはより高い抽象化レベルで業務を行うことができるようになる。
+このツールを導入したチームは、インシデントをより迅速に解決している。おそらく
+さらに重要なのは、彼らが、これまでにない
+信頼性の課題に取り組み、レジリエンスのあるアーキテクチャを設計し、<a data-primary="hierarchy of production health" data-secondary="emergent reliability" data-startref="hier_emerrel_aiop" data-tertiary="AI Operator case study" data-type="indexterm" id="id2892"></a><a data-primary="emergent reliability" data-secondary="levels of autonomy" data-startref="emrgnt_aiop" data-tertiary="AI Operator case study" data-type="indexterm" id="id2893"></a><a data-primary="AI Operator case study" data-startref="aiopcs" data-type="indexterm" id="id2894"></a> 人間の能力では到底及ばない規模の運用を安全に
+管理する能力を獲得している点だ。</p>
+</div></section>
+<section data-pdf-bookmark="The Organizational Shift" data-type="sect2"><div class="sect2" id="ch21_the_organizational_shift">
+<h2>組織の変革</h2>
+<p><a data-primary="hierarchy of production health" data-secondary="emergent reliability" data-tertiary="business process changes" data-type="indexterm" id="hier_emerrel_bpc"></a><a data-primary="emergent reliability" data-secondary="business process changes" data-type="indexterm" id="emrgnt_bpc"></a>で提唱される新たな信頼性を実現するには、単に新技術だけでは不十分だ。
+ビジネスプロセス、インセンティブ、そして
+文化における根本的な変革が必要となる。 これらの課題は組織の
+特性に深く根ざしているため、その道のりは組織ごとに異なる。
+普遍的に通用する特定の
+フレームワークやレシピなど存在しない。この課題の
+大きさを示すために、本書の初版が刊行されて以来、GoogleのSREが
+どのように進化してきたか、そして今日、AIが
+組織を根本的に再構築しつつも、その本来の使命に
+しっかりとアンカリングし続けている様子を見てみよう。</p>
+<p>2003年の発足以来、SRE組織はシステムの規模と複雑さの拡大に適応するため、
+絶えず自らを刷新し続けてきた。 この
+進化は製品のニーズによって推進された。検索と広告の初期段階が
+エラーバジェットの前提を築き、Gmailが
+ステートフルなユーザデータ管理の要件をもたらし、YouTubeの爆発的な普及が
+ネットワークの境界を押し広げ、Google Cloudの立ち上げにより、我々は
+社内インフラの管理からユーザ向けのB2B解決策へと移行したのだ。</p>
+<p>技術的な飛躍的変化も適応を迫った。例えば、モバイルへの移行により、
+SREはサーバー中心のSLOを超えてクライアント側の
+信頼性まで視野を拡張し、アプリストアの
+リリースパターンに合わせた変更管理戦略を調整せざるを得なくなった。しかし、これらの進化は主に有機的なものであった。
+AIの統合は、過去10年間にわたって磨き上げてきた運用モデルに
+挑戦を突きつけるという点で、類を見ない変革をもたらしている。</p>
+<p>過去10年間、GoogleのSREは<em>プラットフォーム
+エンジニアリング</em>に重点を置いてきた。我々は断片化による非効率性を認識し、
+標準化、一元化、そして積極的な
+重複排除を優先した。標準化が絶対的な
+基準となる文化を築き上げたのだ。</p>
+<p>AIはこのサイクルを破壊する。この変換は、正常化サイクルの
+終盤に起こっており、組織の
+惰性が安定性へと向かおうとしているまさにそのタイミングで、我々に方向転換を
+強いている。技術変化のペースは
+かつてないほど速い。パーソナルコンピューティングの性能がおよそ2年ごとに
+倍増していたのに対し、応用AIの能力は、ここ2年間だけで少なくとも1桁
+向上している。 この
+超指数関数的な加速を5カ年戦略に統合するには、組織のあり方について
+これまでとは全く異なる考え方が求められる。</p>
+<p>AIに適したプロダクト・マーケット・フィットを見つけるため、我々は
+個々のチームが自チームの製品に密着して実験を行うよう奨励しなければならなかった。我々は
+意図的にインキュベーター体制を支援し、学習速度を最大化するために
+解決策の重複——従来のSREの考え方では忌避されるもの——を
+容認した。 私たちは、ローカルな
+解決策がその価値を証明した後にのみ、より広範な利用へと
+移行させるための「卒業」パスを定義した。この
+分散型のアプローチにより、最も効果的なパターンを
+ボトムアップで浮き彫りにすることで、標準化と
+イノベーションという二極化をうまく乗り切ることが可能になる。</p>
+<p>この転換は、人的な面で大きな課題を生み出した。我々が発見したのは、
+最大のハードルはジュニアエンジニアにAIの使い方を教えることではなく、
+シニアエンジニアの直感を再構築することだったということだ。
+人為的なミスがサービスをダウンさせる可能性のある世界において、SREは当然ながら
+保守的になりがちだ。根本的に確率論的なシステムが
+複雑な本番環境とやり取りするという考えは、恐ろしいものだ。</p>
+<p>これを克服するため、我々は最も経験豊富なエンジニア数名に対し、
+新しい習慣やテクニックを習得できるよう支援しなければならなかった。信頼性と
+信頼性を反復的に築き上げ、今日のツールを使って明日のツールを構築できるよう
+人々をトレーニングする必要があった。これは単にモデルの使い方を学ぶことではなく、
+日々の振る舞いを変えることへの信頼性を築き、新しいパターンから生じる
+新たなリスクを緩和するために、
+厳密なアプローチを用いることにある。</p>
+<p>この変換を実現するには、純粋なモデリングというよりは、標準的なエンジニアリング、データ
+パイプライン、そして統合が不可欠だ。Googleのような規模では、
+課題はユーザの現状に合わせて対応することにある。単一の
+モノリシックなAIアプローチを構築するのではなく、この変換を
+既存のワークフローに統合されたマイクロ機能の集合体として扱っている。</p>
+<p>SREの主な課題の一つは、依然として、
+「努力する価値がある」ことと「技術的に実現可能」であることの
+理想的な積集合に位置する問題を特定し、解決することだ。 10年前と同様、成功への道は
+達成可能な目標を特定し、反復することにある。複雑な問題を少しずつ
+解決していくこの実用的なアプローチは、強力な
+ドメイン専門知識があればより効果的に実現できる。SREは、エンジニアを
+採用して作業を行わせ、その後その作業をエンジニアリングによって
+不要にするという前提に基づいて構築された。この原則は
+今日でも変わらない。AIは単に、エンジニアリングによって
+不要にできる<em>ものの</em>定義を拡大しているに過ぎない。<a data-primary="hierarchy of production health" data-secondary="emergent reliability" data-startref="hier_emerrel_bpc" data-tertiary="business process changes" data-type="indexterm" id="id2895"></a><a data-primary="emergent reliability" data-secondary="business process changes" data-startref="emrgnt_bpc" data-type="indexterm" id="id2896"></a> </p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Conclusion" data-type="sect1"><div class="sect1" id="ch21_conclusion">
+<h1>結論</h1>
+<p>AIをサイト信頼性エンジニアリングに統合することは、
+根本的な転換点であり、実践と管理対象のシステムの
+両方を変革する。この変換は、従来の計画サイクルを
+凌駕する速度で進行しており、ソフトウェアの構築および
+運用方法を見直すことを迫っている。</p>
+<p>この章では、生産環境の健全性の階層構造を軸に戦略を構築することで、
+この変化にどう対応してきたかを説明する：</p>
+<dl>
+<dt>社会技術的基盤（心理的安全性と継続的改善）</dt>
+<dd>
+<p>AIをループ内に組み込むために必要なガバナンス、
+技術的なガードレール、文化的フレームワークの確立</p>
+</dd>
+<dt>状況認識</dt>
+<dd>
+<p>静的なメトリックを超えて真の意味論的
+理解へと進み、Detectrのようなツールを用いてノイズの中から
+ユーザの意図を把握する</p>
+</dd>
+<dt>継続的な備え</dt>
+<dd>
+<p>AIをインシデント
+管理のパートナーとして位置づけ、リアルタイムのダッシュボードを活用して影響を緩和し、
+根本原因分析を「検索すべき問題」から「解決済みの
+問題」へと変革する</p>
+</dd>
+<dt>インフラ設計</dt>
+<dd>
+<p>自律型エージェントによる手作業の排除や、AI生成テストによる
+レジリエンスの検証を通じて、堅牢な環境を構築する</p>
+</dd>
+<dt>レジリエントな製品</dt>
+<dd>
+<p>設計やコードレビューにおいてAIを
+力の増幅器として活用し、製品に信頼性を
+初期段階から組み込む</p>
+</dd>
+<dt>創発的な信頼性</dt>
+<dd>
+<p>自律性と
+信頼性がシステムの固有の特性となり、手動による介入の必要性を
+低減させるという究極の目標</p>
+</dd>
+</dl>
+<p>AIの情勢は急速に変化している。人間の能力拡張、適切な自律性、継続的な評価、
+そしてAIシステム自体の基礎的な信頼性という不変の原則に焦点を当てることで、本
+章は、SREチームがこの新しい
+時代を乗り切り、引き続き高信頼性のサービスを提供し続けるための安定したフレームワークを提供する。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id2853"><sup><a href="ch21.html#id2853-marker">1</a></sup> なお、これは破壊的な移行の場合、追加の要件があることを意味する。</p><p data-type="footnote" id="id2867"><sup><a href="ch21.html#id2867-marker">2</a></sup> 信頼性が一定の閾値を下回る場合は、オンコール担当者に緩和策を提示しないのが最善だ。</p></div></div></section></body></html>

@@ -1,0 +1,816 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>nav</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><nav data-type="toc" epub:type="toc" id="id788"><ol><li data-type="foreword"><a href="foreword01.html#foreword">はじめに</a></li><li data-type="preface"><a href="preface01.html#preface">序文</a><ol>
+<li data-type="sect1"><a href="preface01.html#preface_guidance_for_specific_groups_of_readers">特定の読者層に向けたガイダンス</a><ol>
+<li data-type="sect2"><a href="preface01.html#preface_the_aspiring_sre_context_and_overviews">SREを目指す人へ：コンテキストと概要</a></li>
+<li data-type="sect2"><a href="preface01.html#preface_the_practitioner_technical_implementation_and_operations">実務者：技術的な実装と運用</a></li>
+<li data-type="sect2"><a href="preface01.html#preface_the_leader_strategy_culture_and_organization">リーダー：戦略、文化、組織</a></li>
+</ol></li>
+<li data-type="sect1"><a href="preface01.html#id821">本書で使用している表記規則</a></li>
+<li data-type="sect1"><a href="preface01.html#id822">コード例の使い方</a></li>
+<li data-type="sect1"><a href="preface01.html#id823">O’Reilly オンライン学習</a></li>
+<li data-type="sect1"><a href="preface01.html#id824">問い合わせ先</a></li>
+<li data-type="sect1"><a href="preface01.html#preface_acknowledgements">謝辞</a></li>
+</ol></li><li data-type="part"><a href="part01.html#parti">I. SREのコンテキスト</a></li><li data-type="chapter"><a href="ch01.html#ch01">1. 導入部：
+私たちの活動とその理由のモデル化</a><ol>
+<li data-type="sect1"><a href="ch01.html#ch01_sre_is_a_dedicated_voice_for_reliability">SREは信頼性を代弁する存在だ</a></li>
+<li data-type="sect1"><a href="ch01.html#ch01_a_software_engineering_approach_to_operations">運用に対するソフトウェアエンジニアリング的なアプローチ</a></li>
+<li data-type="sect1"><a href="ch01.html#ch01_what_do_sres_do">SREの役割とは？</a><ol>
+<li data-type="sect2"><a href="ch01.html#ch01_sociotechnical_foundations">社会技術的基盤</a></li>
+<li data-type="sect2"><a href="ch01.html#ch01_situational_awareness">状況認識</a></li>
+<li data-type="sect2"><a href="ch01.html#ch01_continuous_preparedness">継続的な準備態勢</a></li>
+<li data-type="sect2"><a href="ch01.html#ch01_infrastructure_design">インフラ設計</a></li>
+<li data-type="sect2"><a href="ch01.html#ch01_resilient_products">レジリエンスな製品</a></li>
+<li data-type="sect2"><a href="ch01.html#ch01_emergent_reliability">創発的信頼性</a></li>
+<li data-type="sect2"><a href="ch01.html#ch01_ai_and_sre">AIとSRE</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch01.html#ch01_conclusion">結論</a></li>
+</ol></li><li data-type="chapter"><a href="ch02.html#ch02">2. 信頼性の価値</a><ol>
+<li data-type="sect1"><a href="ch02.html#ch02_why_sre_is_right_for_google">なぜSREがGoogleに適しているのか</a></li>
+<li data-type="sect1"><a href="ch02.html#ch02_the_value_of_sre">SREの価値</a><ol>
+<li data-type="sect2"><a href="ch02.html#value-to-customers">お客様へ</a></li>
+<li data-type="sect2"><a href="ch02.html#value-to-the-cfo">CFOへ</a></li>
+<li data-type="sect2"><a href="ch02.html#value-to-other-internal-technical-teams">その他の社内技術チームへ</a></li>
+<li data-type="sect2"><a href="ch02.html#value-to-organizational-culture">組織文化に向けて</a></li>
+<li data-type="sect2"><a href="ch02.html#value-to-business-growth">ビジネスの成長に向けて</a></li>
+<li data-type="sect2"><a href="ch02.html#ch02_within_the_sre_team">SREチーム内</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch02.html#ch02_the_cost_of_unreliable_systems">信頼性の低いシステムがもたらすコスト</a><ol>
+<li data-type="sect2"><a href="ch02.html#ch02_direct_costs">直接コスト</a></li>
+<li data-type="sect2"><a href="ch02.html#ch02_opportunity_costs">機会費用</a></li>
+<li data-type="sect2"><a href="ch02.html#ch02_increased_toil">無駄な労力の増加</a></li>
+<li data-type="sect2"><a href="ch02.html#ch02_reduced_velocity">ベロシティの低下</a></li>
+<li data-type="sect2"><a href="ch02.html#ch02_retrofitting">事後対応</a></li>
+<li data-type="sect2"><a href="ch02.html#ch02_penalties">違約金</a></li>
+<li data-type="sect2"><a href="ch02.html#ch02_cost_to_manage">管理コスト</a></li>
+<li data-type="sect2"><a href="ch02.html#ch02_system_atrophy_over_time">時間の経過に伴うシステムの陳腐化</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch02.html#ch02_patterns_of_sre_for_different_organizations">組織ごとのSREのパターン</a><ol>
+<li data-type="sect2"><a href="ch02.html#ch02_early_stage_and_smaller_organizations">初期段階および小規模な組織</a></li>
+<li data-type="sect2"><a href="ch02.html#ch02_growing_and_mature_organizations">成長段階および成熟した組織</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch02.html#ch02_what_to_consider_when_adopting_sre">SREを導入する際に考慮すべき点</a></li>
+<li data-type="sect1"><a href="ch02.html#value-conclusion">まとめ</a></li>
+</ol></li><li data-type="chapter"><a href="ch03.html#ch03">3. 運用における動向</a><ol>
+<li data-type="sect1"><a href="ch03.html#ch03_the_cloud_computing_era">クラウドコンピューティングの時代</a><ol>
+<li data-type="sect2"><a href="ch03.html#ch03_capacity_management_2_0">キャパシティ管理 2.0</a></li>
+<li data-type="sect2"><a href="ch03.html#ch03_managed_services_and_open_standards">マネージドサービスとオープンスタンダード</a></li>
+<li data-type="sect2"><a href="ch03.html#ch03_shared_state">共有状態</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch03.html#ch03_infrastructure_trends">インフラの動向</a></li>
+<li data-type="sect1"><a href="ch03.html#ch03_the_evolution_of_production_platforms">本番環境プラットフォームの進化</a><ol>
+<li data-type="sect2"><a href="ch03.html#ch03_the_rise_of_the_self_service_ecosystem_2016_2026">セルフサービス・エコシステムの台頭（2016年～2026年）</a></li>
+<li data-type="sect2"><a href="ch03.html#ch03_trend_towards_intent_based_coordination_systems">インテントベースの調整システムへの潮流</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch03.html#ch03_from_components_to_context">構成要素からコンテキストへ</a><ol>
+<li data-type="sect2"><a href="ch03.html#ch03_the_mythical_single_pane_of_glass">神話的な「シングル・ペイン・オブ・グラス」</a></li>
+<li data-type="sect2"><a href="ch03.html#ch03_distributed_tracing_as_a_critical_primitive">重要なプリミティブとしての分散トレーシング</a></li>
+<li data-type="sect2"><a href="ch03.html#ch03_quality_over_quantity">量より品質</a></li>
+<li data-type="sect2"><a href="ch03.html#ch03_democratization_of_access">アクセスの民主化</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch03.html#ch03_organizations_rethinking_reliability">信頼性を見直す組織</a></li>
+<li data-type="sect1"><a href="ch03.html#ch03_google_s_production_environment">Googleの本番環境</a><ol>
+<li data-type="sect2"><a href="ch03.html#ch03_platformization">プラットフォーム化</a></li>
+<li data-type="sect2"><a href="ch03.html#ch03_digital_sovereignty_and_embedded_compliance">デジタル主権と組み込み型コンプライアンス</a></li>
+<li data-type="sect2"><a href="ch03.html#ch03_the_ai_infrastructure_explosion">AIインフラの爆発的拡大</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch03.html#ch03_conclusion">まとめ</a></li>
+</ol></li><li data-type="part"><a href="part02.html#partii">II. 社会技術的基礎</a></li><li data-type="chapter"><a href="ch04.html#ch04">4. SREの文化的コンテキスト</a><ol>
+<li data-type="sect1"><a href="ch04.html#ch04_the_case_for_culture">文化の重要性</a><ol>
+<li data-type="sect2"><a href="ch04.html#ch04_key_elements_of_a_reliability_focused_culture">信頼性を重視する文化の重要な要素</a></li>
+<li data-type="sect2"><a href="ch04.html#ch04_fostering_a_reliability_focused_culture">信頼性を重視する文化の醸成</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch04.html#ch04_dora_s_findings_on_culture_and_performance">DORAによる文化とパフォーマンスに関する発見</a><ol>
+<li data-type="sect2"><a href="ch04.html#ch04_the_empirical_link_culture_and_performance">実証的な関連性：文化とパフォーマンス</a></li>
+<li data-type="sect2"><a href="ch04.html#ch04_sre_practices_reliability_and_practitioner_well_being">SREの実践、信頼性、そして実務者のウェルビーイング</a></li>
+<li data-type="sect2"><a href="ch04.html#ch04_westrum_typology_of_organizational_culture">ウェストラムの組織文化類型論</a></li>
+<li data-type="sect2"><a href="ch04.html#ch04_characteristics_of_a_generative_culture">生成的文化の特徴</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch04.html#ch04_how_learning_drives_culture">学習がいかに文化を牽引するか</a><ol>
+<li data-type="sect2"><a href="ch04.html#ch04_benchmarking_culture_through_confidence">信頼性を通じた文化のベンチマーク</a></li>
+<li data-type="sect2"><a href="ch04.html#ch04_tailoring_training_to_different_audiences">対象者に応じたトレーニングのカスタマイズ</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch04.html#ch04_practical_considerations">実務上の考慮事項</a><ol>
+<li data-type="sect2"><a href="ch04.html#ch04_the_brownfield_evolution_cultivating_reliability_in_existing_systems">ブラウンフィールドの進化：既存システムにおける信頼性の醸成</a></li>
+<li data-type="sect2"><a href="ch04.html#ch04_the_greenfield_design_engineering_reliability_from_day_zero">グリーンフィールド設計：ゼロ日目から信頼性を設計する</a></li>
+<li data-type="sect2"><a href="ch04.html#ch04_error_budgets_slo_driven_operations">エラーバジェット：SLO主導の運用</a></li>
+<li data-type="sect2"><a href="ch04.html#ch04_revised_processes_moving_beyond_cadence_and_promises">プロセスの見直し：定例会議や約束にとどまらない取り組み</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch04.html#ch04_common_sre_implementation_challenges">SRE実装における一般的な課題</a><ol>
+<li data-type="sect2"><a href="ch04.html#ch04_getting_executive_support">経営陣の支持を得る</a></li>
+<li data-type="sect2"><a href="ch04.html#ch04_managing_tooling">ツールの管理</a></li>
+<li data-type="sect2"><a href="ch04.html#ch04_managing_expectations">期待値の管理</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch04.html#ch04_conclusion">まとめ</a></li>
+</ol></li><li data-type="chapter"><a href="ch05.html#ch05">5. SREの人材採用、トレーニング、および
+キャリア管理</a><ol>
+<li data-type="sect1"><a href="ch05.html#ch05_hiring_sres">SREの採用</a><ol>
+<li data-type="sect2"><a href="ch05.html#ch05_attributes_of_a_successful_sre">成功するSREの属性</a></li>
+<li data-type="sect2"><a href="ch05.html#ch05_the_hiring_process">採用プロセス</a></li>
+<li data-type="sect2"><a href="ch05.html#ch05_hiring_new_graduates_into_sre_a_case_study_in_ireland">SREへの新卒採用：アイルランドの事例研究</a></li>
+<li data-type="sect2"><a href="ch05.html#ch05_sre_hiring_anti_patterns">SRE採用におけるアンチパターン</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch05.html#ch05_training_sres">SREのトレーニング</a><ol>
+<li data-type="sect2"><a href="ch05.html#ch05_setting_sres_up_for_success_as_an_organization">組織としてSREが成功するための環境整備</a></li>
+<li data-type="sect2"><a href="ch05.html#ch05_designing_effective_training_content">効果的なトレーニングコンテンツの設計</a></li>
+<li data-type="sect2"><a href="ch05.html#ch05_training_program_operations">トレーニングプログラムの運営</a></li>
+<li data-type="sect2"><a href="ch05.html#ch05_learning_as_a_vehicle_for_individual_growth">個人の成長を促進する手段としての学習</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch05.html#ch05_career_management">キャリア管理</a><ol>
+<li data-type="sect2"><a href="ch05.html#ch05_the_keys_to_a_successful_sre_career">SREとしてのキャリアを成功させる鍵</a></li>
+<li data-type="sect2"><a href="ch05.html#ch05_the_individual_contributor_s_career_path_in_sre">SREにおける個人貢献者のキャリアパス</a></li>
+<li data-type="sect2"><a href="ch05.html#ch05_attrition_and_retention">離職と定着</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch05.html#ch05_conclusion">結論</a></li>
+</ol></li><li data-type="chapter"><a href="ch06.html#ch06">6. SREのための組織構造</a><ol>
+<li data-type="sect1"><a href="ch06.html#ch06_organizational_structures_that_support_sre">SREを支える組織構造</a><ol>
+<li data-type="sect2"><a href="ch06.html#ch06_centralization_versus_decentralization">集中化対分散化</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_hybrid_approaches">ハイブリッドアプローチ</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_making_sre_transformation_work">SRE変革を成功させるには</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch06.html#ch06_spotify_s_distributed_reliability_engagement_model">Spotifyの分散型信頼性エンゲージメントモデル</a><ol>
+<li data-type="sect2"><a href="ch06.html#ch06_reliability_ownership_without_a_centralized_sre_organization">中央集権的なSRE組織がない場合の信頼性に対する責任の所在</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_incident_management_as_a_shared_capability">共有機能としてのインシデント管理</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_scaling_the_model">モデルのスケールアップ</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_trade_offs_and_lessons">トレードオフと教訓</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch06.html#ch06_team_design">チームの設計</a><ol>
+<li data-type="sect2"><a href="ch06.html#ch06_team_roles">チームの役割</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_on_call_considerations">オンコールの考慮事項</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch06.html#ch06_collaboration">コラボレーション</a><ol>
+<li data-type="sect2"><a href="ch06.html#ch06_product_development">製品開発</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_sre_internal_collaboration">SRE内部のコラボレーション</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch06.html#ch06_maturity_matrices">成熟度マトリックス</a><ol>
+<li data-type="sect2"><a href="ch06.html#ch06_absent">不在</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_reactive">反応的</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_proactive">先制的な</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_strategic">戦略的</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_visionary">先見的</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch06.html#ch06_scorecards">スコアカード</a><ol>
+<li data-type="sect2"><a href="ch06.html#ch06_why_do_they_fall_short">なぜ成果が伸び悩むのか？</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_why_are_scorecards_hard_to_get_rid_of">なぜスコアカードは廃止しにくいのか？</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_case_study_prodex_google_s_production_excellence_program">事例研究：ProdEx—Googleの生産性向上プログラム</a></li>
+<li data-type="sect2"><a href="ch06.html#ch06_effective_scorecard_use">スコアカードの効果的な活用</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch06.html#ch06_conclusion">結論</a></li>
+</ol></li><li data-type="chapter"><a href="ch07.html#ch07">7. SREの関与モデル</a><ol>
+<li data-type="sect1"><a href="ch07.html#ch07_what_is_an_sre_engagement_model">SREエンゲージメントモデルとは何か？</a><ol>
+<li data-type="sect2"><a href="ch07.html#ch07_shared_understanding_of_objectives">目標に対する共通認識</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_improved_communication_and_collaboration">効果的なコミュニケーションとコラボレーション</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_improved_understanding_of_roles">役割に対する理解の向上</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch07.html#ch07_the_maturity_of_sre_engagements">SREエンゲージメントの成熟度</a><ol>
+<li data-type="sect2"><a href="ch07.html#ch07_the_how_intent">「方法」：意図</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_the_what_impact">「何」：影響</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_the_why_value">「なぜ」：価値</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch07.html#ch07_scoping_sre_engagements">SREエンゲージメントの範囲設定</a><ol>
+<li data-type="sect2"><a href="ch07.html#ch07_kitchen_sink">ありとあらゆる要素</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_embedded">組み込み</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_product_application">製品／アプリケーション</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_infrastructure">インフラ</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_tools">ツール</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_consulting">コンサルティング</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_blended">ブレンド型</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_scoping_considerations">スコープ設定に関する考慮事項</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch07.html#ch07_sre_for_consumers_versus_enterprises">コンシューマ向けとエンタープライズ向けのSRE</a><ol>
+<li data-type="sect2"><a href="ch07.html#ch07_engagement_commonalities">プロジェクトの共通点</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_engagement_differences">プロジェクトごとの相違点</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_organizing_teams">チームの編成</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch07.html#ch07_the_evolution_of_google_sre_s_engagement_model">Google SREのエンゲージメントモデルの進化</a><ol>
+<li data-type="sect2"><a href="ch07.html#ch07_the_early_engagement_model_prrs">初期関与モデル（PRRs）</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_a_tiered_engagement_model">段階的関与モデル</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_an_outcome_focused_approach">成果重視のアプローチ</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch07.html#ch07_case_study_outcomes_focused_engagements_in_persistent_disk">ケーススタディ：Persistent Diskにおける成果重視のエンゲージメント</a><ol>
+<li data-type="sect2"><a href="ch07.html#ch07_old_model">旧モデル</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_evolution">進化</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_results">成果</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch07.html#ch07_case_study_the_microsoft_azure_model">ケーススタディ：Microsoft Azureのモデル</a><ol>
+<li data-type="sect2"><a href="ch07.html#ch07_brief_history">沿革</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_azure_sre_evolution">Azure SREの進化</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_the_azure_sre_playbook">Azure SRE プレイブック</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_scaling_sre_in_azure">Azure における SRE のスケールアウト</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_sre_return_on_investment_roi">SREの投資対効果</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_takeaways">要点</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch07.html#id121">ディズニー・グローバルSRE：信頼性を
+「魔法」の隅々まで浸透させる</a><ol>
+<li data-type="sect2"><a href="ch07.html#id866">組み込み型SRE：トランザクション型から関係型へ</a></li>
+<li data-type="sect2"><a href="ch07.html#id867">SREとビジネスゴールの整合</a></li>
+<li data-type="sect2"><a href="ch07.html#id868">一元化されたSRE：コンテキストを失わずに信頼性をスケールさせる</a></li>
+<li data-type="sect2"><a href="ch07.html#id869">終了ではなく、方向転換するエンゲージメント</a></li>
+<li data-type="sect2"><a href="ch07.html#id870">ディズニーにおけるオンコール体制の構築方法</a></li>
+<li data-type="sect2"><a href="ch07.html#id871">我々が誤った点：リーダーシップの整合性は継続的であるべきだ</a></li>
+<li data-type="sect2"><a href="ch07.html#id122">結果</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch07.html#ch07_how_sre_collaborates_with_its_partners">SREがパートナーとのコラボレーションの仕方</a><ol>
+<li data-type="sect2"><a href="ch07.html#ch07_sre_and_product_management">SREとプロダクトマネジメント</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_service_lifecycle_engagement">サービスライフサイクルにおける関与</a></li>
+<li data-type="sect2"><a href="ch07.html#ch07_beyond_production_readiness_reviews">本番環境準備レビューを超えて</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch07.html#ch07_conclusion">結論</a></li>
+</ol></li><li data-type="part"><a href="part03.html#partiii">III. 状況認識と
+継続的な準備態勢</a></li><li data-type="chapter"><a href="ch08.html#ch08">8. サービスレベル目標</a><ol>
+<li data-type="sect1"><a href="ch08.html#ch08_the_basics_of_slos">SLOの基礎</a><ol>
+<li data-type="sect2"><a href="ch08.html#ch08_external_versus_internal">外部対内部</a></li>
+<li data-type="sect2"><a href="ch08.html#ch08_selecting_slis_and_thresholds">SLIと閾値の選択</a></li>
+<li data-type="sect2"><a href="ch08.html#id126">初心者への提言</a></li>
+<li data-type="sect2"><a href="ch08.html#ch08_why_not_100">なぜ100％ではないのか？</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch08.html#ch08_pitfalls_and_remedies_in_slo_adoption">SLO導入における落とし穴と対策</a></li>
+<li data-type="sect1"><a href="ch08.html#ch08_critical_user_journeys">重要なユーザージャーニー</a></li>
+<li data-type="sect1"><a href="ch08.html#ch08_per_customer_slos">顧客ごとのSLO</a><ol>
+<li data-type="sect2"><a href="ch08.html#ch08_the_motivation_for_per_customer_reliability">顧客ごとの信頼性を重視する理由</a></li>
+<li data-type="sect2"><a href="ch08.html#ch08_how_to_implement_per_customer_slos">顧客ごとのSLOの実装方法</a></li>
+<li data-type="sect2"><a href="ch08.html#ch08_operationalizing_per_customer_slos">顧客ごとのSLOの運用化</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch08.html#ch08_implicit_slos">暗黙のSLO</a></li>
+<li data-type="sect1"><a href="ch08.html#ch08_client_side_slos">クライアント側のSLO</a><ol>
+<li data-type="sect2"><a href="ch08.html#ch08_complex_instrumentation">複雑な計測</a></li>
+<li data-type="sect2"><a href="ch08.html#ch08_high_noise_floor">高いノイズフロア</a></li>
+<li data-type="sect2"><a href="ch08.html#ch08_undefined_denominators">未定義の分母</a></li>
+<li data-type="sect2"><a href="ch08.html#ch08_trustworthy_slis">信頼性の高いSLI</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch08.html#ch08_slo_tooling_and_support_mechanisms">SLOツールとサポート体制</a><ol>
+<li data-type="sect2"><a href="ch08.html#ch08_automatic_alert_configurations_on_slos">SLOに基づく自動アラート設定</a></li>
+<li data-type="sect2"><a href="ch08.html#ch08_slo_taxonomy">SLOの分類体系</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch08.html#ch08_measuring_slo_failure_concentration">SLOの失敗率の測定</a></li>
+<li data-type="sect1"><a href="ch08.html#ch08_weaknesses_of_the_slo_model">SLOモデルの弱点</a></li>
+<li data-type="sect1"><a href="ch08.html#ch08_additional_resources">追加リソース</a></li>
+<li data-type="sect1"><a href="ch08.html#ch08_conclusion">結論</a></li>
+</ol></li><li data-type="chapter"><a href="ch09.html#ch09">9. 可観測性と監視</a><ol>
+<li data-type="sect1"><a href="ch09.html#from-monitoring-to-observability:-a-modern-approach">監視から可観測性へ：現代的なアプローチ</a><ol>
+<li data-type="sect2"><a href="ch09.html#ch09_from_manual_to_out_of_the_box_dashboards">手動からすぐに使えるダッシュボードへ</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_from_static_thresholds_to_intelligent_alerting">静的な閾値からインテリジェントなアラートへ</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_from_investigation_to_automatic_mitigation">調査から自動的な緩和措置へ</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_moving_forward">今後の展望</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch09.html#ch09_high_availability_telemetry_versus_analytics_telemetry">高可用性テレメトリと分析用テレメトリの比較</a><ol>
+<li data-type="sect2"><a href="ch09.html#ch09_high_availability_telemetry">高可用性テレメトリ</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_analytics_telemetry">分析用テレメトリ</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_design_considerations">設計上の考慮事項</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_seamless_user_experience">シームレスなユーザ体験</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch09.html#ch09_ingestion_evolution">データ取り込みの進化</a><ol>
+<li data-type="sect2"><a href="ch09.html#ch09_to_standardize_or_not_to_standardize">標準化すべきか、すべきでないか</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_the_advent_of_opentelemetry">OpenTelemetryの登場</a></li>
+<li data-type="sect2"><a href="ch09.html#case-study:-waze-telemetry-over-time">ケーススタディ：Wazeのテレメトリの変遷</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_present_challenges_and_the_future">現在の課題と将来展望</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_the_opportunity_of_ebpf_with_observability">可観測性を備えたeBPFの機会</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_observability_of_ai_systems">AIシステムの可観測性</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch09.html#ch09_client_side_telemetry">クライアントサイドのテレメトリ</a><ol>
+<li data-type="sect2"><a href="ch09.html#ch09_why_client_monitoring">クライアント監視の意義</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_implementation">実装</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_client_telemetry_architecture_overview">クライアントテレメトリアーキテクチャの概要</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch09.html#ch09_customer_centric_monitoring">顧客中心の監視</a><ol>
+<li data-type="sect2"><a href="ch09.html#ch09_measuring_experienced_reliability">体験される信頼性の測定</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_defense_in_depth">多層防御</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch09.html#how-customer-centric-monitoring-improves-the-user-experience:-a-google-maps-case-study">顧客中心の監視がユーザ体験を向上させる仕組み：
+Google マップの事例研究</a></li>
+<li data-type="sect1"><a href="ch09.html#ch09_observability_data_value_vs_cost">可観測性データ――価値対コスト</a><ol>
+<li data-type="sect2"><a href="ch09.html#ch09_observability_data_retention">可観測性のデータ保持</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_google_s_strategic_approach_to_data_retention">データ保持に対するGoogleの戦略的アプローチ</a></li>
+<li data-type="sect2"><a href="ch09.html#horizontal-monitoring-data:-a-centralized-approach">水平監視データ：一元化されたアプローチ</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_adapting_for_the_future">将来への適応性</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch09.html#ch09_observability_data_privacy_compliance_and_security_concerns">可観測性データ：プライバシー、コンプライアンス、
+およびセキュリティ上の懸念</a><ol>
+<li data-type="sect2"><a href="ch09.html#ch09_compliance_with_regulatory_requirements">規制要件への準拠</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_data_categorization">データの分類</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_compliance_by_design">設計段階からのコンプライアンス</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_e2e_observability_privacy_and_security_considerations">エンドツーエンドの可観測性プライバシーとセキュリティに関する考慮事項</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch09.html#ch09_variation_based_monitoring_and_statistics">変動に基づく監視と統計</a><ol>
+<li data-type="sect2"><a href="ch09.html#ch09_the_imperfect_lens_of_monitoring">監視という不完全なレンズ</a></li>
+<li data-type="sect2"><a href="ch09.html#understanding-the-limits:-cardinality-and-noise">限界の理解：カーディナリティとノイズ</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_alerting_with_the_binomial_distribution">二項分布を用いたアラート発行</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_composing_slos">SLOの構成</a></li>
+<li data-type="sect2"><a href="ch09.html#extending-confidence-intervals-to-relative-metrics:-alerting-on-latencies">信頼区間を相対メトリックへ拡張する：
+遅延に基づくアラート</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch09.html#ch09_observability_and_ai">可観測性とAI</a><ol>
+<li data-type="sect2"><a href="ch09.html#ch09_ai_approaches_to_proactive_monitoring">プロアクティブな監視に向けたAIアプローチ</a></li>
+<li data-type="sect2"><a href="ch09.html#ch09_ai_for_toil_reduction">AIによるルーチン作業の軽減</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch09.html#ch09_conclusion">結論</a></li>
+</ol></li><li data-type="chapter"><a href="ch10.html#ch10">10. インシデント管理とオンコール</a><ol>
+<li data-type="sect1"><a href="ch10.html#ch10_incidents_outages_and_bugs">インシデント、サービス停止、およびバグ</a></li>
+<li data-type="sect1"><a href="ch10.html#ch10_on_call_and_incident_management">オンコールの基礎</a></li>
+<li data-type="sect1"><a href="ch10.html#ch10_structuring_an_on_call_rotation">オンコール当番表の構築</a><ol>
+<li data-type="sect2"><a href="ch10.html#ch10_optimal_paging_load">最適なページング負荷</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_hours_of_availability">稼働時間</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_response_time_to_notifications">通知への応答時間</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_system_properties">システムのプロパティ</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_customer_requirements">顧客要件</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_additional_implementation_considerations">実装に関する追加の考慮事項</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_escalation_rotations">エスカレーションのローテーション</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch10.html#ch10_incident_response_teams">インシデント対応チーム</a><ol>
+<li data-type="sect2"><a href="ch10.html#ch10_organization">組織</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_influence_on_organizational_technical_policy">組織の技術方針への影響</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_potential_drawbacks">潜在的な欠点</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_alternatives_to_irt">代替案</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch10.html#ch10_the_lifecycle_of_an_incident">インシデントのライフサイクル</a><ol>
+<li data-type="sect2"><a href="ch10.html#ch10_detection">検知</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_triage">優先順位付け</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_investigation">調査</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_mitigation">緩和</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_resolution">解決</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_learning">学習</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch10.html#ch10_collaboration_and_communication">コラボレーションとコミュニケーション</a></li>
+<li data-type="sect1"><a href="ch10.html#ch10_training_and_practice">トレーニングと能力開発</a><ol>
+<li data-type="sect2"><a href="ch10.html#ch10_the_ghost_in_the_machine">マシンの中の幽霊</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch10.html#ch10_the_role_of_ai_in_incident_response">インシデント対応におけるAIの役割</a><ol>
+<li data-type="sect2"><a href="ch10.html#ch10_detection_and_triage">検知と優先順位付け</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_outage_communication">障害時のコミュニケーション</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_investigation_2">調査</a></li>
+<li data-type="sect2"><a href="ch10.html#id682">仮説の立案</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_oncall_handoff">当直引き継ぎ</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_autonomy_in_production">本番環境における自律性</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_a_north_star_for_agent_safety">エージェントの安全のための指針</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch10.html#ch10_case_study_incident_response_and_management_at_etsy">ケーススタディ：Etsyにおけるインシデント対応と管理</a><ol>
+<li data-type="sect2"><a href="ch10.html#ch10_the_cultural_foundation">文化的基盤</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_our_incident_response_evolution">当社のインシデント対応の進化</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_incident_response_in_action">インシデント対応の実践</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_our_postmortem_process">当社の事後検証プロセス</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_lessons_for_other_organizations">他組織への教訓</a></li>
+<li data-type="sect2"><a href="ch10.html#ch10_takeaways">要点</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch10.html#ch10_conclusion">まとめ</a></li>
+</ol></li><li data-type="chapter"><a href="ch11.html#ch11">11. インシデントからの学び</a><ol>
+<li data-type="sect1"><a href="ch11.html#ch11_principles_and_practices">原則、プラクティス</a><ol>
+<li data-type="sect2"><a href="ch11.html#ch11_foundations">基礎</a></li>
+<li data-type="sect2"><a href="ch11.html#ch11_operationalizing_the_principles">原則の運用化</a></li>
+<li data-type="sect2"><a href="ch11.html#ch11_evolving_the_learning_from_incident_practices">インシデント対応の実践から得た知見の進化</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch11.html#ch11_theoretical_research_in_the_field_of_safety_science">安全科学分野における理論的研究</a><ol>
+<li data-type="sect2"><a href="ch11.html#ch11_swiss_cheese_model">スイスチーズモデル</a></li>
+<li data-type="sect2"><a href="ch11.html#ch11_risk_management_in_a_dynamic_society">ダイナミックな社会における危険性管理</a></li>
+<li data-type="sect2"><a href="ch11.html#ch11_a_tale_of_two_safeties">二つの安全の物語</a></li>
+<li data-type="sect2"><a href="ch11.html#ch11_how_complex_systems_fail">複雑系はどのように失敗するのか</a></li>
+<li data-type="sect2"><a href="ch11.html#ch11_four_concepts_for_resilience">レジリエンスのための4つの概念</a></li>
+<li data-type="sect2"><a href="ch11.html#ch11_engineering_a_safer_world">より安全な世界を築く</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch11.html#ch11_case_studies">事例研究：パリのデータセンター停止事故</a><ol>
+<li data-type="sect2"><a href="ch11.html#ch11_timeline">年表</a></li>
+<li data-type="sect2"><a href="ch11.html#ch11_interviews">インタビュー</a></li>
+<li data-type="sect2"><a href="ch11.html#ch11_analysis">分析</a></li>
+<li data-type="sect2"><a href="ch11.html#ch11_action_items">行動項目</a></li>
+<li data-type="sect2"><a href="ch11.html#ch11_outcome">成果</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch11.html#ch11_conclusion">結論</a></li>
+</ol></li><li data-type="chapter"><a href="ch12.html#ch12">12. SREのための安全工学
+STPAおよびCASTを用いた</a><ol>
+<li data-type="sect1"><a href="ch12.html#ch12_limits_of_traditional_causality_models">従来の因果関係モデルの限界</a></li>
+<li data-type="sect1"><a href="ch12.html#ch12_stamp_a_modern_causality_model_for_complex_systems">STAMP：複雑系のための現代的な因果モデル</a></li>
+<li data-type="sect1"><a href="ch12.html#ch12_stpa_and_cast_analysis_methods_based_on_stamp">STPAとCAST：STAMPに基づく分析メソッド</a><ol>
+<li data-type="sect2"><a href="ch12.html#ch12_stpa_forward_looking_hazard_analysis">STPA：将来を見据えたハザード分析</a></li>
+<li data-type="sect2"><a href="ch12.html#ch12_cast_backward_looking_accident_analysis">CAST：事後的な事故分析</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch12.html#ch12_stpa_a_method_for_anticipating_incidents">STPA：インシデントを予測するためのメソッド</a><ol>
+<li data-type="sect2"><a href="ch12.html#ch12_step_1_scope_the_analysis">ステップ1：分析範囲の特定</a></li>
+<li data-type="sect2"><a href="ch12.html#ch12_step_2_model_the_system">ステップ2：システムのモデル化</a></li>
+<li data-type="sect2"><a href="ch12.html#ch12_step_3_identify_unsafe_control_actions">ステップ3：安全でない制御行動の特定</a></li>
+<li data-type="sect2"><a href="ch12.html#ch12_step_4_build_causal_scenarios">ステップ4：因果シナリオの構築</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch12.html#ch12_stpa_maps_data_updates_approval_process">Mapsデータ更新へのSTPAの適用
+承認プロセス</a><ol>
+<li data-type="sect2"><a href="ch12.html#ch12_google_maps_incident_in_japan">日本におけるGoogleマップのインシデント</a></li>
+<li data-type="sect2"><a href="ch12.html#id687">STPAの適用</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch12.html#ch12_cast_a_new_method_for_postmortems">CAST：事後分析のための新しいメソッド</a><ol>
+<li data-type="sect2"><a href="ch12.html#ch12_the_case_of_the_misnamed_cities">都市名の誤表記事例</a></li>
+<li data-type="sect2"><a href="ch12.html#id689">CASTの適用</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch12.html#ch12_why_systems_theory_and_safety_engineering_matters_for_sre">なぜシステム理論と安全工学が
+SREにとって重要なのか</a><ol>
+<li data-type="sect2"><a href="ch12.html#ch12_why_stpa">なぜSTPAなのか？</a></li>
+<li data-type="sect2"><a href="ch12.html#ch12_why_cast">なぜCASTなのか？</a></li>
+<li data-type="sect2"><a href="ch12.html#ch12_contrasting_traditional_sre_methods_with_stpa_cast">従来のSREメソッドとSTPA/CASTの比較</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch12.html#ch12_driving_adoption_of_stpa_and_cast">STPAとCASTの導入を推進する</a><ol>
+<li data-type="sect2"><a href="ch12.html#ch12_introducing_stpa_to_your_organization">組織へのSTPA導入</a></li>
+<li data-type="sect2"><a href="ch12.html#ch12_adopting_cast_overcoming_tradition">CASTの導入：従来の慣習を打破する</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch12.html#ch12_conclusion">結論</a></li>
+</ol></li><li data-type="part"><a href="part04.html#partiv">IV. インフラの設計</a></li><li data-type="chapter"><a href="ch13.html#ch13">13. 自動化とツール</a><ol>
+<li data-type="sect1"><a href="ch13.html#ch13_levels_of_automation">自動化のレベル</a></li>
+<li data-type="sect1"><a href="ch13.html#ch13_scaling_automation">自動化のスケールアップ</a><ol>
+<li data-type="sect2"><a href="ch13.html#ch13_example_capacity_provisioning">事例：キャパシティのプロビジョニング</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_example_incident_management">事例：インシデント管理</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch13.html#ch13_when_to_automate_and_when_not_to">自動化すべき時とすべきでない時</a><ol>
+<li data-type="sect2"><a href="ch13.html#ch13_the_pitfalls">落とし穴</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_framework_for_decision_making">意思決定のためのフレームワーク</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_automation_examples">自動化の事例</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch13.html#ch13_incremental_automation">段階的な自動化</a><ol>
+<li data-type="sect2"><a href="ch13.html#ch13_from_toil_to_automation_a_practical_framework">手作業から自動化へ：実践的なフレームワーク</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_prioritization_the_automation_snowball">優先順位付け：自動化の雪だるま式効果</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_the_benefits_of_an_incremental_approach">段階的アプローチの利点</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_important_early_considerations">初期段階で考慮すべき重要性の高い点</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_the_final_stretch_and_fostering_collaboration">最終段階とコラボレーションの促進</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch13.html#ch13_co_evolution_of_distributed_systems_and_automation_at_scale">分散システムと大規模な自動化の共進化  
+at Scale</a></li>
+<li data-type="sect1"><a href="ch13.html#ch13_toil">トイル</a><ol>
+<li data-type="sect2"><a href="ch13.html#ch13_why_toil_is_a_problem">なぜ「トイル」が問題なのか</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_measuring_toil_and_defining_success">「トイル」の測定と成功の定義</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_measuring_operational_workload">運用上のワークロードの測定</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_what_success_looks_like">成功とはどのようなものか</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_effective_strategies_for_addressing_toil">「トイル」に対処するための効果的な戦略</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch13.html#ch13_toil_when_to_and_when_not_to">いつ「トイル」すべきか、いつすべきでないか</a><ol>
+<li data-type="sect2"><a href="ch13.html#ch13_when_to_toil">いつ「トイル」すべきか</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_when_not_to_toil">「トイル」すべきでない場合</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch13.html#ch13_human_factors_in_automation">自動化における人的要因</a><ol>
+<li data-type="sect2"><a href="ch13.html#ch13_user_interface">ユーザインタフェース</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_observability">可観測性</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_speed_of_operations">処理速度</a></li>
+<li data-type="sect2"><a href="ch13.html#ch13_team_implications">チームへの影響</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch13.html#ch13_conclusion">結論</a></li>
+</ol></li><li data-type="chapter"><a href="ch14.html#ch14">14. テスト</a><ol>
+<li data-type="sect1"><a href="ch14.html#ch14_testing_basics">テストの基礎</a><ol>
+<li data-type="sect2"><a href="ch14.html#ch14_models_of_testing">テストのモデル</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_test_types_defined">定義されたテストの種類</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_getting_started_with_testing">テストの始め方</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch14.html#ch14_advanced_testing">高度なテスト</a><ol>
+<li data-type="sect2"><a href="ch14.html#ch14_canaries">カナリア</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_testing_for_emergency_rollouts">緊急展開のためのテスト</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_disaster_recovery_and_resilience">災害復旧とレジリエンス</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch14.html#ch14_client_focused_change_supervision">クライアント重視の変更管理</a><ol>
+<li data-type="sect2"><a href="ch14.html#ch14_example_bad_rollout">ロールアウトの例</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_implementation">実装</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_using_this_data">このデータの活用</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_challenges_with_this_approach">このアプローチにおける課題</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_benefits_realized_by_google">Googleが実現した利点</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch14.html#ch14_fault_injection_testing">故障注入テスト</a><ol>
+<li data-type="sect2"><a href="ch14.html#ch14_limits_of_traditional_testing">従来のテストの限界</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_why_fault_injection">なぜフォールトインジェクションなのか？</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_getting_started_with_fault_injection_testing">フォールトインジェクションテストの始め方</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_testing_infrastructure">テストインフラ</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_testing_dependencies">依存関係のテスト</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_modelling_large_scale_outages">大規模なシステム障害のモデル</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch14.html#ch14_formal_methods">形式手法</a><ol>
+<li data-type="sect2"><a href="ch14.html#ch14_using_formal_methods">形式メソッドの活用</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_two_classes_of_formal_verifiers">形式検証ツールの2つの種類</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_comparing_the_two_classes">2つのアプローチの比較</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_use_of_formal_methods_at_google">Googleにおける形式メソッドの活用</a></li>
+<li data-type="sect2"><a href="ch14.html#ch14_agentic_testing">エージェント型テスト</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch14.html#ch14_conclusion">結論</a></li>
+</ol></li><li data-type="chapter"><a href="ch15.html#ch15">15. キャパシティプランニング</a><ol>
+<li data-type="sect1"><a href="ch15.html#ch15_engineering_ourselves_out_of_capacity_planning">キャパシティプランニングからの脱却</a></li>
+<li data-type="sect1"><a href="ch15.html#ch15_introduction_to_core_concepts">中核概念の導入部</a><ol>
+<li data-type="sect2"><a href="ch15.html#ch15_demand_forecasting">需要予測</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_quantify_uncertainty">不確実性の定量化</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_business_driven_demand">ビジネス主導の需要</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_supply_planning">供給計画</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch15.html#ch15_designing_for_resilience_and_risk">レジリエンスとリスクを考慮した設計</a><ol>
+<li data-type="sect2"><a href="ch15.html#ch15_understanding_traffic_requirements">トラフィック要件の把握</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_traffic_management_and_tagging">トラフィック管理とタグ付け</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_capacity_isolation_and_failure_domains">キャパシティの分離と失敗ドメイン</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_overload_mitigation_strategies">過負荷緩和戦略</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_planning_for_outages_and_incidents">停止およびインシデントへの対応計画</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch15.html#ch15_optimization_and_resource_efficiency">最適化とリソース効率性</a><ol>
+<li data-type="sect2"><a href="ch15.html#ch15_capacity_efficiency">キャパシティ効率性</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_resource_pooling_and_flex">リソースのプール化と柔軟性</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_reclaiming_stranded_capacity">遊休容量の回収</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch15.html#ch15_case_study_throwing_the_plan_out_the_window_google_meet_during_covid_19">ケーススタディ：計画を白紙に戻す
+（COVID-19 流行下の Google Meet）</a><ol>
+<li data-type="sect2"><a href="ch15.html#ch15_capacity_estimation">容量の推定</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_dependency_mapping">依存関係のマッピング</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_bottleneck_mitigation">ボトルネックの緩和</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_graceful_degradation">グレースフル・ディグラデーション</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_production_changes">本番環境の変更</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_reevaluating_sustainability">持続可能性の再評価</a></li>
+<li data-type="sect2"><a href="ch15.html#id533">得られた教訓</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch15.html#ch15_case_study_scaling_google_for_the_ai_age">ケーススタディ：AI時代に向けたGoogleのスケールアップ</a><ol>
+<li data-type="sect2"><a href="ch15.html#ch15_navigating_supply_constraints">供給制約への対応</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_maintain_an_end_to_end_perspective">エンドツーエンドの視点を維持する</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_proactive_demand_shaping">先を見越した需要形成</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_recover_stranded_capacity">遊休設備の活用</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_elasticity_via_ai_agents">AIエージェントによる弾力性の向上</a></li>
+<li data-type="sect2"><a href="ch15.html#ch15_lessons_learned">得られた教訓</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch15.html#ch15_capacity_planning_principles">キャパシティプランニングの原則</a></li>
+<li data-type="sect1"><a href="ch15.html#ch15_conclusion">結論</a></li>
+</ol></li><li data-type="chapter"><a href="ch16.html#ch16">16. データ管理</a><ol>
+<li data-type="sect1"><a href="ch16.html#ch16_legal_and_ethical_considerations">法的・倫理的配慮</a><ol>
+<li data-type="sect2"><a href="ch16.html#ch16_legal_concerns">法的懸念</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_ethical_concerns">倫理上の懸念</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch16.html#ch16_data_classification">データの分類</a><ol>
+<li data-type="sect2"><a href="ch16.html#ch16_original_data_vs_derived_data">原データと派生データ</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_identifiable_vs_non_identifiable_data">識別可能なデータと識別不可能なデータ</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_high_value_personal_data">高価値の個人データ</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch16.html#ch16_hierarchy_of_data_management">データ要件の優先順位</a><ol>
+<li data-type="sect2"><a href="ch16.html#ch16_data_integrity">データの完全性</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_data_security">データのセキュリティ</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_data_availability">データの可用性</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_data_efficiency">データの効率性</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch16.html#ch16_what_failure_scenarios_do_you_need_to_consider">どのような失敗シナリオを考慮すべきか？</a><ol>
+<li data-type="sect2"><a href="ch16.html#ch16_operator_error_or_malicious_action">オペレーターのミスや悪意のある行為</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_bad_data_written_by_applications">アプリケーションによって書き込まれた不正なデータ</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_data_destroyed_or_corrupted_by_a_storage_system">ストレージシステムによるデータの破壊または破損</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_data_unavailability_or_loss_due_to_hardware_failure">ハードウェア失敗によるデータの利用不能または損失</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_data_unavailability_or_loss_due_to_region_failure">リージョンの失敗によるデータの利用不能または損失</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch16.html#ch16_slos">SLO</a><ol>
+<li data-type="sect2"><a href="ch16.html#ch16_recovery_point_objective_rpo">リカバリポイント目標</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_restore_time_objective_rto">復旧時間目標</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_restore_window_objective_rwo">復旧ウィンドウ目標（RWO）</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch16.html#ch16_replication">レプリケーション</a><ol>
+<li data-type="sect2"><a href="ch16.html#id548">レプリケーションの利用可否を決定する際の考慮事項</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_dealing_with_the_loss_of_a_replica">レプリカの喪失への対処</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch16.html#ch16_backups_and_restores">バックアップと復元</a><ol>
+<li data-type="sect2"><a href="ch16.html#ch16_snapshots_vs_backups">スナップショットとバックアップの比較</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_point_in_time_recovery">特定時点への復旧</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_full_incremental_or_differential">フル、増分、差分のどれか？</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_smart_or_simple">スマートか、シンプルか？</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_restore_testing">復元テスト</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch16.html#ch16_backup_plan">バックアップ計画の作成</a><ol>
+<li data-type="sect2"><a href="ch16.html#ch16_the_planning_framework">計画のフレームワーク</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_keep_business_needs_in_mind_at_all_times">常にビジネスニーズを念頭に置く</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_classify_your_data_sources">データソースを分類する</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_set_the_objectives_for_each_bucket">各バケットの目的を設定する</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_decide_on_the_backup_configuration_for_each_bucket">各バケットのバックアップ構成を決定する</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_decide_how_you_will_perform_restore_testing">復元テストの実施方法を決定する</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_write_the_backup_plan">バックアップ計画を作成する</a></li>
+<li data-type="sect2"><a href="ch16.html#ch16_how_do_i_implement_a_backup_plan">バックアップ計画の実装を行う</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch16.html#ch16_data_recovery_policy">データ復旧ポリシーの作成</a></li>
+<li data-type="sect1"><a href="ch16.html#ch16_conclusion">結論</a></li>
+</ol></li><li data-type="part"><a href="part05.html#partv">V. レジリエンスのある製品と
+創発的信頼性</a></li><li data-type="chapter"><a href="ch17.html#ch17">17. レジリエンスを考慮した設計</a><ol>
+<li data-type="sect1"><a href="ch17.html#ch17_the_importance_of_resilience">レジリエンスの重要性</a><ol>
+<li data-type="sect2"><a href="ch17.html#ch17_emerging_reliability">信頼性の向上</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_higher_and_lower_probability">確率の高低</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_user_expectations">ユーザの期待</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch17.html#ch17_google_s_principles_for_reliability_and_resilience">Googleの信頼性とレジリエンスに関する原則</a><ol>
+<li data-type="sect2"><a href="ch17.html#ch17_enforcement_through_technology">技術による徹底</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_the_role_of_uniformity">均一性の役割</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch17.html#ch17_risk_management">危険性管理</a><ol>
+<li data-type="sect2"><a href="ch17.html#ch17_the_role_of_teams">チームの役割</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_the_role_of_leadership">リーダーシップの役割</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_probabilities">確率</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch17.html#ch17_change_management">変更管理</a><ol>
+<li data-type="sect2"><a href="ch17.html#ch17_progressive_rollout">段階的な導入</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_change_concurrency">同時実行数の変更</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_change_supervision">監督の変更</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_safe_mitigations">安全なリスク緩和策</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_risk_tolerance">リスク許容度</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_defense_in_depth">多層防御</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch17.html#ch17_dependency_management">依存関係管理</a><ol>
+<li data-type="sect2"><a href="ch17.html#ch17_representations_and_controls">表現と統制</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_resilience_to_dependency_failures">依存関係の失敗に対するレジリエンス</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_defense_of_dependents">依存関係の防御</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_managing_fallbacks">フォールバックの管理</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch17.html#ch17_failure_domains">失敗ドメイン</a><ol>
+<li data-type="sect2"><a href="ch17.html#ch17_type_of_failures_and_domains">失敗の種類とドメイン</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_aligning_failure_domains">障害ドメインの整合</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_recovering_failure_domains">失敗ドメインの復旧</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_preventing_loss">損失の防止</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch17.html#ch17_overload_management">過負荷管理</a><ol>
+<li data-type="sect2"><a href="ch17.html#ch17_avoiding_cascading_failures">連鎖的な失敗の回避</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_server_side_controls">サーバ側制御</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_client_side_controls">クライアント側の制御</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_isolating_overload">過負荷の隔離</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_actionable_mitigations">実行可能な緩和策</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch17.html#ch17_input_validation">入力検証</a><ol>
+<li data-type="sect2"><a href="ch17.html#ch17_validation_outcomes">妥当性確認結果</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_types_of_bad_input">不正な入力の種類</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_actionable_hardening">実行可能な強化策</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch17.html#ch17_data_resilience">データのレジリエンス</a><ol>
+<li data-type="sect2"><a href="ch17.html#ch17_deglobalize_data_loss">データ損失のグローバル化の解消</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_delete_and_undelete_data_correctly">データの削除と復元を適切に行う</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_independent_fallbacks_for_critical_data">重要データに対する独立したフォールバック</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_recover_fast_from_data_loss">データ損失からの迅速な復旧</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch17.html#ch17_qualification">認定</a><ol>
+<li data-type="sect2"><a href="ch17.html#ch17_environments_and_shifting_left">環境とシフトレフト</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_realistic_environments">現実的な環境</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_practical_validation">実用的な妥当性確認</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch17.html#ch17_emergency_mode">緊急モード</a><ol>
+<li data-type="sect2"><a href="ch17.html#ch17_incident_modes">インシデントの発生モード</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_for_system_developers">システム開発者向け</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_for_incident_responders">インシデント対応担当者向け</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_for_leadership">リーダーシップ向け</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_response_cujs">レスポンス用CUJ</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_training_and_practicing">トレーニングと演習</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch17.html#ch17_outlook">今後の展望</a><ol>
+<li data-type="sect2"><a href="ch17.html#ch17_drivers_and_costs">要因とコスト</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_taking_a_snapshot">現状把握</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_making_it_practical">実践への応用</a></li>
+<li data-type="sect2"><a href="ch17.html#ch17_failures_without_people">人がいない場合の失敗</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch17.html#ch17_conclusion">結論</a></li>
+</ol></li><li data-type="chapter"><a href="ch18.html#ch18">18. SREにおけるプラットフォームエンジニアリング</a><ol>
+<li data-type="sect1"><a href="ch18.html#ch18_platform_engineering">プラットフォームエンジニアリング</a><ol>
+<li data-type="sect2"><a href="ch18.html#ch18_what_is_a_platform">プラットフォームとは何か</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_curating_solutions">解決策のキュレーション</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_platform_policies">プラットフォームのポリシー</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch18.html#ch18_platforms_as_gardens">「ガーデン」としてのプラットフォーム</a><ol>
+<li data-type="sect2"><a href="ch18.html#ch18_complexity">複雑さ</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_abstractions_and_coupling">抽象化と結合</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_control_direct_and_indirect">制御：直接的および間接的</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_choices_and_cognitive_load">選択と認知的負荷</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_incentives_rule_everything_around_us">インセンティブが私たちの周りのすべてを支配している</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_paths_and_guardrails">パスとガードレール</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_exceptions">例外</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_feedback">フィードバック</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_from_gardens_to_ecosystems">庭園から生態系へ</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch18.html#ch18_platforms_as_ecosystems">エコシステムとしてのプラットフォーム</a><ol>
+<li data-type="sect2"><a href="ch18.html#ch18_shifting_left_and_shifting_down">シフト・レフトとシフト・ダウン</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_effectiveness">有効性</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch18.html#ch18_frameworks">フレームワーク</a></li>
+<li data-type="sect1"><a href="ch18.html#ch18_seeing_like_a_state_machine">ステートマシン的な視点</a><ol>
+<li data-type="sect2"><a href="ch18.html#ch18_legibility_and_introspection">可読性と内省</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_remediation">修復</a></li>
+<li data-type="sect2"><a href="ch18.html#ch18_green_fields_and_brown_fields">グリーンフィールドとブラウンフィールド</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch18.html#ch18_conclusion">結論</a></li>
+</ol></li><li data-type="part"><a href="part06.html#partvi">VI. 展望</a></li><li data-type="chapter"><a href="ch19.html#ch19">19. 転換点にあるSRE</a><ol>
+<li data-type="sect1"><a href="ch19.html#ch19_the_software_development_lifecycle">ソフトウェア開発ライフサイクル</a><ol>
+<li data-type="sect2"><a href="ch19.html#ch19_the_sdlc_and_non_functional_attributes">SDLCと非機能要件</a></li>
+<li data-type="sect2"><a href="ch19.html#ch19_the_sdlc_under_tension_and_transition">緊張と移行下におけるSDLC</a></li>
+<li data-type="sect2"><a href="ch19.html#ch19_the_social_sdlc">ソーシャルSDLC</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch19.html#ch19_production_work_in_the_era_of_ai_dev">AI開発時代の本番運用</a><ol>
+<li data-type="sect2"><a href="ch19.html#ch19_the_rate_of_change">変化の速度</a></li>
+<li data-type="sect2"><a href="ch19.html#ch19_strategic_incoherence_and_technical_debt">戦略的な一貫性の欠如と技術的負債</a></li>
+<li data-type="sect2"><a href="ch19.html#ch19_versioning">バージョン管理</a></li>
+<li data-type="sect2"><a href="ch19.html#ch19_staging_and_test_environments">ステージングおよびテスト環境</a></li>
+<li data-type="sect2"><a href="ch19.html#ch19_production_debugging">本番環境でのデバッグ</a></li>
+<li data-type="sect2"><a href="ch19.html#ch19_incidents">インシデント</a></li>
+<li data-type="sect2"><a href="ch19.html#ch19_skill_erosion">スキルの低下</a></li>
+<li data-type="sect2"><a href="ch19.html#ch19_observability_and_monitoring">可観測性と監視</a></li>
+<li data-type="sect2"><a href="ch19.html#ch19_formal_methods">形式手法</a></li>
+<li data-type="sect2"><a href="ch19.html#ch19_leadership_and_the_interpretation_of_value">リーダーシップと価値の解釈</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch19.html#ch19_conclusion">まとめ</a></li>
+</ol></li><li data-type="chapter"><a href="ch20.html#ch20">20. SREがAIをどのように支えるか</a><ol>
+<li data-type="sect1"><a href="ch20.html#ch20_core_ml_concepts">Core MLの概念</a></li>
+<li data-type="sect1"><a href="ch20.html#ch20_delivering_ai_and_ml_systems">AIおよびMLシステムの提供</a><ol>
+<li data-type="sect2"><a href="ch20.html#ch20_application_and_agents">アプリケーションとエージェント</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_model_serving">モデルサービング</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_model_creation">モデル作成</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch20.html#ch20_how_sre_supports_ai_workloads">SREがAIワークロードをどのようにサポートするか</a><ol>
+<li data-type="sect2"><a href="ch20.html#ch20_service_level_objectives_in_ai_systems">AIシステムにおけるサービスレベル目標</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_ai_reliability">AIの信頼性</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_practical_observability_and_capacity_challenges">実用的な可観測性と処理能力に関する課題</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_launching_an_ai_feature">AI機能のリリース</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch20.html#ch20_how_sre_qualifies_new_architectures_and_models">SREが新しいアーキテクチャやモデルを検証する方法</a><ol>
+<li data-type="sect2"><a href="ch20.html#ch20_product_lifecycle_integration">製品ライフサイクルへの統合</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_continuous_hardware_qualification">継続的なハードウェア認定</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_what_it_means_for_accelerators_to_be_slo_eligible">アクセラレータがSLOの対象となることの意味</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_qualification_of_candidate_models">候補モデルの認定</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_ai_workflow_evaluation">AIワークフローの評価</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch20.html#ch20_utilization_efficiency_and_capacity_planning">稼働率、効率性、およびキャパシティプランニング</a><ol>
+<li data-type="sect2"><a href="ch20.html#ch20_accelerator_utilization_and_the_loss_framework">アクセラレータの稼働率と損失フレームワーク</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_centralized_fleet_management_to_enable_agility">俊敏性を実現する一元化されたフリート管理</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_accelerator_hardware_fungibility">アクセラレータ・ハードウェアの互換性</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_automating_capacity_planning">キャパシティ計画の自動化</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_scheduling_primitives">スケジューリングプリミティブ</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_job_specific_optimizations">ジョブ固有の最適化</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch20.html#ch20_energy_consumption_and_sustainability">エネルギー消費と持続可能性</a><ol>
+<li data-type="sect2"><a href="ch20.html#ch20_shifting_landscape">変化する状況</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_power_oversubscription">電力のオーバーサブスクリプション</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_slos">SLO</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_optimization_principles">最適化の原則</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_safety_principles">安全の原則</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch20.html#ch20_security_and_compliance">セキュリティとコンプライアンス</a><ol>
+<li data-type="sect2"><a href="ch20.html#ch20_threats_and_challenges">脅威と課題</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_scaling_through_the_platform">プラットフォームを通じたスケーリング</a></li>
+<li data-type="sect2"><a href="ch20.html#ch20_enhanced_observability_for_ai_security">AIセキュリティのための可観測性の強化</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch20.html#ch20_conclusion">まとめ</a></li>
+</ol></li><li data-type="chapter"><a href="ch21.html#ch21">21. AIがSREを支える仕組み</a><ol>
+<li data-type="sect1"><a href="ch21.html#ch21_complexity_scale_and_risk">複雑さ、規模、およびリスク</a></li>
+<li data-type="sect1"><a href="ch21.html#ch21_structuring_for_evolution">進化を見据えた構造化</a></li>
+<li data-type="sect1"><a href="ch21.html#ch21_the_hierarchy_of_production_health">本番環境の健全性の階層</a></li>
+<li data-type="sect1"><a href="ch21.html#ch21_psychological_safety_and_continuous_improvement">社会技術的基礎</a><ol>
+<li data-type="sect2"><a href="ch21.html#ch21_the_role_of_humans">人間の役割</a></li>
+<li data-type="sect2"><a href="ch21.html#ch21_safety_and_reliability_of_ai_solutions">AI解決策の安全性と信頼性</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch21.html#ch21_situational_awareness">状況認識</a><ol>
+<li data-type="sect2"><a href="ch21.html#ch21_from_metrics_to_meaning">メトリックから意味へ</a></li>
+<li data-type="sect2"><a href="ch21.html#ch21_case_study_detectr">事例研究：Detectr</a></li>
+<li data-type="sect2"><a href="ch21.html#ch21_ai_impact_assessment">AI影響評価</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch21.html#ch21_emergency_preparedness">継続的な備え</a><ol>
+<li data-type="sect2"><a href="ch21.html#ch21_managing_incident_complexity">インシデントの複雑さの管理</a></li>
+<li data-type="sect2"><a href="ch21.html#ch21_mitigation_vs_root_cause_analysis">緩和策と根本原因分析の比較</a></li>
+<li data-type="sect2"><a href="ch21.html#ch21_learning_from_failure">失敗から学ぶ</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch21.html#ch21_infrastructure_design">インフラ設計</a><ol>
+<li data-type="sect2"><a href="ch21.html#ch21_adaptive_change_management">適応型変更管理</a></li>
+<li data-type="sect2"><a href="ch21.html#ch21_the_elimination_of_toil">無駄な作業の排除</a></li>
+<li data-type="sect2"><a href="ch21.html#ch21_verifying_resilience">レジリエンスの検証</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch21.html#ch21_resilient_products">レジリエントな製品</a><ol>
+<li data-type="sect2"><a href="ch21.html#ch21_ai_as_an_sre_force_multiplier">SREの戦力を倍増させるAI</a></li>
+<li data-type="sect2"><a href="ch21.html#ch21_ai_design_and_launch_reviews">AIの設計およびリリースレビュー</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch21.html#ch21_emergent_reliability">創発的信頼性</a><ol>
+<li data-type="sect2"><a href="ch21.html#ch21_the_path_to_autonomy">自律性への道</a></li>
+<li data-type="sect2"><a href="ch21.html#ch21_case_study_ai_operator">ケーススタディ：AIオペレーター</a></li>
+<li data-type="sect2"><a href="ch21.html#ch21_the_organizational_shift">組織の変革</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch21.html#ch21_conclusion">まとめ</a></li>
+</ol></li><li data-type="chapter"><a href="ch22.html#ch22">22. 多様な環境におけるSRE</a><ol>
+<li data-type="sect1"><a href="ch22.html#ch22_sre_when_faced_with_staffing_and_organizational_constraints">人員や組織上の制約に直面した際のSRE</a><ol>
+<li data-type="sect2"><a href="ch22.html#ch22_the_solo_sre_surviving_and_scaling_sre_in_a_startup_or_as_part_of_a_new_and_small_team">単独のSRE：スタートアップや小規模な新チームにおいてSREを継続・拡大させる</a></li>
+<li data-type="sect2"><a href="ch22.html#ch22_sre_applied_in_hybrid_and_legacy_environments">ハイブリッド環境およびレガシー環境におけるSREの適用</a></li>
+<li data-type="sect2"><a href="ch22.html#ch22_organizational_process_and_access_constraints">組織、プロセス、およびアクセスに関する制約</a></li>
+<li data-type="sect2"><a href="ch22.html#ch22_technical_constraints_and_obstacles">技術的な制約と障害</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch22.html#ch22_real_world_examples">実世界の実例</a><ol>
+<li data-type="sect2"><a href="ch22.html#ch22_case_study_rapidly_scaling_b2b_saas_startup">ケーススタディ：急速に拡大するB2B SaaSスタートアップ</a></li>
+<li data-type="sect2"><a href="ch22.html#ch22_case_study_large_multinational_investment_and_consumer_bank">ケーススタディ：大手多国籍投資・コンシューマ向け銀行</a></li>
+<li data-type="sect2"><a href="ch22.html#ch22_case_study_large_scale_mortgage_lender">ケーススタディ：大規模な住宅ローン業者</a></li>
+<li data-type="sect2"><a href="ch22.html#ch22_sre_managing_real_world_safety_an_example_with_waymo">SREによる実世界での安全性管理：Waymoを例に</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch22.html#ch22_sre_for_security_and_privacy">セキュリティとプライバシーのためのSRE</a><ol>
+<li data-type="sect2"><a href="ch22.html#ch22_it_disruptions_after_crowdstrike_software_update">Crowdstrikeのソフトウェア更新後に発生したIT障害</a></li>
+<li data-type="sect2"><a href="ch22.html#ch22_log4jvulnerability">Log4jの脆弱性</a></li>
+</ol></li>
+<li data-type="sect1"><a href="ch22.html#ch22_conclusion">結論</a></li>
+</ol></li><li data-type="chapter"><a href="ch23.html#ch23">23. SREの未来</a><ol>
+<li data-type="sect1"><a href="ch23.html#ch23_what_won_t_change">変わらないもの</a></li>
+<li data-type="sect1"><a href="ch23.html#ch23_what_is_transforming">何が変換をもたらしているのか</a><ol>
+<li data-type="sect2"><a href="ch23.html#ch23_shift_left_turns_into_shift_down">「シフト・レフト」が「シフト・ダウン」に変わる</a></li>
+<li data-type="sect2"><a href="ch23.html#ch23_risk_as_a_leading_indicator_of_reliability">信頼性の先行指標としてのリスク</a></li>
+<li data-type="sect2"><a href="ch23.html#ch23_evolving_the_practice_of_sre_with_ai">AIを活用したSREの実践の進化</a></li>
+</ol></li>
+</ol></li><li data-type="appendix"><a href="app01.html#appa">A. トレーニング投資のROIの算出</a></li><li data-type="appendix"><a href="app02.html#appb">B. SREチーム憲章のテンプレート</a><ol>
+<li data-type="sect1"><a href="app02.html#appn_organizational_structures_appendix_x_team_name_charter">&lt;チーム名&gt;の憲章</a><ol>
+<li data-type="sect2"><a href="app02.html#appn_organizational_structures_appendix_x_mission">ミッション</a></li>
+<li data-type="sect2"><a href="app02.html#appn_organizational_structures_appendix_x_scope">範囲</a></li>
+<li data-type="sect2"><a href="app02.html#appn_organizational_structures_appendix_x_services">サービス</a></li>
+<li data-type="sect2"><a href="app02.html#appn_organizational_structures_appendix_x_success">実績</a></li>
+<li data-type="sect2"><a href="app02.html#appn_organizational_structures_appendix_x_values">価値観</a></li>
+</ol></li>
+</ol></li><li data-type="appendix"><a href="app03.html#appd">C. SREチーム憲章のチーム事例</a><ol>
+<li data-type="sect1"><a href="app03.html#appn_organizational_structures_appendix_charter_x3_gshoe_sre_charter">gShoe SRE 憲章</a><ol>
+<li data-type="sect2"><a href="app03.html#appn_organizational_structures_appendix_charter_x3_mission">ミッション</a></li>
+<li data-type="sect2"><a href="app03.html#appn_organizational_structures_appendix_charter_x3_scope">事業範囲</a></li>
+<li data-type="sect2"><a href="app03.html#appn_organizational_structures_appendix_charter_x3_services">サービス</a></li>
+<li data-type="sect2"><a href="app03.html#appn_organizational_structures_appendix_charter_x3_success">成功</a></li>
+<li data-type="sect2"><a href="app03.html#id993">価値観</a></li>
+</ol></li>
+</ol></li><li data-type="appendix"><a href="app04.html#appc">D. 生産会議議事録の例</a></li><li data-type="appendix"><a href="app05.html#appe">E. SLOの構成における数学的アプローチ</a><ol>
+<li data-type="sect1"><a href="app05.html#appn_observability_and_monitoring_appendix_x_serial_dependencies">直列依存関係</a></li>
+<li data-type="sect1"><a href="app05.html#parallel-dependencies-with-hedging">並列依存関係（ヘッジ付き）</a></li>
+</ol></li><li data-type="appendix"><a href="app06.html#appf">F. 遅延アラートの数学的根拠</a></li><li data-type="appendix"><a href="app07.html#appg">G. 現代の可観測性：統計と機械学習</a><ol>
+<li data-type="sect1"><a href="app07.html#appn_observability_and_monitoring_appendix_x2_a_statistical_approach_for_error_rates">エラー率に対する統計的アプローチ</a></li>
+<li data-type="sect1"><a href="app07.html#appn_observability_and_monitoring_appendix_x2_handling_cyclical_metrics_with_machine_learning">機械学習を用いた周期的メトリックの取り扱い</a></li>
+<li data-type="sect1"><a href="app07.html#a-cost-effective-application:-post-alert-analysis">費用対効果の高いアプリケーション：アラート発生後の分析</a></li>
+</ol></li><li data-type="index"><a href="ix01.html#id814">索引</a></li><li data-type="colophon"><a href="colophon01.html#id815">編集者について</a></li></ol></nav></body></html>

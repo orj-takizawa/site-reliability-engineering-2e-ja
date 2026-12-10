@@ -1,0 +1,1726 @@
+<!--?xml version="1.0" encoding="utf-8"?--><!DOCTYPE html>
+<html lang="ja" xml:lang="ja" xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>データ管理</title><link href="epub.css" rel="stylesheet" type="text/css"/></head><body data-type="book"><section data-pdf-bookmark="Chapter 16. Data Management" data-type="chapter" epub:type="chapter"><div class="chapter" id="ch16">
+<h1><span class="label">第16章 データ </span>管理</h1><div data-type="note"><p>この作品はAIを使って翻訳されている。ご意見、ご感想をお待ちしている：<a href="mailto:translation-feedback@oreilly.com">translation-feedback@oreilly.com</a></p></div>
+<p class="byline">ジョン・トビン、ビクトリア・ワン著<br/>
+<span class="keep-together">ガレット・ホルタウスとの</span>共著</p>
+<p>データ管理とは、ユーザや
+企業があなたに託したデータを、倫理的かつ法的に適切に管理しつつ、
+企業がユーザにサービスと価値を提供できるようにするプロセスである。データは
+企業にとって最も貴重な資産の一つであり、適切な保護措置と敬意をもって
+扱われる必要がある。</p>
+<p>多くの企業は、何か問題が発生するまで
+データ管理について十分に考えていないが、それはまるで馬が逃げ出した後に
+厩舎の扉を閉めるようなもので、その時点で気にかけ始めても手遅れだ。 データ
+管理の失敗は、他の種類の失敗とは根本的に異なる。
+なぜなら、その是正ははるかに困難であり、多くの場合不可能だからだ。有効なバックアップがなければ、データの
+損失は永久的なものとなり、データが外部に流出してしまうと、データ
+セキュリティ侵害を元に戻すことはできない。データ損失やデータセキュリティ侵害によって引き起こされる信頼
+や評判へのダメージは甚大であり、回復に何年もかかる場合があり、そもそも回復が可能かどうかさえ定かではない。 不適切なデータ管理の実例は
+数え切れないほどあるため、ここでは代わりに、
+データ管理を極めてうまく行っていた企業の事例に焦点を当てる。9.11の同時多発テロの際、Aonの
+ワールドトレードセンター内のオフィスは破壊されたが、同社の優れたデータ
+管理計画のおかげで、データ損失を一切生じさせることなく、数時間以内に
+業務を再開することができた。</p>
+<p>この章では、GoogleのSREによる実世界の知見を用いて、堅牢なデータ戦略を構築する方法を解説する。技術的な内容にすぐに飛びつきたくなるかもしれないが、データ管理は常にビジネス上のニーズと法的要件を最優先に満たさなければならない。取り上げるトピックは以下の通りだ：</p>
+<ul>
+<li>
+<p>データ管理を組織的および法的要件に整合させる</p>
+</li>
+<li>
+<p>適切な管理戦略を適用するためのデータの分類</p>
+</li>
+<li>
+<p>データの健全性を保護し、脅威から守る</p>
+</li>
+<li>
+<p>リスクの特定と、それらを緩和するために用いられるエンジニアリングテクニック</p>
+</li>
+<li>
+<p>成功を測定するために必要な中核的なSREメトリックの定義</p>
+</li>
+<li>
+<p>レプリケーション、バックアップ、復元を活用してデータのアクセシビリティを確保する</p>
+</li>
+<li>
+<p>低コストを維持しつつ、実行可能なバックアップ計画、データ復旧プロセス、および復旧ポリシーを策定する</p>
+</li>
+</ul>
+<p>本章は、Googleの
+最大規模のインフラサービスの一つであるBigtableを運用するSREたちによって執筆された。Bigtableは10エクサバイトのデータを保存し、
+1秒あたり70億件のクエリを受け付けているため、データ管理の様々な側面について論じる中で、
+Bigtableについても触れていく。</p>
+<section data-pdf-bookmark="Legal and Ethical Considerations" data-type="sect1"><div class="sect1" id="ch16_legal_and_ethical_considerations">
+<h1>法的および倫理的配慮</h1>
+<p>データを扱う際には、まずビジネス上、
+法的要件、および倫理的な要件について考える必要がある。それらを把握した上で、
+技術的な解決策を決定することができる。 これらの懸念事項の一部は、
+業界、国、および／または地域によって異なる。また、
+データの感度（例えば、個人識別可能情報（PII）が含まれているかどうか）によって異なるものもある。その他、特に倫理的配慮（<a data-type="xref" href="#ch16_ethical_concerns">「倫理的懸念」</a>を参照）については、自社の価値観や
+企業文化に直接影響を受ける。</p>
+<section data-pdf-bookmark="Legal Concerns" data-type="sect2"><div class="sect2" id="ch16_legal_concerns">
+<h2>法的注意事項</h2>
+<p>我々は弁護士ではない。したがって、法的助言を行うことはしないが、
+データの発生源、物理的な保存場所、および処理が行われる
+各管轄区域における法的要件（これらはしばしば異なる）を
+確認し、それらを確実に遵守するよう推奨する。組織としては、
+この分野に精通した法律顧問を起用すべきである。 ここでは考慮すべき事項について
+簡単な指針を示すが、決してこれが
+網羅的なリストであるとは見なしてはならない。</p>
+<section data-pdf-bookmark="Age of your users" data-type="sect3"><div class="sect3" id="ch16_age_of_your_users">
+<h3>ユーザの年齢</h3>
+<p>一部の法域<a data-primary="data management" data-secondary="legal issues" data-tertiary="user age" data-type="indexterm" id="id2311"></a><a data-primary="legal issues, data management" data-type="indexterm" id="lgliss_datman"></a> では、未成年者と成人に関するユーザデータの
+取り扱いを区別することを義務付ける法律がある。多くの法域では、未成年者から
+収集するデータを、サービスの提供に不可欠なデータのみへと最小限に抑え、
+利用規約を未成年者に対して明確かつ平易な言葉で提示し、
+未成年者に関するデータの処理を制限し、未成年者の振る舞いプロファイルの
+作成を控える必要がある。</p>
+<p>例えば、米国の「児童オンラインプライバシー保護法（COPPA）」は、
+Webサイトやアプリが13歳未満の児童にサービスを提供する場合に
+適用される。企業が13歳未満の児童からデータを収集するには、事前に
+成人から確認可能な同意を得なければならない。</p>
+</div></section>
+<section data-pdf-bookmark="Data retention" data-type="sect3"><div class="sect3" id="ch16_data_retention">
+<h3>データの保存</h3>
+<p>多くの法域<a data-primary="data management" data-secondary="legal issues" data-tertiary="data retention" data-type="indexterm" id="id2312"></a> では、データ保持に関する法律が定められており、例えば、
+処理後のデータを保存しないことや、ユーザから削除のリクエストが
+あった後、限られた期間内にデータを完全に削除することを
+義務付けている。削除に十分な時間を確保するためには、データ
+処理と保存のさまざまな段階を明確に理解する必要がある。
+完全な削除にはバックアップの有効期限切れも含まれるため、バックアップの最大保存期間が制限される可能性がある。また、違反を検知するために、データの保存期間
+および各段階での削除の進捗状況を監視し、
+違反の原因を調査・修正するためのエンジニアリング時間を
+予算に組み込む必要がある。データ保存規制に完全に
+準拠するために、製品に変更を加える必要さえあるかもしれない。 例えば、製品に
+共有機能があり、再共有をサポートしている場合、ユーザが
+共有データを削除した際、製品側でも再共有されたデータが削除されるか。これは
+法域によって異なる可能性があるため、法務チームに確認すべきだ。監査は
+特に中小企業にとって費用がかかるため、監査人に対して
+コンプライアンスを可能な限り容易かつ低コストで証明できるよう、
+システムやプロセスを設計することが重要だ。</p>
+<p>役立つテクニックとしては、以下のようなものがある：</p>
+<dl>
+<dt>ソフト削除とハード削除のサポート</dt>
+<dd>
+<p>要件やデータ保持ポリシーに応じて、2つの削除オプションをサポートすることが望ましい場合がある。ソフト削除では、削除された項目は削除済みとしてマークされるため、検索結果には表示されなくなるが、データベースやストレージシステム内には物理的に残ったままとなる。これにより、必要に応じてその項目を復元することがはるかに容易になる。ハード削除では、削除された項目に関連するすべてのデータがストレージシステムから完全に削除されるため、復元は不可能となる。</p>
+</dd>
+<dt>有効期間（TTL）の設定</dt>
+<dd>
+<p>一部のストレージシステムでは、個々のデータオブジェクトの作成時または更新時にTTLを設定できるため、TTLが期限切れになるとシステムが
+自動的にそれらをクリーニングできるようになる。
+理想的には、ストレージシステムはこれをソフト削除として実装し、必要に応じて後でその項目を復元できるようにする。誤ったTTLが設定されたデータが削除されないよう、TTLのクリアや
+変更方法を確実に把握しておく必要がある。また、TTLによる削除を完全に無効にする仕組みを用意しておくことも望ましい。削除がどの程度タイムリーに行われているか、およびサービスへの影響（つまり、アプリケーションがこのデータに依存しているかどうか）を測定しておく必要がある。</p>
+</dd>
+</dl>
+<p>ご存知かもしれない関連規制として、<a data-primary="European Union's General Data Protection Regulation (GDPR)" data-type="indexterm" id="id2313"></a><a data-primary="GDPR (European Union's General Data Protection Regulation)" data-type="indexterm" id="id2314"></a>欧州連合の一般データ保護規則（GDPR）がある。これは、個人が自身の個人データの利用方法についてより大きな管理権限を行使できるようにすることを目的としている。GDPRは、組織がこのデータを収集、処理、保存、共有する方法に関する詳細な規則を定めている。これに違反した場合、最大2,000万ユーロ、または組織の全世界年間売上高の4％のいずれか高い方の多額の罰金に加え、評判の低下を招く恐れがある。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="id2315">
+<h1>ケーススタディ：GoogleのBigtableにおけるデータ保持</h1>
+<p>Googleの社内向けBigtableサービス（<a data-primary="Google" data-secondary="Bigtable data retention case study" data-type="indexterm" id="id2316"></a><a data-primary="Bigtable (distributed storage system)" data-secondary="data retention case study" data-type="indexterm" id="id2317"></a>）は、データ削除に関して2つのSLOを提供している。
+「<em>fast</em>SLO」は、すべてが正常に動作している場合にユーザが期待できる
+パフォーマンスであり、「<em>eventual</em>SLO」は、障害が発生した場合でも
+Bigtableが保証するパフォーマンスである（例：ユーザが受信する負荷に対して
+Bigtableのリソースを過小にプロビジョニングしていた場合など）。eventual SLOを達成するには
+Bigtableがユーザ向けのトラフィックよりも削除を優先する必要があり、この振る舞いの変更は
+GDPR準拠のために特別に実装されたものである。
+これらのSLOを提供することで、上流のアプリケーション開発者はこれらの
+期待値を製品に組み込み、エンドツーエンドのコンプライアンス達成を確実にすることができる。これらのSLOは、Bigtable SREチームが、基盤となるデータストレージシステムを運用するチームや、Bigtableを利用する最大規模のアプリケーションのステークホルダーと連携して
+決定したものである。</p>
+<p><a href="https://oreil.ly/CO1nc">当初の設計では</a>、Bigtableは
+メタデータの一部としてユーザデータから一部のテキストを保存していた。
+このユーザデータが適時に削除されるよう、Bigtableの管理処理に大幅な変更が加えられた。</p>
+</div></aside>
+</div></section>
+<section data-pdf-bookmark="Data residency" data-type="sect3"><div class="sect3" id="ch16_data_residency">
+<h3>データの保存地</h3>
+<p>多くの法域<a data-primary="data management" data-secondary="legal issues" data-tertiary="data residency" data-type="indexterm" id="id2318"></a>では、データ居住地に関する法律が定められている。データの
+発生元、保存・処理場所、および緊急事態における
+取り扱い方法について検討する必要がある。 Google Cloudには、「ハリケーンポリシー」があり、
+顧客がデータ居住地法の適用対象であると指定したデータについて、
+データ居住地に関する約束に違反しないよう確保している。このポリシーでは、
+SREに対し、地域制限のあるデータを扱う際、
+そのデータを移動しようと試みてはならないと指示している。移動を試みると、一部の顧客にとって法律違反となる可能性があるためだ。そうした顧客は、法律違反をするよりは
+データが復元不能な状態で失われることを望むため、当社はこうしたコンプライアンス条件下でのデータ損失を容認している。
+ただし、データ居住要件の対象とならないデータについては、
+その安全性を確保するために必要であれば、当然ながら
+移動させるために最善を尽くす。データのセキュリティが
+データ管理において重要な側面である理由については、
+<a data-type="xref" href="#ch16_data_security">「データセキュリティ」</a>を参照のこと。</p>
+<p>例えば、デジタル先進国の中には、
+機密性の高い政府データが国境を越えて流出することを制限する規則を設けている国もある。
+インフラの観点から見ると、この10年間で、<a data-primary="digital sovereignty" data-type="indexterm" id="id2319"></a>デジタル主権が
+注目されるようになった。欧州では、複数の国（フランス、ドイツ、
+イタリアなど）が、ハイパースケーラー自身ではなく
+国家レベルで管理される主権クラウドの運用を開始している。その目的は、
+データガバナンスと管理に関連する地政学的リスクを緩和することにある。</p>
+</div></section>
+<section data-pdf-bookmark="Restrictions on usage of data" data-type="sect3"><div class="sect3" id="ch16_restrictions_on_usage_of_data">
+<h3>データの利用に関する制限</h3>
+<p>多くの法域<a data-primary="data management" data-secondary="legal issues" data-tertiary="data usage" data-type="indexterm" id="datman_legiss_datus"></a> では、ユーザデータを当初の収集目的とは異なる
+目的で使用することに対して制限を設けている。互いに大きく異なる製品を
+保有している場合、それぞれのデータを分離して管理し、取得目的を記録
+しておく必要がある。
+データの構造によっては、再構築や分離が必要になる場合もあるし、
+アプリケーションを、データへの直接アクセスから、アクセスを許可するかどうかを
+判断するポリシーを決定できるプロキシを経由したアクセスへと移行させる
+必要がある場合もある。Google Cloudも、社内の
+ストレージやデータベースシステムも、アクセスを認可する
+複雑なポリシーベースの制御機能を備えている。これらのポリシーは、保存しているデータを
+理解しているユーザ自身が定義する。</p>
+<p>EUの「<a data-primary="Digital Markets Act (DMA)" data-type="indexterm" id="id2320"></a><a data-primary="DMA (Digital Markets Act)" data-type="indexterm" id="id2321"></a>」デジタル市場法（DMA）の規定の一つは、企業の異なる部門間での
+データ共有を許可するかどうかを制限している。 YouTube Musicのユーザは、
+より適切なレコメンデーションを受け取るために音楽の好みを
+提供しているが、ユーザが明示的に
+許可しない限り、それらの好みはGoogle Adsでは使用されない。同様に、米国の医療保険の相互運用性と
+説明責任に関する法律（HIPAA）は、
+患者本人による認可<a data-primary="data management" data-secondary="legal issues" data-startref="datman_legiss_datus" data-tertiary="data usage" data-type="indexterm" id="id2322"></a><a data-primary="legal issues, data management" data-startref="lgliss_datman" data-type="indexterm" id="id2323"></a>がない限り、患者データへのアクセスを制限している。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Ethical Concerns" data-type="sect2"><div class="sect2" id="ch16_ethical_concerns">
+<h2>倫理上の懸念</h2>
+<p><a data-primary="data management" data-secondary="ethics" data-type="indexterm" id="datman_eth"></a><a data-primary="ethics, data management" data-type="indexterm" id="id2324"></a> <em>『ダンジョンズ＆ドラゴンズ』</em>のキャラクターのアライメント（<a data-type="xref" href="#ch16_fig01">図
+16-1参照</a>）について聞いたことがあるかもしれない。これは、三目並べ風のミーム
+形式として人気を博している概念だ。 この概念は、キャラクターの倫理観を「善対悪」と「秩序対混沌」という2つの軸で分類するものだ。したがって、例えば、
+決して法律を破らないキャラクターであっても、<em>「秩序の善</em>」、<em>「秩序の
+中立</em>」、あるいは<em>「秩序の悪</em>」のいずれかになり得る：</p>
+<ul>
+<li>
+<p>「法に忠実な善」のキャラクターは、単に法律に従うだけでなく、
+利他的な決断を下し、他者を助けるために犠牲を払う。</p>
+</li>
+<li>
+<p>「秩序中立」のキャラクターは、積極的に人を搾取することはないが、
+人を助けるために犠牲を払うこともない。</p>
+</li>
+<li>
+<p>「秩序悪」のキャラクターは法律には従うが、他者にどれほどの犠牲が及ぼうと、常に
+自分自身の利点になる選択をする。</p>
+</li>
+</ul>
+<figure><div class="figure" id="ch16_fig01">
+<img alt="Alignment chart illustrating the spectrum from Lawful Good to Chaotic Evil, highlighting moral and ethical decision-making." src="assets/sre2_1601.png"/>
+<h6><span class="label">図16-1. </span><span class="plain">『ダンジョンズ＆ドラゴンズ』</span>の
+<span class="label">アライメント表 </span>（画像<a href="https://oreil.ly/mzysc">はウィキメディアより</a>転載）</h6>
+</div></figure>
+<p>「秩序の善」を目指そう。「秩序の悪」には絶対にならないこと。
+任されたデータの活用法の中には、
+合法ではあるものの、倫理的とは言えないものが出てくるだろう。ユーザが明示的に
+求めていないことを、ユーザにとって有益だと考えて実行するのは、リスクを伴う（だから
+まずはユーザに確認することを検討しよう！）。 ユーザが求めていないことを行い、
+それが自分だけに利点をもたらす場合、データの使い道が
+発見された際にユーザがどう反応するかを考えてみるべきだ。こうした状況は、
+ネガティブな報道やユーザの信頼喪失につながり、ブランドの評判にも影響を及ぼしてきた。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Data Classification" data-type="sect1"><div class="sect1" id="ch16_data_classification">
+<h1>データの分類</h1>
+<p>データには、比較的取るに足らないものから、財務記録や病歴といった極めて
+機密性の高い情報まで、幅広い種類がある（<a data-primary="data management" data-secondary="data classification" data-type="indexterm" id="id2325"></a><a data-primary="data classification" data-type="indexterm" id="id2326"></a>）。データの価値は、
+その取り扱いにおいてどの程度の注意を払うべきかに影響する。ゲームのハイスコアを失うことは、実世界に深刻な影響を及ぼしかねない財務データを失うことよりも、はるかに被害が小さい。 データの真の価値は所有者によってのみ
+決定されるが、合理的な一般化は可能だ。
+例えば、財務データ、電子メール、写真はすべて本質的に価値がある。
+判断に迷う場合は、正しく分類する時間ができるまで、そのデータを
+価値のあるものと見なすべきだ。</p>
+<p>担当するデータは、複数の独立した次元に沿って分類でき、それぞれの次元が管理方法に影響を与える。
+ビジネスの観点から見ると、データの種類によって
+要件は異なる。自社における各種類のデータについて
+考慮すべき点は以下の通りだ：</p>
+<ul>
+<li>
+<p>データはどのくらいの期間保存すべきか？</p>
+</li>
+<li>
+<p>誰がアクセスできるのか？</p>
+</li>
+<li>
+<p>バックアップ戦略はどうあるべきか？（バックアップ、スナップショット、レプリケーション
+などについては、この章の後半で詳しく説明する。）</p>
+</li>
+<li>
+<p>復元のためのインシデント対応手順はどのようなものか？</p>
+</li>
+</ul>
+<p>これらの分類のいくつかを見てみよう。これは
+網羅的なリストではないが、データ
+分類について一般的に考えるきっかけとなることを意図している。</p>
+<section data-pdf-bookmark="Original Data Versus Derived Data" data-type="sect2"><div class="sect2" id="ch16_original_data_vs_derived_data">
+<h2>オリジナルデータと派生データ</h2>
+<p class="fix_tracking">派生データとは、何らかの変換
+プロセスを経てオリジナルデータから生成されたデータである<a data-primary="data management" data-secondary="data classification" data-tertiary="original data compared to derived data" data-type="indexterm" id="datman_datcls_odvdd"></a><a data-primary="data classification" data-secondary="original data compared to derived data" data-type="indexterm" id="datcls_odvdd"></a>。これはバイナリとソースコードの関係に例えられる。ソースコードが
+オリジナルデータであるのに対し、バイナリはソースコードから派生したものである。
+オリジナルデータは、一度失われると復元できないため、
+派生データよりも高いレベルの管理が求められる。 ソースコードは再び良い例だが、
+写真、ユーザレビュー、電子メール、そして一般的にあらゆる種類の
+ユーザー生成コンテンツも同様だ。ユーザレビューから導き出された集計された評価や推奨事項は、
+ユーザレビューが入力として残っていれば再作成できる。バックアップは特にオリジナルデータにとって
+重要だ（<a data-type="xref" href="#ch16_backups_and_restores">「バックアップと復元」</a>を参照）。</p>
+<p>一部の派生データは技術的には再作成可能だが、その作業には過大な
+コストがかかるため、
+オリジナルデータと同様の類似性を持つ必要がある。 Google 検索のインデックスがその一例だ。元のデータは
+利用可能であり（インデックスは常に更新されている）、そのためインデックスは
+そこから作成できる。しかし、インデックスの作成には
+多大な時間とリソースを要し、その間の一部は Google 検索が
+利用できなくなるため、<a data-primary="data management" data-secondary="data classification" data-startref="datman_datcls_odvdd" data-tertiary="original data compared to derived data" data-type="indexterm" id="id2327"></a><a data-primary="data classification" data-secondary="original data compared to derived data" data-startref="datcls_odvdd" data-type="indexterm" id="id2328"></a>インデックスは元のデータと同様に
+慎重に扱われている。</p>
+</div></section>
+<section data-pdf-bookmark="Identifiable Versus Nonidentifiable Data" data-type="sect2"><div class="sect2" id="ch16_identifiable_vs_non_identifiable_data">
+<h2>識別可能なデータと識別不可能なデータ</h2>
+<p><a data-primary="data management" data-secondary="data classification" data-tertiary="identifiable data compared to nonidentifiable data" data-type="indexterm" id="id2329"></a><a data-primary="data classification" data-secondary="original data compared to derived data" data-type="indexterm" id="id2330"></a>において、識別可能なデータとは、特定の
+個人、企業、組織、またはその他の主体に結びつけられる可能性のあるあらゆるデータを指す。非識別データとは、
+匿名化処理が施された識別可能なデータのことである。識別可能なデータについては通常、
+その管理方法に関して、非識別データよりも
+厳しい法的要件が課される。匿名化を適切に行うことは極めて困難であり、
+識別子をハッシュ化したり、単に識別子を除去したりするといった
+一見明白な手法では不十分である。 ハッシュ化された識別子は依然として
+データ間で関連付けられる可能性があり、識別子が除去されたデータも、他のデータソースと結合することで
+再特定されることがよくある。Google社内で用いられている包括的な
+指針は、「データが匿名とみなされるためには、複数のデータ対象者にわたって
+一般化されていなければならない」というものだ。Googleは
+データ
+匿名化に関する公開<a href="https://oreil.ly/55VLg">
+ガイドを提供している</a>。</p>
+</div></section>
+<section data-pdf-bookmark="High-Value Personal Data" data-type="sect2"><div class="sect2" id="ch16_high_value_personal_data">
+<h2>高価値の個人データ</h2>
+<p>一部の個人データ<a data-primary="data management" data-secondary="data classification" data-tertiary="high-value personal data" data-type="indexterm" id="datman_datcls_hvpd"></a><a data-primary="data classification" data-secondary="high-value personal data" data-type="indexterm" id="datcls_hvpd"></a>は、他の
+個人データに比べて、ユーザにとって本質的に価値が高い。一般的な例としては以下が挙げられる：</p>
+<ul>
+<li>
+<p>パスワード、秘密鍵、パスフレーズ</p>
+</li>
+<li>
+<p>誕生日、自宅住所、および政府発行の識別番号（社会保障番号、納税者識別番号など）</p>
+</li>
+<li>
+<p>人種、性的指向、
+宗教、性別などの機微な個人情報</p>
+</li>
+</ul>
+<p class="fix_tracking">価値の高い個人情報を収集する前に、それが
+本当に必要不可欠かどうか自問すべきだ。機密性の高いユーザデータを
+収集する明確な正当性はあるか。このデータが盗まれたり、漏洩したり、
+販売されたりした場合を想像してみよう。そのデータを収集するという決定や、
+保存に用いるストレージアーキテクチャについて、ユーザにどう説明するだろうか。さらに
+重要なのは、法律顧問にどう説明するかだ。データ
+漏洩は残念ながら頻繁に発生し、多大なコストを伴う。<sup><a data-type="noteref" href="ch16.html#id2331" id="id2331-marker" translate="no">1</a></sup></p>
+<p>この情報を取得・
+保存する正当な理由があると確信した場合は、データ管理に関する
+法的要件を理解するために、法律上の助言を求めるべきだ。企業によっては
+専任のプライバシー専門家を擁しているところもある。もし自社にそのような担当者がいるなら、
+プライバシーレビューを依頼しよう。この情報を保有することによるビジネス上の価値は、
+ビジネス上または法的なリスクを正当化するほどではないかもしれない。</p>
+<p>自社がすでに機密性の高いデータや高価値のデータを保有している場合は、
+新しいユースケースに適用する前に、必ず法的レビューをリクエストすることだ。
+ビジネスやユーザに対するリスクが、その利点に見合うかどうか、
+ユーザが情報のこの種の利用に同意しているかどうか、
+そして実施するプロセスが<a data-primary="data management" data-secondary="data classification" data-startref="datman_datcls_hvpd" data-tertiary="high-value personal data" data-type="indexterm" id="id2332"></a><a data-primary="data classification" data-secondary="high-value personal data" data-startref="datcls_hvpd" data-type="indexterm" id="id2333"></a>の要件を満たしているかどうかを検討すべきだ。</p>
+<p>ここには危険が潜んでいる――決して手を出さないように注意せよ。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="The Hierarchy of Data Needs" data-type="sect1"><div class="sect1" id="ch16_hierarchy_of_data_management">
+<h1>データ要件の階層</h1>
+<p>法的および倫理的な考慮事項について<a data-primary="data management" data-secondary="hierarchy of data needs" data-type="indexterm" id="id2334"></a>検討し、
+データを分類したところで、いよいよそのデータを管理する準備が整った。</p>
+<p>Google Storageチームのモットーは、「あなた、そしてあなただけが、常に
+自分のデータを読み取ることができる」だ。この簡潔な
+言葉には多くの意味が込められている。簡単に言えば：</p>
+<ul>
+<li>
+<p>「あなた、そしてあなただけ」というのが、<a data-primary="data security" data-type="indexterm" id="id2335"></a>のデータセキュリティの側面である（<a data-type="xref" href="#ch16_data_security">「データセキュリティ」</a>を参照）。データにアクセスできるのは、あなたと、あなたが明示的に
+共有を許可した相手のみである必要がある。</p>
+</li>
+<li>
+<p>「…は常に自分のデータを読み取ることができる」には、<a data-primary="data integrity" data-type="indexterm" id="datint"></a>のデータ整合性
+（<a data-type="xref" href="#ch16_data_integrity">「データ整合性」</a>を参照）とデータの可用性
+（<a data-type="xref" href="#ch16_data_availability">「データの可用性」</a>を参照）という2つの側面が含まれる。データはいかなる形でも破損してはならず、書き込まれた通りの状態で正確に返されなければならない。また、データにアクセスを試みた際、
+そのデータが利用可能でなければならない。</p>
+</li>
+</ul>
+<p>このモットーはデータの効率性（<a data-type="xref" href="#ch16_data_efficiency">「データの効率性」</a>を参照）を直接扱ってはいないが、Googleのストレージ製品は、
+妥当なコストでデータにアクセスできるようにしている。なぜなら、アクセスコストが高すぎると実際の
+利用が妨げられるからだ。</p>
+<p>これら4つの要素は、<a href="https://oreil.ly/l3QI9">マズローの有名な欲求階層説を</a>モデルにした、データニーズの階層を形成している（<a data-type="xref" href="#ch16_fig02">図16-2</a>）。</p>
+<figure><div class="figure" id="ch16_fig02">
+<img alt="Diagram illustrating the Hierarchy of Data Needs with four levels: Data Integrity, Data Security, Data Availability, and Data Efficiency." src="assets/sre2_1602.png"/>
+<h6><span class="label">図16-2. </span>データ要件の階層</h6>
+</div></figure>
+<section data-pdf-bookmark="Data Integrity" data-type="sect2"><div class="sect2" id="ch16_data_integrity">
+<h2>データの整合性</h2>
+<p>このピラミッドの最下層にあるのはデータ整合性である。これは、取得された情報が当初
+書き込まれた内容と完全に一致することを保証する基本的な
+原則であり、時間の経過とともにデータが破損したり失われたりしないことを確実にするものである。
+「読み出したものは書き込んだものと同じである」という原則で
+よく要約されるこの概念は、サービスの提供に使用されるデータストアの
+正確性とアクセシビリティを測る重要な指標となる。この基準を維持するには、
+堅牢なデータ管理戦略によって、いくつかの
+異なる技術的メカニズムを連携させる必要がある：</p>
+<ul>
+<li>
+<p>ハードウェア失敗に耐えるための、ストレージの冗長性とフォールトトレランスによる
+データのレジリエンス</p>
+</li>
+<li>
+<p>サイレントデータ破損（SDC）を未然に検知するためのチェックサム</p>
+</li>
+<li>
+<p>データの破損リスクを最小限に抑えるための、追記専用ログやマルチバージョン同時実行制御（MVCC）などの適切な実装手法</p>
+</li>
+<li>
+<p>論理的な非一貫性を特定・修復するための妥当性確認プロセス</p>
+</li>
+</ul>
+<p>これら相互に接続された構成要素が一体となって、ユーザデータのライフサイクル全体を通じて、
+その信頼性と一貫性を確保する<a data-primary="data integrity" data-startref="datint" data-type="indexterm" id="id2336"></a>。</p>
+<section data-pdf-bookmark="Data resiliency" data-type="sect3"><div class="sect3" id="ch16_data_resiliency">
+<h3>データのレジリエンス</h3>
+<p>データは、ハードウェアおよびソフトウェアの
+失敗に対してレジリエントな方法で、<a data-primary="data integrity" data-secondary="resiliency" data-type="indexterm" id="id2337"></a> に保存されなければならない。これには、複数のディスクや SSD、サーバ、
+ラックなど、失敗ドメインをまたぐ冗長性が必要となる。しかし、これではデータが単一のリージョンに留まるため、
+リージョン全体の失敗に対して脆弱なままとなる。 リージョン全体の利用不能や損失から保護するため、<a href="https://oreil.ly/uzQly">
+</a>（法的および規制上の要件を遵守しつつ）<a href="https://oreil.ly/uzQly">
+</a>データのコピーを複数のリージョンに保持することが<a href="https://oreil.ly/uzQly">
+強く推奨される。</a>レプリケーションポリシー（<a data-type="xref" href="#ch16_replication">「レプリケーション」を</a>参照）は、レジリエンスとコストのバランスを考慮して慎重に選択すべきである。</p>
+</div></section>
+<section data-pdf-bookmark="Consistency checks" data-type="sect3"><div class="sect3" id="ch16_consistency_checks">
+<h3>一貫性チェック</h3>
+<p>内部一貫性<a data-primary="data integrity" data-secondary="consistency" data-type="indexterm" id="id2338"></a>のチェックにより、不正なデータの書き込みを防ぐことができる。SQL
+データベースでは、参照整合性を確保するための外部キー制約、
+重複<code translate="no">UNIQUE</code>、および行への無効な値の書き込み<code translate="no">CHECK</code>提供されている。これらは、
+不正なデータの保存につながる可能性のあるアプリケーションレベルのバグに対する有効な防御手段となるが、アプリケーション側は
+データベースから返されるエラーを適切に処理するように記述されなければならない。 その他の種類の
+より高レベルのストレージシステムも、類似の保護機能を提供している場合がある。</p>
+</div></section>
+<section data-pdf-bookmark="Checksums" data-type="sect3"><div class="sect3" id="ch16_checksums">
+<h3>チェックサム</h3>
+<p>データ<a data-primary="data integrity" data-secondary="checksums" data-type="indexterm" id="datint_chksms"></a><a data-primary="checksums" data-type="indexterm" id="chksms"></a>の整合性失敗から保護するため、Googleは
+アプリケーション層、その下にあるすべてのストレージ層、
+およびその間のRPC層という複数のレイヤーでチェックサムを使用し、転送中のデータもカバーしている。これらすべてのチェックサムの計算と
+検証にはコストがかかるが、これがデータの破損を
+特定する方法である。</p>
+<p>サイレントデータ破損（SDC）<a data-primary="silent data corruption (SDC)" data-type="indexterm" id="id2339"></a><a data-primary="SDC (silent data corruption)" data-type="indexterm" id="id2340"></a> は、大規模環境における問題だ。ハードウェアの失敗により、
+RAMでビット反転が発生したり、CPUで誤った計算が行われたりして、
+データが破損することがある。こうしたハードウェアの失敗は稀ではあるが、十分な規模になれば
+必ず発生する。 修復の可能性を最大限に高めるためには、SDCを
+できるだけ早く検出することが不可欠だ。SDCが検出されたためにRPCが
+失敗した場合、送信者が操作を再試行できる可能性がある。しかし、SDCが数時間あるいは数日後に検出された場合、データが
+回復不能になる可能性ははるかに高くなる。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="ch16_case_study_file_corrupted_during_replication">
+<h1>ケーススタディ：レプリケーション中にファイルが破損した事例</h1>
+<p>なぜこれほど多くの<a data-primary="file corruption case study" data-type="indexterm" id="fc_cs"></a><a data-primary="checksums" data-secondary="file corruption case study" data-type="indexterm" id="chksms_cs"></a>チェックサムが必要なのか。それは、衝突が発生する可能性があること、そして
+データを処理しているどのマシンのCPUやRAMでも、あるいは転送中のネットワーク上でも
+データ破損が発生し得るためだ。もしチェックサムの
+計算と検証をチェーンの最後のサーバのみが行い、データが
+そのサーバに到達する前に破損していた場合、そのサーバは
+破損したデータのチェックサムを算出することになってしまう。</p>
+<p>かつて、ある社内ユーザが、Google File System（GFS）を管理するSREに対して
+ヘルプリクエストを送った。そのユーザは、ある
+ファイルについて、読み取りの約3回に1回が、
+アプリケーションレベルのチェックサムに合格しないことを報告した。これは単一のチャンクが
+破損している兆候であったため、ヘルプリクエストを担当したSREは、
+3つのチャンクコピーのチェックサムを計算した。 （データの破損は、ユーザデータにアクセスする
+正当な理由であり、SREは生データを閲覧することなく
+このようなチェックを実行できる。）彼らは値が異なっていたチャンクを削除し、GFSに
+チャンクが欠落していることを検知させて再レプリケーションさせた。</p>
+<p>しかし、クライアントからは依然として問題が発生していると報告があり、
+SREが再び3つのチャンクのチェックサムを比較したところ、正常なサーバからコピーされたにもかかわらず、そのうちの1つが再び異なっていることが発見された。
+そのマシンに関しては、他に問題は報告されていなかった。他の
+チャンクを正しく提供しており、複数のサービスも正常に稼働していた。そこで彼らは
+現地のハードウェア運用チームに協力を求め、宛先サーバのRAMとCPU、
+ソースサーバのRAMとCPU、およびサーバ間の
+ネットワークスイッチを交換したが、宛先サーバへ転送される際、
+そのチャンクは依然として破損したままだった。</p>
+<p>最終的に、宛先サーバと
+スイッチ間のCat5ケーブルを交換したところ、チャンクは正しく転送された。 結局、ネットワークケーブルが転送中のデータを破損させており、その破損はTCP、RPC、
+およびGFS層のチェックサムでは検出されなかったものの、最終的にアプリケーション層のチェックサムによって検出されたことが判明した。これは、なぜこれほど多くの層の
+チェックサムが存在するのかを如実に示している。十分な規模になれば、1兆分の1の確率の事象も
+いずれは発生するのだ。この稀な事象が、<a data-primary="checksums" data-secondary="file corruption case study" data-startref="chksms_cs" data-type="indexterm" id="id2341"></a><a data-primary="file corruption case study" data-startref="fc_cs" data-type="indexterm" id="id2342"></a> のデータを検証するという
+全社的な文化の醸成に寄与した。</p>
+</div></aside>
+<p><a href="https://oreil.ly/CO1nc">Bigtableは</a>
+Googleの最大規模のインフラサービスの一つであるため、SDCの
+防止と検出に多大な投資を行っており、チェックサムが主要なテクニックとなっている。このチェックサムの広範な活用により、BigtableにおけるSDCの発生率は
+年間およそ1件の軽微な事象（例：少数のタブレットに影響を及ぼす単一の回復不能なファイル
+）にまで低減された。 当社には、データ復旧ポリシー（<a data-type="xref" href="#ch16_data_recovery_policy">「データ復旧ポリシーの作成」</a>を参照）と、そのような事態に備えて使用するデータ復旧ツール<a data-primary="data integrity" data-secondary="checksums" data-startref="datint_chksms" data-type="indexterm" id="id2343"></a><a data-primary="checksums" data-startref="chksms" data-type="indexterm" id="id2344"></a>がある。</p>
+</div></section>
+<section data-pdf-bookmark="Application-level verification" data-type="sect3"><div class="sect3" id="ch16_application_level_verification">
+<h3>アプリケーションレベルの検証</h3>
+<p>アプリケーションレベルの検証<a data-primary="data integrity" data-secondary="application-level verification" data-type="indexterm" id="datint_applvlverif"></a><a data-primary="verification" data-secondary="data integrity" data-type="indexterm" id="verfi_datint"></a>は、データの非一貫性を招く
+アプリケーションレベルのバグを検出するのに非常に役立つ。非一貫性は様々な要因で生じ得る。以下に、
+検討すべき事項の一部を挙げる<a data-primary="data" data-secondary="inconsistencies, causes" data-type="indexterm" id="id2345"></a>：</p>
+<ul>
+<li>
+<p>同期を維持する必要がある1つのデータに対して2つの信頼できる情報源が存在し、
+そのいずれもが他方から導き出せない場合</p>
+</li>
+<li>
+<p>パフォーマンス上の理由で非正規化されたデータ</p>
+</li>
+<li>
+<p>同じデータに対して独立して動作するプロセス間の
+競合状態</p>
+</li>
+<li>
+<p>単一の<span class="keep-together">トランザクション</span>で囲むことができない、複数のデータソースにわたる更新</p>
+</li>
+<li>
+<p>更新処理の途中でタスクがクラッシュすること</p>
+</li>
+<li>
+<p>完全にレプリケートされていない更新に基づいて意思決定が下されること</p>
+</li>
+</ul>
+<p>場合によっては、これらの非一貫性やその結果生じる調整は、
+設計上のトレードオフにより期待されていることがある。例えば、
+ユーザがリクエストした際に完全な更新の適用でブロックするのではなく、
+更新をキューに入れて後で実行する場合などである。 我々は、<em>調整と</em>
+<em>修復を</em>区別することで、想定された非一貫性と予期せぬ
+非一貫性を区別している。想定された非一貫性はシステム設計の一部であるが、
+予期せぬ非一貫性は<a data-primary="bugs (software)" data-secondary="data inconsistencies" data-type="indexterm" id="id2346"></a>のバグであり、修正すべきものである。</p>
+<p>理想的には、予期しない非一貫性に対する修復プロセスでは、
+アプリケーション開発者がバグのデバッグ、再現、修正を行えるよう、
+十分なデバッグ情報を取得すべきだ。予期しない非一貫性を
+黙って修復してしまうと、バグが長期間隠れたままになる可能性があり、
+場合によっては非一貫性が蓄積して修復不能な状態に至ることもある。 修復
+操作はログに記録され、修復回数がビジネス側で決定された特定の閾値を超えた際にアラートが発信されるよう監視されるべきだ。
+場合によっては、修復はすべて深刻な
+問題を示唆するため、その閾値は1に設定されることもある。また、
+低レベルのバックグラウンドでの修復は許容され、その数が増加して新たなバグが
+発生した可能性を示す場合にのみアラートがトリガーされることもある。</p>
+<p>ファミリーグループ間のユーザ移行を処理するためのGoogle Playのアーキテクチャを
+例に挙げてみよう。グループ間の移行は、
+複数の下流サービスに影響を与える稀な変更であるため、プラットフォームは変更を
+記録し、同期的に実行するのではなく非同期的に適用する。もし
+単一の依存関係の更新に失敗した場合、次に実行される調整
+パイプラインが、見逃された状態変更を自動的に検出し、適用する。 この
+一時的な遅延は、許容範囲内であり、適切に監視されたエンジニアリング上のトレードオフであり、<a data-primary="data integrity" data-secondary="application-level verification" data-startref="datint_applvlverif" data-type="indexterm" id="id2347"></a><a data-primary="verification" data-secondary="data integrity" data-startref="verfi_datint" data-type="indexterm" id="id2348"></a> システムの全体的な影響範囲を最小限に抑えるものである。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Data Security" data-type="sect2"><div class="sect2" id="ch16_data_security">
+<h2>データセキュリティ</h2>
+<p><a data-type="xref" href="#ch16_fig02">図16-2が</a>示すように、ピラミッドの次の層<a data-primary="data security" data-type="indexterm" id="id2349"></a> はデータセキュリティである。データの整合性と同様に、
+これは基礎的な懸念事項だ。ユーザは、自分がアクセスを許可していない人物やプロセスが
+自分のデータにアクセスできないことを強く望んでいる
+。（参照：
+<a href="https://oreil.ly/vZPVA">シスコの2024年
+コンシューマプライバシーアンケートを参照のこと</a>。回答者の75％が「自分のデータを
+信頼できない組織からは購入しない」と答えている）。これには、
+ユーザにサービスを提供する企業内のスタッフや、その企業が利用する
+基盤インフラプロバイダーのスタッフも含まれる。 ユーザーデータへのアクセスを削減し、制限するために
+あらゆる努力を払うべきだ。データへの
+例外的なアクセスが不可欠な場合――例えば、データのロード時に
+クラッシュするサーバのデバッグなど――付与されるアクセス権は
+可能な限り限定すべきである（例えば、すべてのアカウントではなく
+単一のアカウントへのアクセスに限定し、調査に必要な
+期間のみとする）。 すべての例外的なアクセスは、将来の
+データ分析のためにログに記録すべきであり、理想的には、
+ユーザデータにアクセスする者の管理下にないシステムに記録し、
+このログ記録をスキップする手段がないようにすべきである。</p>
+<section data-pdf-bookmark="Data access" data-type="sect3"><div class="sect3" id="ch16_data_access">
+<h3>データへのアクセス</h3>
+<p>保存する<a data-primary="data security" data-secondary="data access considerations" data-type="indexterm" id="datsec_datacc"></a>データの各タイプについて、誰が
+そのデータにアクセスできるか、またどのくらいの期間アクセスできるかを検討すべきだ。アクセスを規定する中核的なセキュリティ原則は、<a data-primary="principle of least access (PoLA)" data-type="indexterm" id="id2350"></a><a data-primary="PoLA (principle of least access)" data-type="indexterm" id="id2351"></a>の「最小権限の原則（PoLA）」であり、各ユーザ、サービス、および
+システムに対し、必要な最小限のデータにアクセスするために
+必要な最小限の権限のみを付与する。データをクラウドプロバイダーに保存している場合、顧客管理型の暗号化キーを使用することで、クラウドプロバイダーが
+データにアクセスできないようにすることができる。 単一の
+主体による悪意のある行為（あるいは単なる人為的ミス）からデータを保護したい場合は、
+複数者による承認を実装することで、別の担当者が
+その操作が望ましくない結果を招かないことを確認できるようにする。
+データや操作によって要件は異なる。例えば、
+人名は広くアクセス可能であっても、住所は厳重に
+制限される場合がある。</p>
+<p><em>「機密</em>」「<em>社内限定</em>」「<em>公開</em>」「<em>PII</em>」などのデータ分類を
+目にしたことがあるかもしれない。自社の
+Webサイトに「<em>社内限定</em>」のデータが表示されたり、法的
+理由から「機密」情報が部門間で共有されたりすることは
+避けたいだろう。 データを分類し、データ
+アクセスに関する規則を整備することは、共有を意図したデータが
+意図しないプラットフォームや<a data-primary="data security" data-secondary="data access considerations" data-startref="datsec_datacc" data-type="indexterm" id="id2352"></a> で、意図しない相手と共有されないようにするために重要だ。</p>
+</div></section>
+<section data-pdf-bookmark="Test data" data-type="sect3"><div class="sect3" id="ch16_test_data">
+<h3>テストデータ</h3>
+<p>エンジニアはテストに<a data-primary="data security" data-secondary="test data considerations" data-type="indexterm" id="id2353"></a><a data-primary="test data, data security considerations" data-type="indexterm" id="id2354"></a>データが必要だが、最も簡単な方法は本番データを使ってテストすることだ。 一般的に、本番データでのテストが
+行われるのは、本番のデータセットが小さく、管理が
+容易だからだ。ペースの速いスタートアップでは、テストデータを作成し、
+それを最新の状態に保つ時間がないと
+考えられがちだ。これは
+理解できることではあるが、長期的には容認できず、持続可能性もない。いずれは、
+テストデータやテスト環境の構築に多大な労力を
+投じる必要が出てくるからだ。<sup><a data-type="noteref" href="ch16.html#id2355" id="id2355-marker" translate="no">2</a></sup> さらに、
+変更に伴いテストデータを維持し、新機能の構築において不可欠な要素として
+新しいテストデータを作成するという文化的な期待を確立しなければならない。
+そうしなければ、エンジニアがユーザデータへのアクセス権を
+過度に保持したままとなり、たった一つのバグで誤って
+<code translate="no">delete from ...</code> を実行してしまう危険性がある。残念ながら、
+エンジニアが誤って本番環境に対してテストコードやコマンドを実行したことで
+データ損失が発生した事例は数多く存在する。</p>
+<p>Googleでは、データは専任のストレージおよびデータベースチームによって管理されている。
+これらのチームは、エンジニアが実験を行うための、完全に独立したテストインスタンスを保有しており、
+これはしばしば「クラッシュ」インスタンスと呼ばれる（その名称から、それらに期待される安定性と信頼性が推測できる）。
+そこには重要なデータは一切保存されていない。 最悪の
+ケースでも、必要に応じてインスタンスを停止し、ユーザーデータに
+影響を与えることなくゼロから再作成することが可能であり、ほとんどのクラッシュセルは
+定期的に消去される。また、ほとんどのストレージおよびデータベースシステムでは、
+ユーザーが実験用に利用できる共有のサンドボックス型インスタンスも提供されている。その名前付けは
+、ユーザーが混同しないよう、標準的な本番インスタンスとは意図的に
+大きく異なっている。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Data Availability" data-type="sect2"><div class="sect2" id="ch16_data_availability">
+<h2>データの可用性</h2>
+<p>データの整合性を確保し、セキュリティを<a data-primary="data management" data-secondary="data availability" data-type="indexterm" id="datman_dataval"></a> 確保したら、
+ピラミッドの3番目の層に進むことができる。ユーザは、アクセスしたいときに
+自分のデータが利用可能であることを期待している。可用性とは、
+ユーザが必要とする時にいつでもデータにアクセスできるという保証であり、
+ビジネスの中核となるワークフローに合わせて調整された
+具体的な稼働時間と遅延のSLOによって定義される。 SREの観点から言えば、高可用性を実現するには
+レプリケーション、キャパシティのプロビジョニング、および
+メンテナンスを組み合わせる必要がある。これにより、停止時間中に
+深刻な遅延によってユーザ体験が損なわれることを防げる。</p>
+<p>保存しているデータがどのように利用されているか、把握できていない場合もあるだろう。
+例えば、Google Cloud Storage内のデータには、めったに
+アクセスされないアーカイブもあれば、トラフィックの多いWebサイトで使用される静的なコンテンツもある。
+アクセス頻度は、利用不能による影響を推定する上で
+不適切な指標であり、アクセス頻度の低いデータが利用不能になった場合に
+甚大な影響が生じるシナリオは容易に想像できるだろう。したがって、
+顧客ごと、データ分類ごとに、
+遅延と可用性の要件を決定しなければならない。</p>
+<p>企業によって、中核となる
+ワークフローに必要な可用性は異なる。金融企業は一般的に一貫性を優先する。
+なぜなら、トランザクションは常に正しい順序で記録されなければならないからだ。
+引き出しや預金の記録が失われると、規制上の問題が生じ、顧客が他行に乗り換えることになりかねない。一方、Eコマースでは可用性と
+遅延を優先する。ストアフロントが稼働していないと、ユーザは
+商品を購入できず、競合他社から購入してしまう可能性があり、その結果、
+収益を失うことになるからだ。</p>
+<p>遅延要件<a data-primary="latency" data-secondary="data availability requirements" data-type="indexterm" id="id2356"></a>はワークロードによって大きく異なり、
+企業内の異なるワークフローでもニーズが全く異なる場合がある。もし
+経理部門向けの日次レポートとして分析データの処理を完了させる
+cronジョブを実行している場合、数時間程度の遅延は
+許容できる可能性がある。しかし、決済処理システムのような
+ユーザ向けシステムでは、顧客が購入できるようにするために
+1秒未満の遅延が求められる。<sup><a data-type="noteref" href="ch16.html#id2357" id="id2357-marker" translate="no">3</a></sup> キャッシュや地理的
+冗長性といったアーキテクチャ上の戦略は、全体的な負荷やネットワークコストを削減できるため、
+データの保存場所を計画する際にはこれらを考慮すべきだ。ユーザ向けの
+トランザクションは高いパフォーマンスが求められるため、高速性を維持できるよう、
+厳格にテストおよび監視する必要がある。 アプリケーションや
+ユーザの視点から見ると、リクエストがタイムアウトすることは、データが
+短時間利用できないことと同等であるため、可用性を考慮する際には
+遅延も考慮することが重要だ。</p>
+<p>可用性を向上させるには、以下のような複数のテクニックがある：</p>
+<ul>
+<li>
+<p>読み取り用の追加レプリカを提供するためのレプリケーションまたは冗長性。
+単純なシステム設計では、ジョブを異なるレプリカに静的に割り当てる。
+より洗練されたシステムでは、レプリカ間で動的に負荷分散を行う。</p>
+</li>
+<li>
+<p>ピーク時の利用によってストレージシステムがオーバーロードにならないよう、プロビジョニングを行う。</p>
+</li>
+<li>
+<p>データの可用性を損なうことなく、レプリカが日常的なソフトウェアや
+ハードウェアのメンテナンスに対応できるシステムの設計。あるデータの
+すべてのレプリカを同時にオフラインにすることは
+避けたい。</p>
+</li>
+</ul>
+<p>データとビジネス要件を把握したら、その情報に基づいて
+ストレージ解決策を選択できる。可用性と遅延の両方について
+SLOを設定する必要がある。<a data-primary="data management" data-secondary="data availability" data-startref="datman_dataval" data-type="indexterm" id="id2358"></a>の詳細については、<a data-type="xref" href="#ch16_slos">「SLO」</a>を参照のこと<a data-type="xref" href="#ch16_slos">。</a></p>
+</div></section>
+<section data-pdf-bookmark="Data Efficiency" data-type="sect2"><div class="sect2" id="ch16_data_efficiency">
+<h2>データ効率性</h2>
+<p><a data-primary="data management" data-secondary="data efficiency" data-type="indexterm" id="datman_dateff"></a>これまで、データ要件の階層構造の最初の3つの層について
+説明してきたが、最後に「データ効率性」について取り上げる。もし
+データセット全体をリージョン内のすべてのマシンに保存し、クライアントが
+高可用性と低遅延を実現するために複数のソースから読み込むとすれば、
+高性能でレジリエントなストレージシステムが実現するだろう。しかし、
+そのコストは法外なものとなり、書き込み遅延はマシンの
+数が増えるにつれて増加してしまう。 ストレージシステムに資金を投じる<a data-primary="storage systems" data-secondary="features" data-type="indexterm" id="strgsys_ftrs"></a> は、
+システムをレジリエンスと高速化を実現する最も簡単な方法のように思えるかもしれないが、
+大規模化すると持続不可能になる。あなたの仕事の一部は、
+レジリエンスとパフォーマンスを確保しつつデータを効率的に保存し、
+スピード、コスト、品質のバランスを取ることだ。これは
+容易なことではない。どのようなハードウェアやソフトウェアを購入するかという決定や、
+具体的なニーズに基づいて適切なトレードオフを選択することなど、
+興味深いエンジニアリング作業が伴うことになる。</p>
+<section data-pdf-bookmark="Storage costs" data-type="sect3"><div class="sect3" id="ch16_storage_costs">
+<h3>ストレージコスト</h3>
+<p>ストレージシステムを構築または購入する際には、<a data-primary="storage costs, data" data-type="indexterm" id="id2359"></a>考慮すべき複数のストレージコストがある。
+HDDやSSDへのデータ保存コスト、データの提供やメンテナンスを行うために必要な
+CPUとRAM、そしてリージョン間でデータをコピーまたは移動するために必要な
+ネットワーク帯域幅だ。これらのコストとパフォーマンスのバランスを取る必要があり、
+そのためにはパフォーマンス要件と利用可能な選択肢を
+理解しておく必要がある。 頻繁にアクセスされる
+データをSSDに、アクセス頻度の低いデータをHDDに保存すること、一時的な保存にメモリベースのファイルシステムを
+使用すること、書き出し時の遅延を低減するために強誘電体RAM（FRAM）を使用することなどは、いずれも
+成功裏に活用されてきたテクニックである。</p>
+</div></section>
+<section data-pdf-bookmark="Striping data across regions" data-type="sect3"><div class="sect3" id="ch16_striping_data_across_regions">
+<h3>リージョン間のデータストライピング</h3>
+<p>Google内の<a data-primary="striping data, data storage" data-type="indexterm" id="id2360"></a>の大規模なストレージユーザの一社は、すべてのデータを
+複数のリージョンにレプリケートする方式から、リージョン間で
+RAID（Redundant Array of Independent Disks）構成に類似した実装を導入した。各リージョンはデータのサブセットを保存しており、これは
+RAIDアレイ内のハードディスクがデータのサブセットを保存するのと同じだ。これらのサブセットは、
+RAIDアレイ内の単一の
+ハードディスクが失われた場合と同様に、いずれかのリージョンが失われても復旧できるよう
+分散されている。 データの
+2つのコピーを保存する（100%のオーバーヘッド）代わりに、データの半分を
+1つのリージョンに、残りの半分を2つ目のリージョンに、そしてデータの半分に相当するサイズの
+コードブロックを3つ目のリージョンに保存する（50%のオーバーヘッド）。これにより、ストレージコストを
+25%削減できる。各リージョンのデータストレージ層は
+<a href="https://oreil.ly/IpEhG">Colossusに</a>保存されており、
+これも同様に、複数のマシンにわたるRAIDのようなエンコーディングを採用している。</p>
+<p><a data-primary="data management" data-secondary="data efficiency" data-startref="datman_dateff" data-type="indexterm" id="id2361"></a><a data-primary="storage systems" data-secondary="features" data-startref="strgsys_ftrs" data-type="indexterm" id="id2362"></a>ストレージシステムが提供し、保証すべき機能については説明したところで、次に、ストレージシステムがどのような形で失敗を起こす可能性があるか、そしてそれらの失敗をどのように防止または緩和できるかを見ていこう。</p>
+</div></section>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="What Failure Scenarios Do You Need to Consider?" data-type="sect1"><div class="sect1" id="ch16_what_failure_scenarios_do_you_need_to_consider">
+<h1>どのような失敗シナリオを考慮すべきか？</h1>
+<p>ユーザは通常、データ管理における<a data-primary="data management" data-secondary="failure scenarios" data-type="indexterm" id="id2363"></a>な失敗を許さない。企業は
+一般的に個人よりも寛容ではなく、失敗が頻繁に発生したり、深刻すぎたりする場合は、
+別のサプライヤーを探すことを選ぶことが多い。
+失敗は、悪評、ユーザの信頼喪失、そして
+収益の損失につながる――SLAに違反した場合は、補償金を支払わなければならないこともある。</p>
+<p>失敗時の復旧シナリオを考慮せずにバックアップの実装を行うと、
+カバー範囲が不十分になったり、不必要な
+費用が発生したりする。以下に、考慮すべきシナリオの
+リストを挙げる（当然ながら、これらはすべてを網羅しているわけではない）。</p>
+<section data-pdf-bookmark="Operator Error or Malicious Action" data-type="sect2"><div class="sect2" id="ch16_operator_error_or_malicious_action">
+<h2>オペレーターのミスや悪意のある行為</h2>
+<p>人間のオペレーター、構成管理システム（<a data-primary="data management" data-secondary="failure scenario defenses" data-tertiary="operator error or malice" data-type="indexterm" id="id2364"></a>）、自律型AIエージェントは、いずれも本質的にエラーを起こしやすく、間違いを犯すものだ。また、人間が意図的かつ悪意を持ってデータを削除する可能性もある。これに対抗するための選択肢は以下の通りだ：</p>
+<ul>
+<li>
+<p>スナップショット、バックアップ、あるいはその両方の設定。スナップショットやバックアップから復元する場合、最後に正常と確認された復旧時点（これを特定するのは困難な場合がある）から、オペレーターのミスや悪意のある行為が発生した時点までの間に実行された書き込みは、おそらく
+失われることになる。スナップショットは稼働中のデータと同じ運命をたどるため、稼働中のデータに影響を与える事象がスナップショットにも影響を及ぼす可能性がある。 バックアップはデータの独立したコピーであるため、影響を受ける可能性は低い。</p>
+</li>
+<li>
+<p>データへの人的アクセス、特に一方的なアクセスを最小限に抑え、オペレーターのエラーや悪意のある行為のリスクを低減する。</p>
+</li>
+</ul>
+<div data-type="note" epub:type="note"><h6>注</h6>
+<p>スナップショットとバックアップについては<a data-type="xref" href="#ch16_backups_and_restores">、「バックアップと復元」</a>で詳しく説明する<a data-type="xref" href="#ch16_backups_and_restores">。</a>簡単にまとめると、
+スナップショットとは、メタデータのみを対象とした操作であり、
+基となるデータに追加の参照を追加することで、そのデータを固定し、
+上書きやガベージコレクションが行われないようにするものだ。これに対し、バックアップは、
+基となるメタデータとデータの完全に独立したコピーである。</p>
+</div>
+</div></section>
+<section data-pdf-bookmark="Bad Data Written by Applications" data-type="sect2"><div class="sect2" id="ch16_bad_data_written_by_applications">
+<h2>アプリケーションによる不正なデータの書き込み</h2>
+<p>すべてのソフトウェアにはバグがあるため、<a data-primary="data management" data-secondary="failure scenario defenses" data-tertiary="software bugs" data-type="indexterm" id="id2365"></a>アプリケーションが
+不正なデータを書き込むリスクがある。これに対抗するための選択肢は以下の通りだ：</p>
+<ul>
+<li>
+<p>スナップショット、トランザクションログ（バグを修正した後に書き込みを
+リプレイできるようにするため）、またはバックアップを設定する</p>
+</li>
+<li>
+<p>不正なデータを検出するためのアプリケーションレベルのチェックを追加する（例：ハードウェアの破損を検出するためのチェックサムや、
+バグ検出のための不変量チェック）</p>
+</li>
+<li>
+<p>不正なデータを検出して修正するための照合パイプラインを追加する</p>
+</li>
+</ul>
+<p>なお、レプリケーションはこのリスクを緩和しない。なぜなら、
+破損したデータが自動的にすべてのレプリカに伝播してしまうからだ。</p>
+</div></section>
+<section data-pdf-bookmark="Data Destroyed or Corrupted by a Storage System" data-type="sect2"><div class="sect2" id="ch16_data_destroyed_or_corrupted_by_a_storage_system">
+<h2>ストレージシステムによるデータの破壊または破損</h2>
+<p>可能性は低いものの、<a data-primary="data management" data-secondary="failure scenario defenses" data-tertiary="storage system corruption" data-type="indexterm" id="id2366"></a>ストレージシステムのバグによって、
+保存中のデータや書き込み中のデータが破壊される可能性がある（例：テーブルの削除や
+不完全なデータの書き込み）。 ハードウェア失敗によるデータ破損はどのくらいの頻度で発生するか。FacebookのRocksDBキーバリューストレージエンジンを対象とした調査によると、データ100ペタバイトあたり、およそ3ヶ月に1回の割合でデータ破損が発生していた。そのうちの40％のケースでは、破損がすでに他のレプリカに伝播していたことが判明した。<sup><a data-type="noteref" href="ch16.html#id2367" id="id2367-marker" translate="no">4</a></sup></p>
+<p>これに対抗するための選択肢は以下の通りだ：</p>
+<ul>
+<li>
+<p>スナップショット、バックアップ、あるいはその両方の設定。スナップショットは
+稼働中のデータと同じ運命をたどるため、稼働中のデータに影響を与える
+バグがスナップショットにも影響を及ぼす可能性がある。バックアップはデータの
+独立したコピーであるため、影響を受ける可能性は低い。</p>
+</li>
+<li>
+<p>2つ以上のストレージシステムに並列して書き込む。これらは異なる失敗ドメイン（例：リージョン）に配置し、他の失敗シナリオにおける
+運命の共有を最小限に抑えるべきだ。</p>
+</li>
+</ul>
+</div></section>
+<section data-pdf-bookmark="Data Unavailability or Loss Due to Hardware Failure" data-type="sect2"><div class="sect2" id="ch16_data_unavailability_or_loss_due_to_hardware_failure">
+<h2>ハードウェア失敗によるデータの利用不能または損失</h2>
+<p><a data-primary="data management" data-secondary="failure scenario defenses" data-tertiary="hardware failures" data-type="indexterm" id="datman_fsdef_hdf"></a>によって書き込まれた正常なデータであっても、ハードウェアの
+障害によって破損する可能性がある。これは通常、データが読み戻されて
+妥当性確認に失敗したときに初めて検出される（そのため、Googleでは<a data-type="xref" href="#ch16_checksums">「チェックサム」</a>で説明したように、チェックサムを多用している）。 重要なマシンやディスクの組み合わせが失敗すると、RAIDアレイで
+複数のハードディスクが失われるのと同様に、ストレージシステムにおいて
+データが利用不能になったり、永久に失われたりする。これに対抗するための
+選択肢は以下の通りだ：</p>
+<ul>
+<li>
+<p>より多くの失敗に耐えられるようデータのエンコーディングを変更する。例えば、RAID5からRAID6に変更することで、レプリケーションよりも低いストレージコストで高い耐久性を実現できる。ただし、これはすべてのストレージシステムでサポートされているわけではないことに注意が必要だ。</p>
+</li>
+<li>
+<p>バックアップの設定。スナップショットは、
+稼働中のデータと同じ運命をたどるため、効果的ではない。</p>
+</li>
+<li>
+<p>データのレプリケーション。これにより、ハードウェアの復旧中に
+別の失敗ドメインからサービスを提供できるようになる。ただし、<a data-primary="data management" data-secondary="failure scenario defenses" data-startref="datman_fsdef_hdf" data-tertiary="hardware failures" data-type="indexterm" id="id2368"></a> レプリケーションされる前に破損したデータについては
+保護されない。</p>
+</li>
+</ul>
+</div></section>
+<section data-pdf-bookmark="Data Unavailability or Loss Due to Region Failure" data-type="sect2"><div class="sect2" id="ch16_data_unavailability_or_loss_due_to_region_failure">
+<h2>リージョンの失敗によるデータの利用不能または損失</h2>
+<p>データセンターの火災など<a data-primary="data management" data-secondary="failure scenario defenses" data-tertiary="region failures" data-type="indexterm" id="id2369"></a>のような極端なケースでは、リージョン全体が失われる可能性がある。この種の失敗シナリオに対処するための選択肢は以下の通りだ：</p>
+<ul>
+<li>
+<p>バックアップの設定。ただし、保存先は別の
+リージョンにあるか、遠隔地のストレージ施設でオフライン状態である必要がある</p>
+</li>
+<li>
+<p>データを別のリージョンにレプリケートする</p>
+</li>
+</ul>
+<p>リスクを考慮する際は、バックアップやレプリカが
+プライマリ拠点の
+影響範囲外に配置されるよう、地理的な配置戦略を策定する。データベースを同期的にレプリケートすると、
+書き込みやトランザクションに遅延が生じるが、1つのリージョンの失敗に対して
+強力な保証が得られる。ファイルやBLOBのレプリケーションは通常非同期であり、
+数時間かかる場合がある。 レプリケーションには追加のストレージ、処理、ネットワーク
+コストが伴うため、特にデータ更新頻度の高いデータについては、
+信頼性の向上とのバランスを考慮する必要がある。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="SLOs" data-type="sect1"><div class="sect1" id="ch16_slos">
+<h1>SLO</h1>
+<p>SLO全般に関する詳細な解説については、『<a data-primary="SLOs (service level objectives)" data-secondary="data management" data-type="indexterm" id="slo_datman"></a><a data-primary="data management" data-secondary="SLOs" data-type="indexterm" id="datman_slo"></a>』<a data-type="xref" href="ch08.html#ch08">の第8章を</a>参照のこと。本
+セクションでは、データ管理に特化した観点からSLOについて論じる。</p>
+<p>データストレージシステムを設計する際には、3つの主要な
+目的を考慮しなければならない：</p>
+<dl>
+<dt>リカバリポイント目標（RPO）</dt>
+<dd>
+<p>バックアップからの復元時に
+許容されるデータの最大経過期間</p>
+</dd>
+<dt>復旧時間目標（RTO）</dt>
+<dd>
+<p>失敗後にデータを
+完全に復元するために許容される最大時間</p>
+</dd>
+<dt>復旧ウィンドウ目標（RWO）</dt>
+<dd>
+<p>データをどの程度過去にさかのぼって
+復元する必要があるか</p>
+</dd>
+</dl>
+<p class="pagebreak-before less_space"><a data-type="xref" href="#ch16_fig03">図16-3は</a>、バックアップ計画においてこれら各項目がどの部分に関連するかを示している。</p>
+<figure><div class="figure" id="ch16_fig03">
+<img alt="Diagram illustrating the roles of Restore Window Objective (RWO), Recovery Point Objective (RPO), and Restore Time Objective (RTO) in determining the backup plan's strategy, with stages from oldest retained backup to full restoration following an incident." src="assets/sre2_1603.png"/>
+<h6><span class="label">図16-3. </span>バックアップ計画において各目標が関連する<span class="label">箇所 </span></h6>
+</div></figure>
+<p>これらの目標に基づいて SLO を策定することになる。例えば、「99% の
+データソースについて、99% の確率で RPO 内にバックアップが完了する」といった具合だ。 既存のストレージシステムの機能を評価し、
+現在の制約に基づいて達成可能と思われるRPO、RTO、およびRWOの
+目標を満たせるバックアップ計画を設計・実装するという
+罠に陥ってはならない。むしろ、
+RPO、RTO、およびRWOを最初に検討し、これらを
+バックアップ戦略の設計の指針とすべきである。多くの場合、これらは<a data-primary="SLOs (service level objectives)" data-secondary="data management" data-startref="slo_datman" data-type="indexterm" id="id2370"></a>ストレージ戦略の
+設計および実装の指針ともなる。</p>
+<section data-pdf-bookmark="Recovery Point Objective" data-type="sect2"><div class="sect2" id="ch16_recovery_point_objective_rpo">
+<h2>リカバリポイント目標（RPO）</h2>
+<p>復元時に、データはどの程度新しい必要があるか<a data-primary="SLOs (service level objectives)" data-secondary="data management" data-tertiary="Recovery Point Objective (RPO)" data-type="indexterm" id="id2371"></a><a data-primary="Recovery Point Objectives (RPOs)" data-secondary="data management SLOs" data-type="indexterm" id="id2372"></a>？あるいは、別の観点から見れば、どの程度の業務データやユーザデータを
+失っても許容できるか？RPOはバックアップ間の最大時間を定義し、
+ひいてはどの程度のデータ損失に備えているかを示す。 例えば、
+他のソースからのデータを集約する二次的なレポートシステムの場合、
+24時間のRPOでも全く問題ないだろう。銀行業務用アプリケーションの場合、
+たとえその目標が100％達成可能でなくとも、いかなるデータ損失も
+許容できないため、目標はゼロ秒となるかもしれない。</p>
+<p>RPOを
+決定することで、バックアップの実施頻度が決まり、それによって
+1回のバックアップに要する時間が制限される。各
+バックアップの所要時間を制限すると、バックアップシステムの選択肢が狭まり、
+1つのインスタンスに保存できるデータ量に上限が設けられる可能性がある。インスタンスのサイズに上限があると、
+ストレージのシャーディングが必要になる場合があり、その結果、
+アプリケーションに大幅な変更を迫られることになるかもしれない。 RPOをできるだけ早期に決定することが
+不可欠である理由は明らかだ。RPOはシステムの他の多くの部分に
+大きな影響を与え、実装の選択肢を大幅に制限する可能性があるからだ。</p>
+</div></section>
+<section data-pdf-bookmark="Restore Time Objective" data-type="sect2"><div class="sect2" id="ch16_restore_time_objective_rto">
+<h2>復旧時間目標（RTO）</h2>
+<p>データをどのくらいの速さで復元できる必要があるか（<a data-primary="SLOs (service level objectives)" data-secondary="data management" data-tertiary="Restore Time Objective (RTO)" data-type="indexterm" id="id2373"></a><a data-primary="Restore Time Objectives (RTOs), data management SLOs" data-type="indexterm" id="rto_datmanslo"></a>）？許容可能な復元時間の上限が
+RTOを決定する。なお、RTOは
+検知時間、対応時間、
+復元時間を含む累積的なメトリックである。これは最終的には、
+ビジネスニーズに基づいて下される経営判断である。 目標とするRTOもまた、実装の
+選択肢を制限することになる。例えば、バックアップからの復元には
+許容できないほど長い時間がかかる可能性があるため、代わりにスナップショットやホットスペアを使用する必要があるかもしれない。 RTOを定義することで、
+適切なハードウェアのプロビジョニングが可能になる。RTO内に完全復旧を行うには十分な
+予備容量が必要であり、もし
+100テラバイトのデータを復旧する場合、膨大な読み取り、書き込み、およびネットワーク
+帯域幅が必要となる。システムには十分な容量があるだろうか？</p>
+<p>スナップショットは、データの変更ではなくメタデータの変更のみを
+必要とするため、本質的にバックアップよりも復元が高速だ。しかし、
+スナップショットには「運命を共にする」という側面があることに注意が必要だ。
+障害モードが稼働中のデータと、復元対象のスナップショットの両方に影響を及ぼす場合、
+そのスナップショットは完全な復元手段とはならない。 そのような状況では、
+データの大部分についてはスナップショットによる復元を行い、スナップショット内で破損しているデータについては
+ターゲット型バックアップによる復元を組み合わせることが可能かもしれない。ただし、破損または消失したデータを
+十分に特定できること、バックアップ
+システムがバックアップの一部のみの復元に対応していること、そしてバックアップの一部のみの復元が
+完全復元よりも一貫して大幅に高速に実行されることを確認する必要がある。 これが当てはまらない場合がある理由はいくつかあり、その中には以下が含まれる：</p>
+<dl>
+<dt>シーケンシャルメディアの制約</dt>
+<dd>
+<p>テープ上のバックアップからの復元には、
+目的のファイルを発見するためにテープをスキャンする必要がある。復元にかかる時間は、テープ上のデータのポジションによって異なる。データがテープの先頭にある場合は
+速くなるが、末尾に近い場合は
+テープからすべてのデータを読み取るのと同じくらいの時間がかかる。また、オフサイトからテープを輸送する必要があり、遅延がさらに生じる可能性がある。</p>
+</dd>
+<dt>粒度の制限</dt>
+<dd>
+<p>SQLデータベース全体をバックアップした場合、
+たとえそのテーブルから1行だけ
+必要であっても、復元の最小単位はテーブル全体になる可能性が高い。</p>
+</dd>
+<dt>アーカイブのレイアウト</dt>
+<dd>
+<p>複数のファイルをtarで圧縮し、
+生成されたtarファイルをアーカイブする場合、目的のファイルを発見するまで
+そのファイル全体を読み取る必要がある。Zipファイルは目的のファイルへのシークに対応しているが、
+ZipファイルがCloudストレージにある場合、<a data-primary="data management" data-secondary="SLOs" data-startref="datman_slo" data-type="indexterm" id="id2374"></a>ほぼ確実に
+ファイル全体をローカルストレージに転送しなければならない。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Restore Window Objective (RWO)" data-type="sect2"><div class="sect2" id="ch16_restore_window_objective_rwo">
+<h2>復元ウィンドウ目標（RWO）</h2>
+<p><a data-primary="SLOs (service level objectives)" data-secondary="data management" data-tertiary="Restore Window Objective (RWO)" data-type="indexterm" id="slo_datman_rwo"></a><a data-primary="data management" data-secondary="SLOs" data-tertiary="Restore Window Objective (RWO)" data-type="indexterm" id="datman_slo_rwo"></a><a data-primary="Restore Window Objectives (RWOs), data management SLOs" data-type="indexterm" id="rwo_datmanslo"></a>の時間軸上で、どの程度遡ってデータを復元できる必要があるか。この
+復元可能な時間ウィンドウによって、RWOが決まる。データの損失、特に
+データの破損は、何かがデータを読み込もうとして
+失敗するまで、しばしば気づかれない。例えば、毎日
+バックアップを行い、保持期間を2回分とするポリシーの場合、3日前の
+データの破損からは復旧できない。 逆に、14
+日間の保持ポリシーであれば、その期間内のどの日からも復旧が可能だが、
+最大24時間分のデータが失われる可能性があるという注意点がある。なぜ24時間なのか？ バックアップが
+深夜0時に行われ、23時50分に破損したデータが書き込まれた場合、
+最後の正常なバックアップからほぼ24時間が経過していることになる。</p>
+<p>RWOは、ビジネス要件を満たすのに十分な長さであると同時に、
+データ保持および削除の
+要件（<a data-type="xref" href="#ch16_legal_and_ethical_considerations">「法的および倫理的考慮事項」</a>を参照）を満たし、コストを許容範囲内に抑えられるほど十分に短くなければならない。ワークロードによっては、データセット内のすべての
+データを自然に読み取り、<a data-primary="SLOs (service level objectives)" data-secondary="data management" data-startref="slo_datman_rwo" data-tertiary="Restore Window Objective (RWO)" data-type="indexterm" id="id2375"></a><a data-primary="data management" data-secondary="SLOs" data-startref="datman_slo_rwo" data-tertiary="Restore Window Objective (RWO)" data-type="indexterm" id="id2376"></a><a data-primary="Restore Window Objectives (RWOs), data management SLOs" data-startref="rwo_datmanslo" data-type="indexterm" id="id2377"></a> のデータ損失や破損を迅速に検出するものもある。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Replication" data-type="sect1"><div class="sect1" id="ch16_replication">
+<h1>レプリケーション</h1>
+<p>データレプリケーションは、<a data-primary="data replication" data-type="indexterm" id="id2378"></a>コストと
+パフォーマンスおよび可用性の向上とのバランスをとる戦略的なビジネス上の決定であり、
+複数のリージョンからサービスを提供できるようにすることで、1つのリージョンを失ってもサービスが継続できるようにする。
+しかし、レプリケーションは、
+2つのよく知られた障害モードがあるため、唯一の復旧メカニズムにはなり得ない：</p>
+<dl>
+<dt>破損の伝播</dt>
+<dd>
+<p>破損したデータがプライマリ
+インスタンスに書き込まれると、それは直ちにすべてのダウンストリームコピーにレプリケートされ、
+復元用の無傷の状態が残らない。</p>
+</dd>
+<dt>状態変更レプリケーション</dt>
+<dd>
+<p>レプリケーションは、偶発的な
+人為的ミス、アプリケーションのバグ、あるいは悪意のある削除に対しては全く保護を提供しない。なぜなら、削除
+コマンドは問題なくあらゆる場所にレプリケートされてしまうからだ。</p>
+</dd>
+</dl>
+<p>復旧するには、破損したデータを（部分的に）正常な状態に復元する方法が必要であり、そのためにはスナップショットやバックアップが必要となる。もし
+中間データに対してデータ分析ジョブを実行している場合、その
+中間データは失われても再生成可能であり、1つのコピーだけで十分かもしれない。クレジットカードトランザクションのデータを保存している場合、
+規制上の理由や顧客の信頼維持の観点から、このデータを失うわけにはいかない。</p>
+<section data-pdf-bookmark="Considerations When Deciding Whether to Use Replication" data-type="sect2"><div class="sect2" id="id548">
+<h2>レプリケーションの使用を決定する際の考慮事項</h2>
+<p><a data-primary="data replication" data-secondary="implementation considerations" data-type="indexterm" id="datrep_impcons"></a>でレプリケーションを使用する場合、<a data-type="xref" href="#ch16_slos">「SLO」</a>で説明されているように、RPO、RTO、および
+RWOを考慮する必要がある<a data-type="xref" href="#ch16_slos">。</a>データに必要なレプリカの数を決定するのは
+最初のステップに過ぎない。ビジネス要件を満たしつつ許容できる
+最大レプリケーション遅延についても検討する必要がある。
+同期レプリケーションは復旧を容易にするが、一貫性を確保するために書き込み
+遅延が増加し、また、不正なデータを同期的にレプリケートしてしまうという欠点もある。非同期レプリケーションは高速だが、
+特に
+アクセス頻度の高いデータについては、長時間の遅延が生じる可能性がある。 これは特にフェイルオーバーに当てはまる。レプリケーションが
+5分遅れている場合、フェイルオーバーをトリガーすることは、事実上、
+5分前の状態へのハードリセットを実行することになる。そのデータ損失が
+許容できないのであれば、レプリカはコストのかかる誤った安心感を与えているに過ぎず、
+実際には強一貫性のあるレプリケーション
+戦略を検討すべきだ。</p>
+<p>ほとんどのミッションクリティカルなストレージシステムにおいて、業界標準は
+データのレプリカを3つ保存することであり、一般的には少なくとも
+異なるデータセンターに、できれば異なるクラウドリージョンに配置することで、
+自然災害、インフラ障害、地政学的リスク
+などから保護される。1つのデータセンターがオフラインになっても、ビジネスは
+RPOをほぼゼロに抑えて稼働し続ける。</p>
+<p>多くのワークロード（例：オンラインショッピング）では、書き込みよりも読み取りの方がはるかに多い。このような場合、読み取り専用レプリカは、書き込み可能なレプリカへの負荷を軽減する効果的な手段となる。また、これらのレプリカはユーザに近い場所にデプロイできるため、書き込みのみを別のリージョンに送信し、読み取りはローカルで処理することが可能だ。</p>
+<p>デプロイ前には、ストレージシステムが
+レプリカを追加するごとにどのようにスケーリングするかについて、詳細を十分に理解しておく必要がある。そうすることで、
+急成長期に予期せぬパフォーマンスの急落に見舞われることを防げる。</p>
+<p><a data-primary="storage systems" data-secondary="data replication configurations" data-type="indexterm" id="id2379"></a>ストレージプラットフォームを評価するには、そのレプリケーションアーキテクチャを分析し、実際の運用ワークロード下での挙動を観察する必要がある。主な構成には2つある：</p>
+<dl>
+<dt>シングルリーダー・トポロジー</dt>
+<dd>
+<p><a data-primary="data replication" data-secondary="single-leader topology" data-type="indexterm" id="id2380"></a>最も単純なレプリケーションモデルで、
+単一のプライマリと複数のフォロワーで構成される。すべての書き込み
+操作は単一のリーダーを経由するため、システムは
+デフォルトで厳格な順序制約を強制する。</p>
+</dd>
+<dt>マルチリーダー・トポロジー</dt>
+<dd>
+<p>より<a data-primary="data replication" data-secondary="multileader topology" data-type="indexterm" id="id2381"></a>柔軟で、レジリエンスが高く、拡張性のある構成であり、
+複数のプライマリと、場合によっては複数のフォロワーを組み合わせることができる。この
+アプローチは、クライアントがローカルのレプリカに直接書き込みができるため、地理的に分散したデプロイに適している。</p>
+</dd>
+</dl>
+<p>マルチリーダー・トポロジーの場合、異なる
+リーダーへの書き込みが重複した際に処理するための
+競合解決手法が必須となる。競合の発生が必ずしも書き込み元に報告されるとは限らず、
+「最後の書き込みが優先される」というセマンティクスが、
+アプリケーションに適していない場合もある。自身およびアプリケーション開発者が、
+競合解決のセマンティクスを確実に理解していることを確認する必要がある。</p>
+<p class="fix_tracking">もう1つの重要な要素は、
+レプリケーションを同期方式にするか非同期方式にするかだ。<a data-primary="data replication" data-secondary="synchronous replication" data-type="indexterm" id="id2382"></a>の同期レプリケーションは、
+書き込みが成功すれば他のレプリカでも反映されるため、
+推論しやすいが、書き込み遅延は高くなる。非同期レプリケーションは
+書き込み遅延を大幅に低減できるが、その代償として
+一貫性モデルの理解が難しくなる。書き込みが成功しても、
+すべてのレプリカに即座に反映されるとは限らないからだ。</p>
+<p class="fix_tracking"><a data-primary="data replication" data-secondary="asynchronous replication" data-type="indexterm" id="id2383"></a>の非同期レプリケーションにおいては、遅延の上限を決定することが
+重要だ。つまり、アプリケーションの要件を満たす最大レプリケーション遅延は
+どれくらいか、そしてそのレプリケーション遅延が
+その上限を下回っていることをどのように保証するか、ということだ。 データストレージシステムのリーダーがシャーディングされており、
+レプリケーションが非同期である場合、各フォロワー・シャードのレプリケーション遅延に関するテレメトリが必要となる。なぜなら、
+アプリケーションはシャードごとに異なるレプリケーション
+遅延に対応する必要があるかもしれないからだ。</p>
+<p>レプリケーションは保証されるのか、それともベストエフォートなのか。ベストエフォートのシナリオでは、
+システムはレプリケーションを試行し、失敗した場合は
+それを放棄する。したがって、データが失われる可能性がある。ベストエフォートの
+セマンティクスで運用する場合、レプリカの不一致を
+処理するプロセスが必要になる。レプリカの不一致は検出が難しく、
+修復は極めて困難である。特に、その不一致が
+アプリケーション層にまで波及した場合はなおさらだ。</p>
+<p>最後に、レプリケーション戦略を変更する際は、
+追加のコンピューティング、ネットワーク、およびストレージ要件について
+計画を立てることを忘れないでほしい。これらは<a data-primary="data replication" data-secondary="implementation considerations" data-startref="datrep_impcons" data-type="indexterm" id="id2384"></a>のレプリケーション性能に影響を与える可能性があるからだ。</p>
+</div></section>
+<section data-pdf-bookmark="Dealing with the Loss of a Replica" data-type="sect2"><div class="sect2" id="ch16_dealing_with_the_loss_of_a_replica">
+<h2>レプリカの喪失への対処</h2>
+<p>レプリカの喪失はいずれ発生するものであり、それが生じうる
+さまざまなケースに備えて計画を立てる必要がある。これまで見てきたように、
+考慮すべき主なトポロジーはシングルリーダーとマルチリーダーの2つであり、
+それぞれにおいてフォロワーまたはリーダーのいずれかを失う可能性がある。（Cassandraのような
+リーダーレスのトポロジーでは、レプリカの喪失は透明性を持って処理される。）</p>
+<section data-pdf-bookmark="Single-leader topologies" data-type="sect3"><div class="sect3" id="ch16_single_leader">
+<h3>シングルリーダー・トポロジー</h3>
+<p>シングルリーダー・トポロジーにおいて、フォロワー<a data-primary="data replication" data-secondary="handling replica loss" data-type="indexterm" id="adtrep_replos_sinldr"></a>が一時的に利用不能になったものの、復旧が見込まれる場合、待機することは
+有効な戦略となり得る。ただし、レプリケーションが必要なデータのバックログが増加し続けるため、
+リーダーにはそれを格納するのに十分なストレージが必要となり、
+また、レプリカが
+復帰した際にはリーダーに多大な負荷がかかることになる。</p>
+<p>フォロワーが恒久的に失われた場合には、
+その代替に関するプロセスが明確に文書化されている必要がある。多くのシステムでは、
+その代替は自動的に行われるが、この機能を有効にする前に考慮すべき点がいくつかある：</p>
+<ul>
+<li>
+<p>アプリケーションが自動的に新しいフォロワーに切り替わることを確保し、
+また、1つのレプリカが
+長期間ダウンしても対応できるよう、すべてのノードに十分な容量があることを確認する。非同期レプリケーションでは
+フェイルオーバー中にデータの欠落が生じる可能性があるため、アプリケーションが
+スキップされたデータや遅延したデータを処理できることを確認する。</p>
+</li>
+<li>
+<p>フォロワーが1つしかない場合（リーダー・フォロワー型データベース
+システムでは一般的だ）、そこから読み取るアプリケーションは
+リーダーに切り替えるべきか、それともリーダーへの負荷を避けるために
+新しいフォロワーを待つべきか。リーダーが追加のトラフィックを処理できることを確認する。SREは
+、こうしたピーク時に優先度の低いクライアントへのアクセスを制限できるよう、
+負荷制限を実装すべきだ。</p>
+</li>
+</ul>
+<p>一方、リーダーを失った場合、書き込みが一切行えなくなるため、
+待機は現実的な戦略とはなり得ない。フォロワーを
+リーダーに昇格させるプロセスは、自動化されるか、あるいは十分に文書化され、十分にテストされた手動の
+プロセスであるべきだ。</p>
+<p>レプリケーションが同期型の場合、書き込みが失われる可能性は低い。しかし、レプリケーションが非同期型の場合、一部の書き込みはまだレプリケートされていない可能性がある。以下の点を考慮すること：</p>
+<ul>
+<li>
+<p>レプリケーションの遅延状況を把握しており、
+書き込み損失の上限値を算出できるか？</p>
+</li>
+<li>
+<p>アプリケーションログや
+その他のソースから、それらの失われた書き込みを再実行することは可能か？</p>
+</li>
+<li>
+<p>アプリケーションは書き込みの損失にどのように対処するのか。</p>
+</li>
+<li>
+<p>フォロワーをリーダーに自動的に昇格させることは可能か。可能であれば、新しいリーダーが昇格した後、アプリケーションは自動的に
+切り替わるのか、それとも<a data-primary="data replication" data-secondary="handling replica loss" data-startref="adtrep_replos_sinldr" data-type="indexterm" id="id2385"></a>の再設定や再起動が必要になるのか。</p>
+</li>
+</ul>
+</div></section>
+<section data-pdf-bookmark="Multileader topologies" data-type="sect3"><div class="sect3" id="ch16_multiple_leader">
+<h3>マルチリーダー・トポロジー</h3>
+<p>マルチリーダー・トポロジーにおいてフォロワーが失われることに関する懸念は、シングルリーダー・トポロジーの場合と同じだ。しかし、リーダーが失われる場合の状況は異なる。一般的に、リーダーの置き換えは
+それほど緊急性を要しない。残りのリーダーが書き込みを受け入れ続けられるからだ。
+ただし、非同期システムにおいて書き込みが失われたかどうかを把握することは、
+はるかに困難になる可能性がある。なぜなら、レプリケーションの遅延は大きく変動しうる上、<span class="keep-together"><em>N個の</em>ノード</span>からなる完全連結グラフを
+扱っている場合もあるからだ<span class="keep-together">。</span></p>
+<p>書き込みがリーダーの一部にしか伝播していない場合、
+その書き込みを、まだ受け取っていないリーダーに復元できる可能性がある。 例えばネットワーク回線のダウンなどによって引き起こされるスプリットブレインのシナリオには注意が必要だ。この場合、どの書き込みを保持すべきかを手動で判断しなければならない可能性があるからだ。理想的には、ソフトウェアが
+これをサポートするツールを提供しているべきだ。なぜなら、このプロセスは複雑であり、特定のレプリカに書き込みを行う一方で、その書き込みが他のすべての
+レプリカにレプリケーションされないようにする必要があるからだ。
+データの3つの異なるインスタンス（1つのプライマリ
+本番用コピーと少なくとも2つのバックアップ）を維持する。</p>
+</div></section>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Backups and Restores" data-type="sect1"><div class="sect1" id="ch16_backups_and_restores">
+<h1>バックアップと復元</h1>
+<p>人々はしばしば、復元について十分に考慮せずに
+バックアップにばかり注目しがちだ。データやサービスをユーザに
+復元しなければならない当日になれば誰もが復元に気を配るが、そのプロセスや結果はテストされていないことがよくある。適切なバックアップ
+スケジュールとプロセスを策定し、バックアップ自体が
+データと同じ運命をたどらないようにする必要がある。</p>
+<section data-pdf-bookmark="Snapshots Versus Backups" data-type="sect2"><div class="sect2" id="ch16_snapshots_vs_backups">
+<h2>スナップショットとバックアップ</h2>
+<p><a data-primary="data management" data-secondary="snapshots compared to backups" data-type="indexterm" id="datman_snpsts_bcup"></a><a data-primary="snapshots compared to backups" data-type="indexterm" id="snpsts_vbckups"></a><a data-primary="backups" data-secondary="compared to snapshots" data-type="indexterm" id="bck_csnpshts"></a><em>スナップショット</em>と
+<em>バックアップ</em>の違いを理解することは重要だ。多くのストレージやデータベースシステムは、<em>コピー・オン・ライト方式の
+スナップショット</em>を提供しており、これは一般的に、特定の時点でのデータを保持するために
+メタデータの変更のみを必要とする。</p>
+<p>しかし、スナップショットは、その対象となるデータの運命を部分的に共有する。
+つまり、データ破損によって稼働中のファイルが失われた場合、そのファイルが存在する
+すべてのスナップショットからも失われてしまう。逆に、スナップショットは、
+アプリケーションのバグによる不正なデータの書き込みや、オペレーターのミスによる
+ファイルやディレクトリの削除など、他の種類の失敗の影響を受けない。
+スナップショットの生成にはほとんどコストがかからないため、チームは頻繁にスナップショットを作成できる。リスクを伴う変更を行う前の保険として特に有用であり、
+作成したスナップショットへ迅速かつ容易にロールバックできるからだ。これにより、スナップショット作成後に加えられた変更は失われるが、
+データが完全に失われるよりはましである。</p>
+<p>バックアップはデータの物理的なコピーであり、スナップショットのような
+論理的なコピーではない。正しく実行されれば、バックアップは
+元のデータとは全く異なる運命をたどることになる。しかし、
+バックアップにはかなりのコストがかかる。データを
+元の場所から読み取り、ネットワーク経由で転送し、
+新しい場所に書き込む必要があるからだ。（バックアップのコストと
+復元性能・信頼性のバランスをとるための戦略については、
+<a data-type="xref" href="#ch16_full_incremental_or_differential">「フル、増分、差分？」を参照のこと。</a>）</p>
+<p>元のデータと
+バックアップの分離が徹底されているほど良い。元のデータと同じハードディスク上にバックアップを
+置いても、元のデータを上書きしてしまった場合は救われるが、
+ハードディスクの失敗からは救われない。「3-2-1」バックアップ戦略<a data-primary="3-2-1 backup strategy" data-type="indexterm" id="id2386"></a><a data-primary="backups" data-secondary="3-2-1 strategy" data-type="indexterm" id="id2387"></a> が
+<span class="keep-together">推奨される：</span></p>
+<dl>
+<dt>3コピー</dt>
+<dd>
+<p>データの3つの異なるインスタンス（1つのプライマリ
+本番用コピーと、少なくとも2つのバックアップ）を維持する。</p>
+</dd>
+<dt>2種類のメディア</dt>
+<dd>
+<p>システム全体のハードウェア障害から保護するため、バックアップは2種類の異なる物理メディアに
+保存する。</p>
+</dd>
+<dt>オフサイト拠点1か所</dt>
+<dd>
+<p>少なくとも1つのバックアップコピーをオフサイト、または
+地理的に離れたCloudサービスに保管する。その際、データのローカル保存要件や
+規制上の要件を考慮に入れる。</p>
+</dd>
+</dl>
+<p>バックアップの変更や削除に必要な資格情報は厳重に
+制限すべきであり、理想的には、稼働中のデータに書き込み可能な権限を持つものは、
+バックアップへの管理アクセス権を一切持たないようにし、同じバグや
+悪意のある行為がバックアップにも影響を及ぼすのを防ぐべきだ。</p>
+<p>実際には、最も効果的な<a data-primary="disaster recovery" data-seealso="backups; restores, testing; snapshots compared to backups" data-type="indexterm" id="id2388"></a>災害復旧戦略は、多くの場合、両方のメカニズムを組み合わせて、それぞれの利点を活かしている。
+スナップショットは安価で迅速に作成できるため、多数用意することができ、
+復元も迅速に行えるため、短いRTOを実現できる。バックアップは、作成も復元もよりコストがかかり時間がかかるが、スナップショットとは異なり、元のデータと同じ運命をたどることはない。 両方を備えておけば、データ損失に対する適切なレスポンスとして、直近の
+スナップショットを迅速に復元することも、
+必要に応じて、同じデータ損失の影響を受けていない可能性の高い
+バックアップから復元することも可能になる。スナップショットとバックアップの適切な組み合わせは、
+RPO、RTO、RWO、およびそれらに関連する<a data-primary="data management" data-secondary="snapshots compared to backups" data-startref="datman_snpsts_bcup" data-type="indexterm" id="id2389"></a><a data-primary="snapshots compared to backups" data-startref="snpsts_vbckups" data-type="indexterm" id="id2390"></a><a data-primary="backups" data-secondary="compared to snapshots" data-startref="bck_csnpshts" data-type="indexterm" id="id2391"></a> のSLOによって決定される。</p>
+</div></section>
+<section data-pdf-bookmark="Point-in-Time Recovery" data-type="sect2"><div class="sect2" id="ch16_point_in_time_recovery">
+<h2>ポイント・イン・タイム復旧</h2>
+<p>ポイント・イン・タイム復旧（PITR）により、<a data-primary="data management" data-secondary="PITR (point-in-time-recovery)" data-type="indexterm" id="id2392"></a><a data-primary="PITR (point-in-time-recovery)" data-type="indexterm" id="id2393"></a><a data-primary="point-in-time-recovery (PITR)" data-type="indexterm" id="id2394"></a>システムを、
+最後にスナップショットやバックアップを取得した時点ではなく、
+任意に選択した時点に復元できる。通常、バックアップを取得し、
+その後、バックアップ後に適用されたすべての書き込みのログを保存することで実装される。復旧は、
+バックアップを復元し、指定された時点までの書き込みログを
+再生することで行われ、これにより非常に小さなRPOが実現される。</p>
+<p>書き込みログの
+保存にはコストがかかる。特に、頻繁に上書きされるホットデータの場合、
+最新の書き込みだけでなく、すべての書き込みを保存する必要があるためだ。
+書き込みが再実行されるため、復元もコストがかかり、遅延が発生する。しかし、組織がそれに伴う
+ストレージコストや復元時の遅延の増加を許容できるのであれば、PITRはミッションクリティカルなデータ（例：財務データ）に対して極めて優れた安全策となる。</p>
+</div></section>
+<section data-pdf-bookmark="Full, Incremental, or Differential?" data-type="sect2"><div class="sect2" id="ch16_full_incremental_or_differential">
+<h2>フル、増分、それとも差分？</h2>
+<p>バックアップ対象のシステムによっては、
+フルバックアップ、増分バックアップ、差分バックアップの選択肢がある。それぞれの長所と短所を検討し、
+どのアプローチを選択すべきか、十分な情報に基づいた判断ができるようにしよう。</p>
+<section data-pdf-bookmark="Full backups" data-type="sect3"><div class="sect3" id="ch16_full_backups">
+<h3>フルバックアップ</h3>
+<p><a data-primary="data management" data-secondary="backups" data-tertiary="types" data-type="indexterm" id="datman_bckups_typ"></a><a data-primary="backups" data-secondary="types" data-type="indexterm" id="bkup_typs"></a><a data-primary="full backups" data-type="indexterm" id="id2395"></a>のフルバックアップでは、バックアップを行うたびに、元のデータの完全な新しいコピーを
+取得する。</p>
+<p>メリット：</p>
+<ul>
+<li>
+<p>非常に簡単だ。</p>
+</li>
+<li>
+<p>復元の要件は、増分バックアップや差分バックアップとは異なり、1 つのバックアップアーカイブだけで済むことである。</p>
+</li>
+<li>
+<p>各バックアップアーカイブは、他のバックアップとは完全に独立している。データは
+共有されないため、1つのバックアップの破損や損失が他のバックアップに影響を与えることはない。</p>
+</li>
+</ul>
+<p class="pagebreak-before less_space">デメリット：</p>
+<ul>
+<li>
+<p>ストレージのオーバーヘッドが非常に大きい。バックアップを実行するための十分なコンピューティングリソース、I/O、ネットワークリソースに加え、<em>N個の</em>バックアップを保存するには、元のデータの
+<em>N倍の</em>ストレージ容量が必要となる。</p>
+</li>
+<li>
+<p>スピード。フルバックアップは、コピーするデータ量が膨大であるため、処理に時間がかかる。これによりバックアップ頻度が制限され、ひいてはRPO、RTO、RWOにも制約が生じる可能性がある。</p>
+</li>
+</ul>
+</div></section>
+<section data-pdf-bookmark="Incremental backups" data-type="sect3"><div class="sect3" id="ch16_incremental_backups">
+<h3>増分バックアップ</h3>
+<p><a data-primary="incremental backups" data-type="indexterm" id="id2396"></a>の増分バックアップ方式では、定期的に1回のフルバックアップを行い、<em>その後N回の</em>増分
+バックアップを行う。各増分バックアップには、前回のフルバックアップまたは増分バックアップ以降の
+変更分のみが含まれる。これは概念的には
+バージョン管理に類似しており、空のファイルから始めて、バージョン間の差分を
+コミットする仕組みだ。</p>
+<p>長所：</p>
+<ul>
+<li>
+<p>これはオーバーヘッドが最も少ないバックアップオプションだ。前回のバックアップ以降の
+変更分のみをバックアップするためである。必要なストレージ、I/O、
+ネットワーク、および演算リソースは少なくて済むが、これはバックアップが必要な変更を
+効率的に特定できる方法がある場合に限られる（欠点を参照）。</p>
+</li>
+<li>
+<p>増分バックアップは（初回バックアップ後は）高速であるため、
+より頻繁に実行でき、より短いRPOを実現できる。</p>
+</li>
+</ul>
+<p>デメリット：</p>
+<ul>
+<li>
+<p>復元は、最新のフル
+バックアップに加え、それ以降のすべてのインクリメントバックアップが必要となるため、はるかに困難で時間がかかる。</p>
+</li>
+<li>
+<p>インクリメントバックアップの紛失や破損は、次のフルバックアップが行われるまでの
+すべての後続のバックアップに影響を及ぼす。</p>
+</li>
+<li>
+<p>すべてのシステムに、バックアップが必要な変更を
+特定する効率性が高い方法があるわけではない。例えば、増分バックアップはUnix
+ファイルシステムではうまく機能する。この場合、最終更新時刻によってファイルが
+バックアップが必要かどうかがわかるからだ。一方、従来のデータベースでは、
+バックアップが必要な変更された行を特定するためのネイティブなタイムスタンプが
+存在しないため、増分バックアップはそれほどうまく機能しない。</p>
+</li>
+<li>
+<p>増分バックアップは高速で低コストだが、
+定期的なフルバックアップには十分なリソースを確保する必要がある。これには、
+1回のフルバックアップ分、すべてのインクリメント
+バックアップ分、および新しいフル
+<span class="keep-together">バックアップ分の</span>保存先ストレージが含まれる<span class="keep-together">。</span>RPOによっては、これ以上の容量<span class="keep-together">が必要になる場合もある。</span></p>
+</li>
+</ul>
+</div></section>
+<section data-pdf-bookmark="Differential backups" data-type="sect3"><div class="sect3" id="ch16_differential_backups">
+<h3>差分バックアップ</h3>
+<p>このアプローチでは、<a data-primary="differential backups" data-type="indexterm" id="id2397"></a>定期的に1回のフルバックアップを行い、その後の
+差分バックアップには、前回の
+フルバックアップ以降に変更されたすべてのデータが含まれる。<a data-type="xref" href="#ch16_fig04">図16-4は</a>、これを増分バックアップのアプローチと比較している。</p>
+<figure><div class="figure" id="ch16_fig04">
+<img alt="Diagram comparing incremental and differential backups, illustrating how changes are recorded from the last backup and the last full backup, highlighting efficiency and size differences." src="assets/sre2_1604.png"/>
+<h6><span class="label">図16-4. </span>インクリメントバックアップと差分バックアップ<span class="label">の違い </span></h6>
+</div></figure>
+<p class="pagebreak-before less_space">長所：</p>
+<ul>
+<li>
+<p>フルバックアップに比べて、演算、ネットワーク、ストレージのオーバーヘッドが低い。</p>
+</li>
+<li>
+<p>復元の要件は、フルバックアップと差分バックアップ1回分のみであり、
+インクリメンタル方式よりも簡便かつ低コストである上、
+「シェアード・フェイト」のリスクを低減できる。差分バックアップが失われても、
+そのバックアップからの復元能力にのみ影響し、
+それ以降のバックアップからの復元能力には影響しない。</p>
+</li>
+<li>
+<p>差分バックアップは、フルバックアップよりも頻繁に実行できる。</p>
+</li>
+</ul>
+<p>デメリット：</p>
+<ul>
+<li>
+<p>プロビジョニングは増分バックアップと類似性があるが、
+フルバックアップでリセットするまでは、各
+差分バックアップのコストが前回よりも高くなる点が異なる。データの変更が多い場合、差分
+バックアップのサイズはフルバックアップにほぼ匹敵するほど大きくなることもある。</p>
+</li>
+<li>
+<p>すべてのシステムに、バックアップが必要な変更を効率的に特定する<a data-primary="data management" data-secondary="backups" data-startref="datman_bckups_typ" data-tertiary="types" data-type="indexterm" id="id2398"></a><a data-primary="backups" data-secondary="types" data-startref="bkup_typs" data-type="indexterm" id="id2399"></a> な方法があるわけではない。</p>
+</li>
+</ul>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Smart or Simple?" data-type="sect2"><div class="sect2" id="ch16_smart_or_simple">
+<h2>スマートか、シンプルか？</h2>
+<p>もう一つの考慮点は、<a data-primary="data management" data-secondary="backups" data-tertiary="smart compared to simple" data-type="indexterm" id="datman_smrtvsimp"></a><a data-primary="backups" data-secondary="smart compared to simple" data-type="indexterm" id="bckups_smrtvsimp"></a><a data-primary="smart backups compared to simple" data-type="indexterm" id="smrtvsimp"></a><a data-primary="simple backups compared to smart" data-type="indexterm" id="simpbckvsmrt"></a>信頼性は高いがコストがかかる「シンプル」なバックアップと、
+信頼性は低いもののコストが安い「スマート」なバックアップの
+どちらを選ぶべきかということだ。</p>
+<p>スマートなバックアップは、取り込みウィンドウとストレージのオーバーヘッドを最小限に抑える。しかし、
+バックアップがスマートになればなるほど、
+問題が発生する可能性が高まり、その結果、バックアップが
+復元不能になる可能性も高くなるため、信頼性は低下する可能性がある。さらに、バックアップがスマートになればなるほど、
+たとえバックアップが正しく取得されていたとしても、
+復元時にすべてが順調に進む必要がある要素が増える。</p>
+<p>SQLデータベースのバックアップ方法として、生のデータベース
+ファイルをコピーする方法と、SQLクエリを介して
+テーブル全体をエクスポートする方法の2つを比較してみよう。前者は、データベースに急激な
+負荷をかけることがなく、バックアップのための中間ストレージも
+必要としないため、よりスマートだ。しかし、後者は、データベースがファイルへの書き込みを行っている最中にファイルを読み取り、非一貫性のあるデータをバックアップしてしまうリスクがないため、理解しやすい。 欠点は、データベースへの負荷が大幅に急増することだ。</p>
+<p>復元に関しては、コピー方式の方が障害モードが多くなる。
+データベースファイルが破損している場合、おそらく
+バックアップ全体が失われてしまうからだ。 もう一つの考えられる障害モードは、同じ
+データベースソフトウェアでしか動作せず、場合によってはその
+データベースの同じバージョンでしか動作しない可能性があることだ。SQLエクスポートからの復元はより
+信頼性が高い。なぜなら、バックアップに問題がある場合、
+編集したり、チャンクに分割したり、必要に応じて別のデータベース
+ソフトウェアに復元したりすることができるからだ。</p>
+<p>バックアップを設計する際、最先端の新機能を使いたくなることもあるだろう。
+しかし、その機能がもたらす新たな障害モードや、それらの障害モードから
+どのように、あるいはそもそも回復できるかどうかを検討することが重要だ。
+その新機能を絶対に使うなと言っているわけではない。ただ、
+十分に検討し、<a data-primary="data management" data-secondary="backups" data-startref="datman_smrtvsimp" data-tertiary="smart compared to simple" data-type="indexterm" id="id2400"></a><a data-primary="backups" data-secondary="smart compared to simple" data-startref="bckups_smrtvsimp" data-type="indexterm" id="id2401"></a><a data-primary="smart backups compared to simple" data-startref="smrtvsimp" data-type="indexterm" id="id2402"></a><a data-primary="simple backups compared to smart" data-startref="simpbckvsmrt" data-type="indexterm" id="id2403"></a> 頻繁にテストすべきだということだ。</p>
+</div></section>
+<section data-pdf-bookmark="Restore Testing" data-type="sect2"><div class="sect2" id="ch16_restore_testing">
+<h2>復元テスト</h2>
+<p>あまりにも多くの場合、チームは<a data-primary="data management" data-secondary="restores, testing" data-type="indexterm" id="datman_rest_tst"></a><a data-primary="restores, testing" data-type="indexterm" id="rest_tst"></a><a data-primary="testing" data-secondary="restores" data-type="indexterm" id="tst_rest"></a> 復元テストを行わず、
+実際に危機が発生して初めて、復旧パスが機能していないこと、インフラ
+リソースが不足していること、あるいは運用上の変化によって
+従来の手順が時代遅れになっていることに気づく。解決策は、
+定期的に復元テストを行うことだ。理想的には手動ではなく自動テストを使用し、
+手動での復元が、単に自動復元
+プロセスを異なるフラグを指定して実行するだけで済むようにすることを目指す。 これにはおそらく追加の
+マシンリソースが必要になるだろうが、テスト
+復元を行うリソースがない場合、実際の復元を行うリソースはあるだろうか。バックアップを
+シャーディングすれば、テストに必要なリソースを削減できるだけでなく、
+実際に復元が必要になった際に復元が高速化されるという
+追加の利点も得られる。 適切な監視と
+アラート機能を備えた自動復元テストは、RTO を確実に達成できることを保証し、
+リグレッションを検出するのに役立つ（<a data-type="xref" href="ch14.html#ch14">第 14 章を</a>参照）。</p>
+<p>さまざまな種類の復元を考慮し、
+復元プロセスとテストが各種類を網羅していることを確認する必要がある。例えば：</p>
+<ul>
+<li>
+<p>通常の業務の一環としての復元—例えば、
+夜間バックアップを別のインスタンスに復元し、レポート生成を実行することで、
+負荷がユーザのリクエスト処理に影響を与えないようにする</p>
+</li>
+<li>
+<p>ユーザからの部分的な復元リクエスト――例：<em>自分の
+メールをすべて削除してしまったが、復元してもらえないか？</em></p>
+</li>
+<li>
+<p>アプリケーションが不正なデータを書き込んだことへのレスポンスとして、
+部分的または完全な復元を行う</p>
+</li>
+<li>
+<p>ハードウェア失敗へのレスポンスとしての部分的または完全な復元。
+単一のハードディスクの失敗からデータセンターの喪失に至るまで。</p>
+</li>
+</ul>
+<p>自動復元に加え、復元を開始するために必要な手動操作も、
+他のインシデントレスポンスと同様に、文書化、テスト、および演習を
+行わなければならない。復元テストは、バックアップ計画の重要な部分である（
+次のセクションで説明する）。</p>
+<p>YouTubeのバックアップに関する仮定的な戦略を想定してみよう：</p>
+<ol>
+<li>
+<p>すべての動画のリストを生成する。</p>
+</li>
+<li>
+<p>動画を含むファイルをコピーする。</p>
+</li>
+<li>
+<p>すべての動画メタデータをコピーする。</p>
+</li>
+</ol>
+<p>これは理にかなっているように見えるが、本質的な競合状態が存在する。 手順1と3の間にアップロードされた動画については、メタデータはバックアップされるが、動画ファイル自体はバックアップされない。なぜなら、それらのファイルはコピー対象の動画ファイルリストに含まれていないからだ。つまり、このバックアップを復元した場合、一部の動画にはメタデータはあるものの、再生するためのファイルが存在しないことになる。ここでのバグは、
+バックアップ対象の動画ファイルと一致するようにフィルタリングされるのではなく、
+すべてのメタデータがバックアップされてしまう点にある。</p>
+<p>このようなバグを特定するには 2 つの解決策があり、どちらも
+重要性がある。1 つ目の解決策は、設計上の欠陥を見つけ出し、
+修正できるようにするための人的分析である。Google SRE はこのために STPA を採用している（<a data-type="xref" href="ch12.html#ch12">第 12 章で</a>論じた通り）。2 つ目の解決策は、
+アプリケーションに復元されたデータを妥当性確認させ、不一致を
+調査対象としてフラグを立てさせ、そのアプリケーションレベルの妥当性確認を
+自動化された復元テストに組み込むことだ。 YouTubeの例では、
+動画のメタデータとバックアップされた動画ファイルを妥当性確認するプロセスは、
+いずれにせよ有用だろう。テスト復元に対してこれを実行するように設定する作業は、それほど手間はかからないが、大きな利点をもたらす。
+この種のアプリケーションレベルの妥当性確認は、バックアップおよび復元
+プロセスの改善に役立つだけでなく、
+アプリケーション自体を改善して内部の非一貫性（一時的なものであっても）を減らす機会を特定することにもつながる。</p>
+<p>復元は
+災害復旧の重要な構成要素であり、それゆえに
+機能的な事業継続計画（<a data-primary="data management" data-secondary="restores, testing" data-startref="datman_rest_tst" data-type="indexterm" id="id2404"></a><a data-primary="testing" data-secondary="restores" data-startref="tst_rest" data-type="indexterm" id="id2405"></a> ）に不可欠だ。復元に
+相応しい、そして必要な時間と注意を払うべきだ。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Creating a Backup Plan" data-type="sect1"><div class="sect1" id="ch16_backup_plan">
+<h1>バックアップ計画の作成</h1>
+<p>多くの人は、<a data-primary="backup plans" data-type="indexterm" id="id2406"></a><a data-primary="data management" data-secondary="backup plans" data-type="indexterm" id="id2407"></a>のバックアップを計画的に行うのではなく、その場しのぎで設定している。
+バックアップがまったくないよりはましだが、その場しのぎのアプローチでは、バックアップの範囲に抜けが生じやすくなる。例えば、ある
+データセットが完全に欠落していたり、スナップショットはあるもののオフラインバックアップがないといった状況になりかねない。 適切な
+計画を立てることで、こうした抜けを回避できる。また、
+追加のバックアップから特別な利点を得られないまま複数のシステムにバックアップしたり、
+バックアップの頻度が高すぎたり、バックアップを
+長期間保持しすぎたりすること（ビジネスニーズにもよるが、1年前の
+バックアップは役に立たない場合もある）といった、バックアップの過剰化を防ぐのにも役立つ。 バックアップの適切な計画は、
+バックアップの効率性を維持し、適切なリソース配分を確保するのに役立つ。このセクションでは、バックアップ計画の策定方法に関するガイダンスに加え、
+実装に関するいくつかの考察を提供する。</p>
+<div data-type="note" epub:type="note"><h6>注</h6>
+<p>煩雑なパターンと繰り返しを避けるため、本節では、<em>バックアップという用語を</em>、
+物理バックアップ、スナップショット、PITR、レプリケーション、および本章で説明するその他の復旧メカニズムの
+総称として用いる。</p>
+</div>
+<section data-pdf-bookmark="The Planning Framework" data-type="sect2"><div class="sect2" id="ch16_the_planning_framework">
+<h2>計画のフレームワーク</h2>
+<p><a data-primary="backup plans" data-secondary="lifecycle components" data-type="indexterm" id="id2408"></a><a data-primary="data management" data-secondary="backup plans" data-tertiary="lifecycle components" data-type="indexterm" id="id2409"></a> 強靭な復旧戦略を開発するには、
+体系化された5段階のライフサイクルに従う必要がある：</p>
+<dl>
+<dt>データの検出と分類</dt>
+<dd>
+<p>組織のすべてのデータ
+資産を特定し、ビジネス上の重要度に応じて分類する。</p>
+</dd>
+<dt>SLOの定義</dt>
+<dd>
+<p>データ分類ごとに、明確なRTO、RPO、RWO、および対応する
+SLOを策定する。</p>
+</dd>
+<dt>アーキテクチャ</dt>
+<dd>
+<p>定義されたSLOに基づき、各階層に
+適した技術的な復旧アーキテクチャを決定する。</p>
+</dd>
+<dt>妥当性確認設計</dt>
+<dd>
+<p>すべてのデータセットおよびストレージシステムにわたる、自動化された復元テストおよび検証
+パイプラインを設計・実装する。</p>
+</dd>
+<dt>ガバナンス</dt>
+<dd>
+<p>全体的な戦略を文書化し、CTO、CFO、COOなどの
+主要な組織ステークホルダーから正式な承認を得る。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Keep Business Needs in Mind at All Times" data-type="sect2"><div class="sect2" id="ch16_keep_business_needs_in_mind_at_all_times">
+<h2>常にビジネスニーズを念頭に置く</h2>
+<p>あなたの役割は、
+ビジネスニーズを満たし、事業継続の目標に貢献するバックアップ戦略を
+設計・実装することだ。
+不十分なバックアップ戦略は、ビジネスをリスクにさらす。過度に
+頻繁なバックアップは、ビジネスにとって不必要な経費となる。 バックアップを
+長期間保持しすぎると、法的リスクが生じる可能性がある。ソースコードや法的
+文書など、実用的な範囲で無期限に保持すべきデータもある。データには
+かけがえのないものもあれば、容易に再生成できるものもあり、その
+ほとんどは両者の間にある。これら相反する要件のバランスを取り、
+バックアップ戦略が常に適切であることを確認するために、定期的に見直しを行う
+必要がある。</p>
+</div></section>
+<section data-pdf-bookmark="Classify Your Data Sources" data-type="sect2"><div class="sect2" id="ch16_classify_your_data_sources">
+<h2>データソースを分類する</h2>
+<p><a data-primary="backup plans" data-secondary="data source catalog" data-type="indexterm" id="id2410"></a><a data-primary="data management" data-secondary="backup plans" data-tertiary="data source catalog" data-type="indexterm" id="id2411"></a> でバックアップを実装する最も単純な方法は、
+「一律」のアプローチを採用することだが、そうするとほぼ必ず、
+一部のデータソースが不適切な頻度で、あるいは不適切な方法でバックアップされてしまうことになる。その対極にあるのが、
+データソースごとに完全にカスタマイズされたバックアップ構成を用意することだ。データソースが少数であれば問題ないが、すぐに管理が困難（あるいは不可能）になってしまう。
+その中間に最適なバランスがあり、それを実現する最善の方法は、
+データソースを異なるグループに分類し、同じグループ内のすべてのデータソースに
+同じバックアップ設定を適用することだ。</p>
+<p>どのバケットを設定すべきかを判断するために、データソースのカタログを作成することを推奨する。このような
+カタログには、コンプライアンス監査など、他にも多くの用途があり、他の理由で既に作成されている場合もある。データ分類（<a data-type="xref" href="#ch16_data_classification">「データ分類」</a>を参照）と一部重複する部分があるため、そこから始めるのが役立つことが多い。 最初に
+バケットを定義し、データセットをそれらに分類しても、最適な分類にはならない可能性がある。より有用なアプローチは、
+類似したデータをまとめてグループ化し、それに適した分類を決定することだ。カタログが
+完成したら、ビジネス要件に基づいて各データソースにラベルを付ける。例としては、
+<em>「ユーザー提供」</em>、「<em>頻繁に更新</em>」、<em>「派生データ</em>」、「<em>法的に機密性の高いデータ」、
+「個人を特定可能なデータ</em>」、「<em>価値の低いデータ</em>」などが挙げられる。（価値の低いデータ？ 本当に？ そう、一部の
+データは他のデータに比べて価値が低い可能性があり、
+バックアップ計画を作成する際にはその点を考慮に入れる価値がある。）その後、
+それらのラベルを使ってデータソースをバケットに分類できる。その結果、
+バケットの数が多くなりすぎた場合は、管理しやすい
+数に抑えるためにバケットを統合する必要があるかもしれない。</p>
+</div></section>
+<section data-pdf-bookmark="Set the Objectives for Each Bucket" data-type="sect2"><div class="sect2" id="ch16_set_the_objectives_for_each_bucket">
+<h2>各バケットの目標を設定する</h2>
+<p><a data-primary="backup plans" data-secondary="setting objectives" data-type="indexterm" id="id2412"></a><a data-primary="data management" data-secondary="backup plans" data-tertiary="setting objectives" data-type="indexterm" id="id2413"></a>バケットができたので、各
+バケットに対して RPO、RTO、RWO を設定する必要がある。これらはバックアップ構成の意図を決定する。例えば、
+以下の 2 つの要件では、まったく異なるバックアップ構成になる：</p>
+<ul>
+<li>
+<p>最大24時間分のデータ損失は許容可能であり、12時間以内に復元できれば
+事業に支障はない。</p>
+</li>
+<li>
+<p>5分を超えるデータ損失は許容できない。これは、リプレイ用に
+10分分のデータをバッファに保持しており、復元を3
+分以内に完了させる必要があるためだ。そうすれば、バッファのコンテンツが
+破棄され始める前に、2分間かけてリプレイを行うことができる。</p>
+</li>
+</ul>
+<p>また、それぞれのシナリオにおけるレスポンス方法も
+大きく異なることは明らかだ。前者では手動でのレスポンスで十分だが、
+後者へのレスポンスは、人間ではデータ損失を防ぐほど迅速に対応できないため、
+ソフトウェアによって開始・実行されなければならない。</p>
+<p>一部のデータはバックアップすべきではないことを念頭に置いておくこと――ビジネス上の価値が低すぎてバックアップの正当性が認められない場合や、データをバックアップするよりも再生成する方が安価な場合などがある――そして、バックアップ対象外のデータについては明確なSLOを定めておくこと。</p>
+</div></section>
+<section class="pagebreak-before less_space" data-pdf-bookmark="Decide on the Backup Configuration for Each Bucket" data-type="sect2"><div class="sect2" id="ch16_decide_on_the_backup_configuration_for_each_bucket">
+<h2>各バケットのバックアップ構成を決定する</h2>
+<p><a data-type="xref" href="#ch16_backups_and_restores">「バックアップと復元」</a>の解説は、<a data-primary="backup plans" data-secondary="configuration" data-type="indexterm" id="id2414"></a><a data-primary="data management" data-secondary="backup plans" data-tertiary="configuration" data-type="indexterm" id="id2415"></a>における
+バックアップ構成の決定指針となる。主な決定事項は以下の通りだ：</p>
+<dl>
+<dt>スナップショットかバックアップか？</dt>
+<dd>
+<p>スナップショットは高速で軽量であり、
+頻繁に取得できるが、すべての失敗から保護できるわけではない。一方、バックアップは
+低速でストレージシステムにかなりの負荷をかけるが、
+さまざまな種類の失敗から保護できる。おそらく両方が必要になるだろう。</p>
+</dd>
+<dt>完全バックアップ、インクリメントバックアップ、それとも差分バックアップか？</dt>
+<dd>
+<p>（ストレージシステムがこれらすべてをサポートしている場合）各オプションの
+トレードオフを比較検討し、ニーズに最も適したものを決定する必要がある。また、PITR
+バックアップも検討すべきだ。</p>
+</dd>
+<dt>スマートか、シンプルか？</dt>
+<dd>
+<p>バックアッププロセスがどのように失敗する可能性があるか、そして
+その失敗のリスクが利点に見合うかどうかを検討する。特に
+、バックアップと実データの両方が同じ問題の影響を受けるような
+相関的な障害が発生する可能性があるかどうかに注意を払う。</p>
+</dd>
+</dl>
+</div></section>
+<section data-pdf-bookmark="Decide How You Will Perform Restore Testing" data-type="sect2"><div class="sect2" id="ch16_decide_how_you_will_perform_restore_testing">
+<h2>復元テストの実施方法を決定する</h2>
+<p><a data-primary="data management" data-secondary="restores, testing" data-type="indexterm" id="id2416"></a><a data-primary="restores, testing" data-startref="rest_tst" data-type="indexterm" id="id2417"></a><a data-primary="testing" data-secondary="restores" data-type="indexterm" id="id2418"></a>ではすでに復元テストについて論じた。ここで改めて指摘しておくと、
+バックアップだけではビジネス価値は生まれない。サービス復旧の一環としての
+復元こそが価値を生み出すのだ。したがって、復元
+テストは不可欠であり、あらゆるバックアップ
+および復旧計画において最優先事項とすべきである。 場合によっては、復元テストを
+実行可能にするために、ストレージ
+システムやアプリケーションの要件が必要になることもある。その際、
+そうした要件を支持する論拠を示し、このテストへの投資の必要性を
+関係者に納得させる必要がある可能性が極めて高い。</p>
+<p>手動による復元テストでも、テストを全く行わないよりはましだ。復元失敗やRTO違反を通知する機能（および
+復元されたサービスが正常に機能し、
+一貫性が保たれていることを自動的に妥当性確認する機能）を備えた自動
+復元テストこそが、ゴールドスタンダードである。</p>
+</div></section>
+<section data-pdf-bookmark="Write the Backup Plan" data-type="sect2"><div class="sect2" id="ch16_write_the_backup_plan">
+<h2>バックアップ計画の作成</h2>
+<p><a data-primary="backup plans" data-secondary="writing" data-type="indexterm" id="bckp_wrt"></a><a data-primary="data management" data-secondary="backup plans" data-tertiary="writing" data-type="indexterm" id="datman_bkpn_wrt"></a>経営陣、法務チーム、エンジニアリング部門の同僚を含むすべてのステークホルダーが、
+バックアップ計画を確認し、理解する機会を持つことは非常に重要だ。計画のあらゆる関連事項、
+特に特定の要素の背景にある推論を文書化することで、誰もが
+その決定を理解できるようになる。さらに、時間の経過とともに状況が
+変化してもビジネスニーズを満たし続けられるよう、計画は
+定期的に更新されなければならない。</p>
+<p>データソースにはバックアップ計画とSLOを明記しておくのが最善であり、
+これによりユーザは何を期待できるかが明確になる。特に、<a data-primary="backup plans" data-secondary="writing" data-startref="bckp_wrt" data-type="indexterm" id="id2419"></a><a data-primary="data management" data-secondary="backup plans" data-startref="datman_bkpn_wrt" data-tertiary="writing" data-type="indexterm" id="id2420"></a> のデータについて、新しいユースケースに対して
+そのSLOが十分であるかどうかを容易に判断できるようにすべきだ。</p>
+</div></section>
+<section data-pdf-bookmark="Implement the Backup Plan" data-type="sect2"><div class="sect2" id="ch16_how_do_i_implement_a_backup_plan">
+<h2>バックアップ計画の実装</h2>
+<p><a data-primary="backup plans" data-secondary="implementing" data-type="indexterm" id="id2421"></a><a data-primary="data management" data-secondary="backup plans" data-tertiary="implementing" data-type="indexterm" id="id2422"></a>のバックアップポリシーが承認されたら、それを
+データソースに適用する必要がある。これは運用環境にとって
+大きな変更となる。ストレージシステムとバックアップシステムの
+リソースを消費するからだ。すべてを一度にバックアップしたくなるかもしれないが、
+バックアップシステムがそれに対応できるほどプロビジョニングされている可能性は低く、
+ストレージシステムへの余分な負荷が障害を引き起こす恐れがある。
+他のデプロイメントと同様に、バックアップをテストし、デプロイメントを段階的に行う方がよい
+（詳細については、<a data-type="xref" href="ch17.html#ch17_change_management">「変更管理」を</a>参照）。通常運用中は、バックアップスケジュールを分散させるべきだ。よくあるアンチパターンとして、すべての
+バックアップを深夜に実行し、バックアップソースまたはバックアップ先にオーバーロードをかけることが挙げられる。</p>
+<p class="fix_tracking">もう 1 つのよくある障害モードは、バックアップの設定の一環としてすべての
+データソースに対して 1 回限りの一括処理を行うものの、新しいデータソースに対する
+バックアップ設定を行わないことだ。これは、新しいデータソースの作成が
+ユーザに委任されている一方で、バックアップの設定を含む標準的な作成プロセスが
+存在しない場合に起こりうる。 同様に、
+ユーザが適切な
+バックアップ戦略を選択できるよう十分なガイダンスがない場合、ユーザは決定を長期間先送りしたり、
+ニーズを満たさない誤った決定を下したりする可能性がある。新しいデータソースに対する
+バックアップの設定やバックアップリソースのプロビジョニングは、
+そのセットアップにおける標準的（あるいは自動的）な手順でなければならない。 多くの
+場合、各データソースを分類するために使用できる
+メタデータを、社内ユーザ（あなた自身を含む）に提供してもらう必要がある。理想的には、
+新しいデータソースを作成するプロセスにこのメタデータが含まれるか、
+バックアップバケットが直接設定されるようにすべきだ。</p>
+</div></section>
+</div></section>
+<section data-pdf-bookmark="Creating a Data Recovery Policy" data-type="sect1"><div class="sect1" id="ch16_data_recovery_policy">
+<h1>データ復旧ポリシーの作成</h1>
+<p><a data-primary="data management" data-secondary="restore policy, creating" data-type="indexterm" id="datman_restpol_creat"></a><a data-primary="restore plans, creating" data-type="indexterm" id="restpln_creat"></a>たとえ万全の予防策を講じていても、いずれは一部のデータを
+復元または回復する必要が生じるだろう。 ソフトウェアのバグによって不正な
+データが書き込まれる場合や、オペレーターがエラーを犯す場合（理想的にはシステムが
+オペレーターのエラーに対して堅牢性を持つべきだが）、あるいはハードウェアの故障によってデータが失われたり破損したりする場合などだ。復元プロセスをテストしていれば、復元は
+正常に機能するはずであり、データ損失事象の大部分においては
+それで十分だろう。復元だけでは不十分な場合は、
+リカバリに移行することになる。 データの復元、データの
+復旧、およびデータ損失を網羅したポリシーを策定しておくべきだ。このポリシーは、こうした事態が発生する
+かなり前に作成し、リーダーシップによる検討と承認を経て、
+ユーザに周知し、彼らがどのような対応を期待すべきかを理解させる必要がある。ユーザの期待値を明確に設定することは極めて重要だ。特定のシナリオではデータが
+失われたと宣言されることをユーザが理解していれば、あなたに奇跡的な対応を期待する場合よりも、
+アプリケーションレベルの安全対策を講じる可能性が高くなる。</p>
+<aside data-type="sidebar" epub:type="sidebar"><div class="sidebar" id="id2423">
+<h1>データ復旧プロセス</h1>
+<p>失敗の発生確率は
+ごくわずかであっても、いずれは失敗は発生するものだ。<em>データ復元とは</em>、
+一般的な運用上のインシデントから回復するために、バックアップから直接
+データを復元する、日常的かつ十分に練られたプロセスを指す。対照的に、<em>データ復旧とは</em>、
+標準的な復元メカニズムが失敗したか、
+不十分であることが判明した場合にのみ、データを救出または
+再構築するために講じられる、特別な対策や再構築の取り組みを指す。 製品にはデータ復旧プロセスを
+あらかじめ整備しておくべきだ。実際に必要になった時に初めて
+そのプロセスを考案するような事態は絶対に避けたいからだ。これは、レプリカを
+削除して再レプリケーションを行うだけの単純なものでもよいし、別のソースから
+データを再構築するツールを使用する場合もある。 時間をかけて復元できる場合もあるが、
+厳しい期限が課される場合もある。例えば、午後11時10分でありながら、
+深夜0時に開始される日次パイプラインのためにデータを
+復元しなければならないといった状況だ。
+データに対して行った分類は、インシデント対応担当者が
+データの重要性、復元の緊急度、そして
+単にデータを喪失したと宣言するのが最善の策かどうかを
+判断するのに役立つ。</p>
+</div></aside>
+<p>Googleの社内Bigtableサービスでは、以下のデータ復旧
+ポリシーを採用している：</p>
+<blockquote>Infra Bigtable<a data-primary="Bigtable (distributed storage system)" data-secondary="data recovery policy" data-type="indexterm" id="id2424"></a>は、データの喪失を宣言する前に、可能な限り
+最大限のデータ復旧を行う。ただし、データの整合性はデータ復旧よりも
+重要であるため、データの整合性を損なうような
+措置は一切講じない。 データ復旧が完了した時点で、
+人間の介入によってユーザのデータが侵害されていないことを
+保証できなければならない。このポリシーに対する
+例外は、Infra Bigtableが一方的に決定することはできず、
+状況に応じて適切な承認が必要となる。具体的には、
+DevまたはSREのVPによる承認、顧客による承認、
+法務部門による承認などである。</blockquote>
+<p>この情報の後には、これがInfra BigtableのSREやDevにとって何を意味し、
+ユーザにとって何を意味するかについて、より詳細な説明が続く。
+人間によるデータの改ざんに関する記述は、この詳細な説明の中で
+さらに詳しく解説されている。 要約すると、当社のソースコードは
+ピアレビューを受けており、ソフトウェアは検証可能な方法で構築・デプロイされているため、
+データの完全性と出所について強力な保証を提供できる。もし
+復旧プロセスにおいて人間が手動でデータを変更した場合、これらの
+保証は失われる。したがって、その決定とトレードオフを行う権限を持つ者による
+承認がない限り、たとえそのデータが失われることになっても、
+手動でのデータ変更を禁止する。</p>
+<p>ポリシーを作成する際に留意すべき点は以下の通りだ：</p>
+<ul>
+<li>
+<p>データを復元するのではなく、修復することは可能か（例：パイプラインを
+再実行する、あるいは修復用に設計された専用ツールを実行するなど）。修復と復元の
+どちらがより適切なレスポンスであるかを判断する上で、SLOは不可欠となる。</p>
+</li>
+<li>
+<p>部分的な復元は可能か？</p>
+</li>
+</ul>
+<ul class="pagebreak-before less_space">
+<li>
+<p>前回のバックアップ以降に書き込まれたデータの損失を
+最小限に抑えることはできるか。例えば、ビットフリップによって
+ファイルの一部が破損した場合、ビットフリップの前後にあるデータを抽出できるか。Googleはファイル内の個々のレコードにチェックサムを付与しており、破損したファイルから破損していないレコードを抽出できるようにしている。</p>
+</li>
+<li>
+<p>データの損失が避けられない場合、どのデータを
+失うかという判断はどのように行われるのか。例えば、
+データベースの一部の行を完全に失うか、データベース全体を
+前回のバックアップ時点までロールバックするかという選択を迫られた場合、誰がその決定を下し、
+適切な判断を下すためにどのような情報が必要となるのか。</p>
+</li>
+<li>
+<p>バックアップの復元には、復元作業中、データソースをオフラインにする要件があるか？
+その停止時間は許容範囲内か？</p>
+</li>
+<li>
+<p>データの復元は、データのセキュリティを維持することよりも
+重要か。例えば、破損の原因を解明するために、エンジニアが
+破損したデータのコンテンツを調査することは許容されるか。</p>
+</li>
+<li>
+<p>法律や契約上の合意に違反することなく、破損のデバッグや修復は可能か。
+例えば、修復のためにデータを誰かのワークステーションに移動させる必要がある場合、
+それはデータの局所性やデータの出所に関する保証に違反するか。</p>
+</li>
+<li>
+<p>いずれ誰かがポリシーを無効化したいと望むことになるだろう。そして一般的に、
+それには正当な理由があるはずだ。例えば、失われるデータの価値が、
+復元にかかる法的費用やその他のコストを上回る場合などだ。誰が
+ポリシーを無効化する権限を持っているのか。データの所有者が
+ポリシーの無効化に同意できるのか、それとも法務部門や
+副社長などの認可が必要なのか。 営業時間外にその承認を与えることができるのは誰か。承認を得る責任は誰にあるのか――データの所有者か、ストレージサービスを運用するチームか、それとも
+まったく別の誰かか。</p>
+</li>
+<li>
+<p>データ復旧の専門家など、外部の支援を依頼することは、
+許容され、実行可能な選択肢か。もしそうである場合、それは事案への
+対応方法に影響を与えるか。例えば、ハードディスク上のデータが上書きされる
+リスクを減らすために、書き込みを最小限に抑えるか。</p>
+</li>
+<li>
+<p>データ復旧ツールは、<a data-primary="data management" data-secondary="restore policy, creating" data-startref="datman_restpol_creat" data-type="indexterm" id="id2425"></a><a data-primary="restore plans, creating" data-startref="restpln_creat" data-type="indexterm" id="id2426"></a>ユーザに対して<em>「できる限りのことはした」</em>と
+正直に伝えられるほど十分に優れているか、それともツールの
+改善が必要か？</p>
+</li>
+</ul>
+</div></section>
+<section data-pdf-bookmark="Conclusion" data-type="sect1"><div class="sect1" id="ch16_conclusion">
+<h1>結論</h1>
+<p>データ管理は、当初期待されるよりもはるかに多くのアーキテクチャ層、
+戦略、そして規律を伴う複雑な分野である。効果的なデータ管理は、単なる技術的なチェックリストにとどまらない。それは、
+最も機密性の高い情報を当社のシステムに託してくれるユーザに対する
+根本的な責任である。 本章で検討したように、この責任は、
+複雑な法的管轄区域への対応から、
+データ要件の階層構造における基礎的な層、すなわち完全性、セキュリティ、可用性、効率性を満たすシステムの設計に至るまで、幅広い範囲に及ぶ。
+これらの要件を設計に組み込むことで、
+是正措置のコストを最小限に抑えることができる。もし誰かがアイルランドからニューヨークへ航海しているなら、
+フロリダに上陸してからではなく、できるだけ早くコースを外れていることに気づきたいはずだ。</p>
+<p>ストレージシステムの選択は、
+それを使用するソフトウェアの実装に大きな影響を及ぼし、ストレージシステムの変更は
+長期かつ費用のかかる作業となる。 ストレージシステムの選択は、
+ビジネス要件に適切である必要があり、成長に対応できるよう
+拡張可能であるか、あるいは拡張可能なシステムへの
+明確で十分なサポートが確保された移行パスを備えている必要がある。ストレージシステムがサポートするバックアップ、レプリケーション、および復旧
+戦略は、評価を行う際に最優先の
+考慮事項でなければならない。</p>
+<p>堅牢な戦略の中核は、その場しのぎの事後対応的な
+措置から、先を見据えた SLO 主導の計画への転換にある。明確なリカバリ
+ポイント目標（RPO）、復旧時間目標（RTO）、および復旧
+ウィンドウ目標（RWO）を定義することで、チームは恣意的な技術的制約ではなく、
+実際のビジネスニーズに沿ったアーキテクチャを設計できる。</p>
+<p>こうしたシステムを設計するには、最適化された「スマート」なバックアップによる
+日常的な効率性と、プレッシャーの高い復元時に必要な
+レジリエンスのあるシンプルさとのバランスをとることが求められる。運用面では、チームは
+日常的な自動復元と、標準的なセーフティネットが機能しなくなった際の
+データ復旧のための特別な技術的対策の両方に備えなければならない。最も
+洗練されたバックアップ計画でさえ、その信頼性は直近のテストが成功した
+時点でのものに過ぎない。</p>
+<p>結局のところ、大規模な環境では失敗の発生は統計的に避けられない。 サイレントなデータ破損、
+オペレーターのミス、あるいは地域規模の壊滅的な
+失敗に直面する場合でも、サービスのレジリエンスは、
+十分に文書化され、リーダーシップの承認を得たデータ復旧戦略にかかっている。データ管理を
+当初からシステム設計の根本的な側面として扱うことで、
+組織は最も貴重な資産を保護し、ユーザの
+信頼を維持し、馬が逃げ出した後に
+厩舎の扉を閉めるような事態に陥らないことを確実にできる。</p>
+</div></section>
+<div data-type="footnotes"><p data-type="footnote" id="id2331"><sup><a href="ch16.html#id2331-marker">1</a></sup> データ侵害のコストに関する分析については、Estefania Vergara CobosおよびSelcen Cakirの <a href="https://oreil.ly/BKF-2"><em>『サイバーインシデントの経済的コストに関するレビュー』</em></a> （世界銀行、2024年）を参照のこと。データ侵害の発生頻度に関する情報については、例えば<a href="https://oreil.ly/VQB9z">Verizonの『データ侵害調査報告書</a>』を参照のこと。</p><p data-type="footnote" id="id2355"><sup><a href="ch16.html#id2355-marker">2</a></sup> AIの導入により、テストデータ（画像や動画を含む）の生成にかかる負担は大幅に軽減された。</p><p data-type="footnote" id="id2357"><sup><a href="ch16.html#id2357-marker">3</a></sup> デロイト・デジタル、<a href="https://oreil.ly/Ookrt">「Milliseconds Make Millions」</a>、2020年。</p><p data-type="footnote" id="id2367"><sup><a href="ch16.html#id2367-marker">4</a></sup> Siying Dong ほか、<a href="https://oreil.ly/iIlsk">「大規模アプリケーション向けキーバリューストアにおける開発優先順位の進化：RocksDBの経験」</a>、<em>第19回USENIXファイル・ストレージ技術会議</em>（2021年）<em>論文集</em>。</p></div></div></section></body></html>

@@ -1,0 +1,43 @@
+[part]
+[[partii]]
+== Sociotechnical Foundations
+
+While the technical tools, automation, and practices of SRE are highly
+visible, their effectiveness relies entirely on the humans who build,
+operate, and organize around them.footnote:[Ranga Ramanujam and Karlene H. Roberts, _Organizing for Reliability_ (Stanford University Press, 2018).] This section explores the people,
+teams, and cultures that make SRE possible, providing a blueprint for
+building and sustaining a healthy SRE organization.
+
+We begin with pass:[<a data-type="xref" data-xrefstyle="chap-num-title" href="#ch04">#ch04</a>]. This chapter emphasizes
+that organizational culture is the foundation of long-term SRE success.
+Drawing on research from DORA and the Westrum organizational typology,
+it explores the elements of a generative, reliability-focused
+culture—such as psychological safety, blamelessness, and a data-driven
+mindset. It also provides practical advice on how to foster behaviors
+that shift organizational culture away from silos and reactive
+firefighting to a healthier state.
+
+A healthy culture requires the right people. In pass:[<a data-type="xref" data-xrefstyle="chap-num-title" href="#ch05">#ch05</a>], we discuss how to attract and retain engineers
+with the T-shaped blend of broad system knowledge and deep technical
+expertise required for SRE. The chapter outlines Google’s approach to
+interviewing, the importance of hands-on training programs to build
+confidence, and how SREs can build long-term careers through continuous
+learning, initiative, and technical leadership.
+
+With the right people in place, they must be organized effectively.
+pass:[<a data-type="xref" data-xrefstyle="chap-num-title" href="#ch06">#ch06</a>], examines how lines of management and
+communication influence a team’s success. It discusses navigating the continuum
+between centralized and decentralized models, the design of individual
+SRE teams (including the balance of managers, tech leads, and program
+managers), and how maturity matrices can assess and guide an
+organization’s operational health as it scales.
+
+Finally, pass:[<a data-type="xref" data-xrefstyle="chap-num-title" href="#ch07">#ch07</a>], details how SRE teams interact with
+their product development partners. The chapter explores how SRE engagement models have evolved beyond a static,
+one-size-fits-all approach to operational support, ranging from embedded SREs to tools- and
+infrastructure-focused teams. It also describes Google’s evolution from a depth-first model focused on supporting a handful of services
+at a time to dynamic, outcome-focused engagements aligned with broader business goals.
+
+Together, these chapters provide the foundational framework for the
+human elements of SRE, setting the stage for the practical, operational
+work of building and maintaining resilient systems.
