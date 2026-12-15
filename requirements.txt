@@ -1,0 +1,4 @@
+Sphinx
+myst-parser
+lxml
+sphinxcontrib.getstart-sphinx

@@ -63,3 +63,11 @@ SREの技術的なツール、自動化、実践は極めて目立ちますが�
 
 
 [^1]: Ranga Ramanujam and Karlene H. Roberts, *Organizing for Reliability* (Stanford University Press, 2018).
+
+
+:::{toctree}
+ch04.md
+ch05.md
+ch06.md
+ch07.md
+:::
