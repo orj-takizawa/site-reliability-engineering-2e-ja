@@ -42,3 +42,8 @@
 <!-- === -->
 この部の内容に加えて、GoogleのSREのWebサイト [*sre.google*](https://sre.google) にも、レジリエンスのある製品を構築するための豊富な資料があります。
 <!-- >>> -->
+
+:::{toctree}
+ch17.md
+ch18.md
+:::
