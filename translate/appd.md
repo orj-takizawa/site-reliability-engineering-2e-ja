@@ -284,7 +284,7 @@
 <!-- === -->
 -   TODO (martym)：AnnotationConsistencyTooEventualのしきい値を引き上げる。
 
--   TODO (jennifer)：増えたチケットの作業量を分析する。
+-   TODO (jennifer)：増えたチケットの作業負荷を分析する。
 
 -   TODO (docbrown)：インスタンス数を通常に戻し、リソースを返す。
 <!-- >>> -->
