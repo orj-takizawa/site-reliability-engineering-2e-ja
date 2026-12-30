@@ -1,0 +1,113 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["Sphinx==9.2.0", "myst-parser==5.2.1", "budoux==0.7.0"]
+# ///
+"""日本語版の PDF を作る。
+
+    pdf/build.py                 # 本全体を pdf/_build/sre2e-ja-<revision>.pdf に作る
+    pdf/build.py ch09 ch10       # 指定した原稿だけを作る（名前の最後に原稿名が付く）
+"""
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+import fonts
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+BUILD = HERE / "_build"
+DOWNLOADED_FONTS = HERE / "_fonts"
+FONTS = [
+    "Harano Aji Mincho", "Harano Aji Gothic", "Libertinus Serif", "Libertinus Sans",
+    "Libertinus Math", "BIZTER", "PlemolJP Console HS",
+]
+
+
+def git(*args: str) -> str:
+    result = subprocess.run(["git", "-C", REPO, *args], capture_output=True, text=True)
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def git_revision() -> str:
+    commit = git("rev-parse", "--short", "HEAD") or "unknown"
+    # 原稿が変更されていれば、コミットの内容と一致しないことを示す
+    changed = "+" if git("status", "--porcelain", "--", "translate") else ""
+    return commit + changed
+
+
+def check_tools() -> None:
+    missing = [tool for tool in ("typst", "pandoc") if not shutil.which(tool)]
+    if missing:
+        sys.exit(f"必要なコマンドがありません: {', '.join(missing)}")
+
+
+def missing_fonts(directory: Path) -> list[str]:
+    listed = subprocess.run(
+        ["typst", "fonts", "--ignore-system-fonts", "--font-path", directory],
+        capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+    return [font for font in FONTS if font not in listed]
+
+
+def find_fonts(given: Path | None) -> Path:
+    """フォントのディレクトリを決める。指定がなければ、配布元から取得したものを使う。"""
+    if given:
+        missing = missing_fonts(given)
+        if missing:
+            sys.exit(f"{given} に必要なフォントがありません: {', '.join(missing)}")
+        return given
+    fonts.ensure(DOWNLOADED_FONTS)
+    return DOWNLOADED_FONTS
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="日本語版の PDF を作る")
+    parser.add_argument("docs", nargs="*", metavar="原稿", help="作る原稿（例: ch09）。省略すると本全体")
+    parser.add_argument("-o", "--output", type=Path, help="出力する PDF")
+    parser.add_argument(
+        "--font-dir", type=Path, default=os.environ.get("SRE_FONT_DIR") or None,
+        help="フォントのディレクトリ。省略すると pdf/_fonts を使い、なければ取得する",
+    )
+    args = parser.parse_args()
+    docs = [Path(doc).stem for doc in args.docs]
+    unknown = [doc for doc in docs if not (REPO / "translate" / f"{doc}.md").is_file()]
+    if unknown:
+        sys.exit(f"translate/ に原稿がありません: {', '.join(unknown)}")
+    check_tools()
+    font_dir = find_fonts(args.font_dir)
+
+    revision = git_revision()
+    name = "-".join(["sre2e-ja", revision, *docs]) + ".pdf"
+    output = (args.output or BUILD / name).resolve()
+    typst_dir = BUILD / "typst"
+    shutil.rmtree(typst_dir, ignore_errors=True)
+
+    from sphinx.cmd.build import build_main
+
+    status = build_main([
+        "-q", "-b", "typst", "-c", str(HERE), "-d", str(BUILD / "doctrees"),
+        *(["-D", f"typst_only={','.join(docs)}"] if docs else []),
+        str(REPO / "translate"), str(typst_dir),
+    ])
+    if status:
+        sys.exit(status)
+    shutil.copyfile(HERE / "book.typ", typst_dir / "book.typ")
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([
+        "typst", "compile", "--root", typst_dir,
+        "--ignore-system-fonts", "--font-path", font_dir,
+        "--input", f"revision={revision}（{date.today():%Y-%m-%d}）",
+        typst_dir / "main.typ", output,
+    ], check=True)
+    print(output)
+
+
+if __name__ == "__main__":
+    main()

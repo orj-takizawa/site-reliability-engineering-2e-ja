@@ -7,4 +7,5 @@
 - ai-translate: ORMが機械翻訳したもの
 - org: 原書のテキスト（ASCIIDOC形式）
 - translate: 上記2つを比較してLLMにブラッシュアップさせたもの
+- pdf: translateからPDFを作るスクリプトとスタイル（[使い方](pdf/README.md)）
 
