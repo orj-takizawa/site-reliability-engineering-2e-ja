@@ -39,7 +39,7 @@
 <!-- === -->
 <!-- AI: *デビッド・フスカは*、Googleのソフトウェアエンジニア兼サイト信頼性エンジニアであり、AIを活用して生産性と信頼性の向上に取り組んでいる。運用面での経歴としては、Google Cloudの重大インシデントに対するサービス横断的なエスカレーション窓口であるGoogle Cloudインシデント対応チームや、Google Mapsでの職務経験がある。デビッドは、Google Cloudの最大手エンタープライズ顧客に対し、SREのベストプラクティスをサービスや運用に統合することについて直接助言を行ってきた。彼は『 https://sre.google/workbook/table-of-contents[_『The Site 信頼性 Workbook』_] および https://sre.google/books/building-secure-reliable-systems[_『Building Secure and Reliable Systems』_]の共著者および寄稿編集者である。カリフォルニアを拠点とするデビッドは、Googleに15年以上在籍し、2つの大陸で、セーリングに最適な場所に戦略的に近い場所で勤務してきた。 -->
 <!-- === -->
-**デビッド・フスカは**、Googleのソフトウェアエンジニア兼サイトリライアビリティエンジニアであり、AIを活用して生産性と信頼性の向上に取り組んでいる。運用面での経歴としては、Google Cloudの重大インシデントに対するサービス横断的なエスカレーション窓口であるGoogle Cloudインシデント対応チームや、Google Mapsでの職務経験がある。デビッドは、Google Cloudの最大手エンタープライズ顧客に対し、SREのベストプラクティスをサービスや運用に統合することについて直接助言を行ってきた。彼は『[*『The Site 信頼性 Workbook』*](https://sre.google/workbook/table-of-contents) および [*『Building Secure and Reliable Systems』*](https://sre.google/books/building-secure-reliable-systems) の共著者および寄稿編集者である。カリフォルニアを拠点とするデビッドは、Googleに15年以上在籍し、2つの大陸で、セーリングに最適な場所に戦略的に近い場所で勤務してきた。
+**デビッド・フスカは**、Googleのソフトウェアエンジニア兼サイトリライアビリティエンジニアであり、AIを活用して生産性と信頼性の向上に取り組んでいる。運用面での経歴としては、Google Cloudの重大インシデントに対するサービス横断的なエスカレーション窓口であるGoogle Cloudインシデント対応チームや、Google Mapsでの職務経験がある。デビッドは、Google Cloudの最大手エンタープライズ顧客に対し、SREのベストプラクティスをサービスや運用に統合することについて直接助言を行ってきた。彼は [*『The Site Reliability Workbook』*](https://sre.google/workbook/table-of-contents) および [*『Building Secure and Reliable Systems』*](https://sre.google/books/building-secure-reliable-systems) の共著者および寄稿編集者である。カリフォルニアを拠点とするデビッドは、Googleに15年以上在籍し、2つの大陸で、セーリングに最適な場所に戦略的に近い場所で勤務してきた。
 <!-- >>> -->
 
 
