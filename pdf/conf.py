@@ -3,11 +3,13 @@
 translate/conf.py を読み込み、PDF に必要な設定だけを足す。
 """
 
+import os
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parent / "translate"
+# build.py --rev は、取り出した原稿の場所を PDF_SOURCE_DIR で渡す
+SOURCE = Path(os.environ.get("PDF_SOURCE_DIR") or HERE.parent / "translate")
 exec(compile((SOURCE / "conf.py").read_text(encoding="utf-8"), SOURCE / "conf.py", "exec"))
 
 sys.path.insert(0, str(HERE))

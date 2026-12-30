@@ -7,13 +7,17 @@
 
     pdf/build.py                 # 本全体を pdf/_build/sre2e-ja-<revision>.pdf に作る
     pdf/build.py ch09 ch10       # 指定した原稿だけを作る（名前の最後に原稿名が付く）
+    pdf/build.py --rev <rev>     # 指定したコミット、タグ、ブランチの原稿で作る
 """
 
 import argparse
+import io
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
 from datetime import date
 from pathlib import Path
 
@@ -39,6 +43,23 @@ def git_revision() -> str:
     # 原稿が変更されていれば、コミットの内容と一致しないことを示す
     changed = "+" if git("status", "--porcelain", "--", "translate") else ""
     return commit + changed
+
+
+def extract_manuscript(rev: str, directory: Path) -> str:
+    """rev の translate/ を directory に取り出し、コミットの短縮形を返す。"""
+    commit = git("rev-parse", "--verify", "--quiet", "--end-of-options", f"{rev}^{{commit}}")
+    if not commit:
+        sys.exit(f"リビジョンが見つかりません: {rev}")
+    archive = subprocess.run(
+        ["git", "-C", REPO, "archive", "--format=tar", commit, "translate"], capture_output=True,
+    )
+    if archive.returncode:
+        sys.exit(f"{rev} から translate/ を取り出せません: {archive.stderr.decode().strip()}")
+    with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
+        tar.extractall(directory, filter="data")
+    if not (directory / "translate" / "conf.py").is_file():
+        sys.exit(f"{rev} には translate/conf.py がないので、PDF を作れません")
+    return git("rev-parse", "--short", commit)
 
 
 def check_tools() -> None:
@@ -74,26 +95,40 @@ def main() -> None:
         "--font-dir", type=Path, default=os.environ.get("SRE_FONT_DIR") or None,
         help="フォントのディレクトリ。省略すると pdf/_fonts を使い、なければ取得する",
     )
+    parser.add_argument(
+        "--rev", help="原稿を取り出すコミット、タグ、ブランチ。省略すると作業ツリーの原稿を使う",
+    )
     args = parser.parse_args()
+    if args.rev is None:
+        build(args, REPO / "translate", BUILD / "doctrees", git_revision())
+        return
+    # 作業ツリーのキャッシュと混ざらないように、doctree も一時ディレクトリに置く
+    with tempfile.TemporaryDirectory(prefix="sre2e-pdf-") as tmp:
+        revision = extract_manuscript(args.rev, Path(tmp))
+        build(args, Path(tmp) / "translate", Path(tmp) / "doctrees", revision)
+
+
+def build(args: argparse.Namespace, source: Path, doctrees: Path, revision: str) -> None:
     docs = [Path(doc).stem for doc in args.docs]
-    unknown = [doc for doc in docs if not (REPO / "translate" / f"{doc}.md").is_file()]
+    unknown = [doc for doc in docs if not (source / f"{doc}.md").is_file()]
     if unknown:
         sys.exit(f"translate/ に原稿がありません: {', '.join(unknown)}")
     check_tools()
     font_dir = find_fonts(args.font_dir)
 
-    revision = git_revision()
     name = "-".join(["sre2e-ja", revision, *docs]) + ".pdf"
     output = (args.output or BUILD / name).resolve()
     typst_dir = BUILD / "typst"
     shutil.rmtree(typst_dir, ignore_errors=True)
 
+    # pdf/conf.py が、原稿と同じリビジョンの conf.py を読む
+    os.environ["PDF_SOURCE_DIR"] = str(source)
     from sphinx.cmd.build import build_main
 
     status = build_main([
-        "-q", "-b", "typst", "-c", str(HERE), "-d", str(BUILD / "doctrees"),
+        "-q", "-b", "typst", "-c", str(HERE), "-d", str(doctrees),
         *(["-D", f"typst_only={','.join(docs)}"] if docs else []),
-        str(REPO / "translate"), str(typst_dir),
+        str(source), str(typst_dir),
     ])
     if status:
         sys.exit(status)
