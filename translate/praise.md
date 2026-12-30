@@ -20,11 +20,9 @@
 <!-- AI: David N. Blank-Edelman、『_Becoming SRE_』の著者、『_Seeking SRE_』の編集者／キュレーター、 SREconの共同創設者 -->
 <!-- AI: ____ -->
 <!-- === -->
-> How do you edit a timeless classic in the field of SRE, or maybe more importantly, why? And how do you do it during a moment of profound change in our world where it feels like anything we write might as well be written using disappearing ink? The short answer is Google, along with the rest of the SRE world, continued to learn after the first edition was published. The SRE Book, 2nd ed., brings us those lessons, including where it works to focus for success with SRE, what we got wrong, and how the past can inform us as we navigate the unevenly distributed future we find ourselves in.
->
-> David N. Blank-Edelman, author of *Becoming SRE*; editor/curator of *Seeking SRE*; and cofounder of SREcon
-
-（日本語訳）
+<!-- > How do you edit a timeless classic in the field of SRE, or maybe more importantly, why? And how do you do it during a moment of profound change in our world where it feels like anything we write might as well be written using disappearing ink? The short answer is Google, along with the rest of the SRE world, continued to learn after the first edition was published. The SRE Book, 2nd ed., brings us those lessons, including where it works to focus for success with SRE, what we got wrong, and how the past can inform us as we navigate the unevenly distributed future we find ourselves in. -->
+<!-- > -->
+<!-- > David N. Blank-Edelman, author of *Becoming SRE*; editor/curator of *Seeking SRE*; and cofounder of SREcon -->
 
 > SRE分野の不朽の名著を、どのように改訂するのか。あるいは、もっと大事なこととして、なぜ改訂するのか。そして、何を書いても消えるインクで書いたのと変わらないように思えるほど世界が大きく変わりつつあるこの時期に、どうやって改訂するのか。手短に答えるなら、Googleは、SREの世界のほかの人々とともに、初版の刊行後も学び続けてきたということだ。SRE本 第2版は、その教訓を私たちに届けてくれる。SREで成功するには何に焦点を当てるとうまくいくのか、私たちは何を間違えたのか、そして、私たちが今いる、均等には行き渡っていない未来を進む上で、過去から何を学べるのか、といった教訓だ。
 >
@@ -49,13 +47,11 @@
 <!-- AI: ターニャ・ライリー、プリンシパルエンジニア、『_The Staff Engineer’s Path_』著者 -->
 <!-- AI: ____ -->
 <!-- === -->
-> It’s been ten years since the first edition of the SRE Book and I have to admit that my copy has drifted to the bookshelf on the far side of my office: useful, certainly, but not one I need to reach from my desk every day. So when I got this new edition, I expected to skim past familiar topics to find some new techniques (presumably about AI). Instead, I found myself reading for hours: there are smart ideas about AI reliability for sure, but new ideas everywhere else as well. The state of the art has come a long way in ten years and it’s all in here.
->
-> This is a deep, thorough, practical guide from authors who have spent their careers getting really good at building and running reliable systems. One for the bookshelf right beside the desk.
->
-> Tanya Reilly, principal engineer; author of *The Staff Engineer’s Path*
-
-（日本語訳）
+<!-- > It’s been ten years since the first edition of the SRE Book and I have to admit that my copy has drifted to the bookshelf on the far side of my office: useful, certainly, but not one I need to reach from my desk every day. So when I got this new edition, I expected to skim past familiar topics to find some new techniques (presumably about AI). Instead, I found myself reading for hours: there are smart ideas about AI reliability for sure, but new ideas everywhere else as well. The state of the art has come a long way in ten years and it’s all in here. -->
+<!-- > -->
+<!-- > This is a deep, thorough, practical guide from authors who have spent their careers getting really good at building and running reliable systems. One for the bookshelf right beside the desk. -->
+<!-- > -->
+<!-- > Tanya Reilly, principal engineer; author of *The Staff Engineer’s Path* -->
 
 > SRE本の初版から10年がたち、正直に言えば、私の手元の1冊はオフィスの奥の本棚へと移っていた。役に立つのは確かだが、毎日机から手を伸ばして取る本ではなくなっていたのだ。だから、この新版を手にしたときは、おなじみの話題は読み飛ばして、新しい手法（おそらくAIに関するもの）をいくつか見つけようと思っていた。ところが、気づけば何時間も読みふけっていた。AIの信頼性についての鋭いアイデアももちろんあるが、それ以外のあらゆるところにも新しいアイデアがある。この10年で最先端は大きく進歩し、そのすべてが本書に詰まっている。
 >
@@ -78,11 +74,9 @@
 <!-- AI: トッド・アンダーウッド（GoogleのAI/ML SRE創設者、Anthropic元信頼性責任者、『_Reliable Machine Learning_』著者） -->
 <!-- AI: ____ -->
 <!-- === -->
-> I’m particularly excited by the way this updated text addresses AI in SRE. This topic usually brings so much hype and exaggeration on one hand and negativity and denial on the other. This book walks through detailed examples of the use of AI in incident management, observability, capacity planning, and obviously software engineering. But most importantly, it directly tackles the twin questions of what SRE needs to do to manage AI systems and what AI can do to transform our work in SRE. This is a must-get second edition of a must-have work.
->
-> Todd Underwood, founder of AI/ML SRE at Google; former head of reliability at Anthropic; author of *Reliable Machine Learning*
-
-（日本語訳）
+<!-- > I’m particularly excited by the way this updated text addresses AI in SRE. This topic usually brings so much hype and exaggeration on one hand and negativity and denial on the other. This book walks through detailed examples of the use of AI in incident management, observability, capacity planning, and obviously software engineering. But most importantly, it directly tackles the twin questions of what SRE needs to do to manage AI systems and what AI can do to transform our work in SRE. This is a must-get second edition of a must-have work. -->
+<!-- > -->
+<!-- > Todd Underwood, founder of AI/ML SRE at Google; former head of reliability at Anthropic; author of *Reliable Machine Learning* -->
 
 > 改訂された本書が、SREにおけるAIをどう扱っているかに、私は特にわくわくしている。この話題は、たいてい一方では過剰な宣伝と誇張を、もう一方では否定と拒絶を大量に生む。本書は、インシデント管理、オブザーバビリティ、キャパシティプランニング、そしてもちろんソフトウェアエンジニアリングにおけるAIの活用の詳しい例を、丁寧に説明している。しかし何より大事なのは、AIシステムを管理するためにSREは何をする必要があるのか、そしてAIはSREの仕事をどう変えられるのか、という対になる2つの問いに、正面から取り組んでいることだ。必携の書の、必ず手に入れるべき第2版である。
 >
@@ -103,11 +97,9 @@
 <!-- AI: ノア・ギフト、Pragmatic AI Labs創設者 -->
 <!-- AI: ____ -->
 <!-- === -->
-> In the era of agentic coding, the hard question is no longer “Can we build it?” but “Does it work?”—and there is no better guide to answering that at scale. Worth its weight in gold for any team putting AI-generated systems into production.
->
-> Noah Gift, founder of Pragmatic AI Labs
-
-（日本語訳）
+<!-- > In the era of agentic coding, the hard question is no longer “Can we build it?” but “Does it work?”—and there is no better guide to answering that at scale. Worth its weight in gold for any team putting AI-generated systems into production. -->
+<!-- > -->
+<!-- > Noah Gift, founder of Pragmatic AI Labs -->
 
 > エージェント型コーディングの時代において、難しい問いはもはや「構築できるか？」ではなく「機能するか？」だ。そして、その問いに大規模に答えるためのガイドとして、本書に勝るものはない。AIが生成したシステムを本番環境に投入するすべてのチームにとって、千金の価値がある。
 >
@@ -128,11 +120,9 @@
 <!-- AI: リピ・ディーパクシ・パトナイク、Uberのソフトウェア開発エンジニア -->
 <!-- AI: ____ -->
 <!-- === -->
-> An exceptionally comprehensive and forward-looking guide to SRE, this book combines foundational principles with practical, technically rigorous guidance for modern production environments. The authors do an outstanding job of connecting reliability engineering with organizational culture, resilience, automation, and the rapidly evolving role of AI, making this a valuable resource for both practitioners and leaders.
->
-> Lipi Deepaakshi Patnaik, software development engineer at Uber
-
-（日本語訳）
+<!-- > An exceptionally comprehensive and forward-looking guide to SRE, this book combines foundational principles with practical, technically rigorous guidance for modern production environments. The authors do an outstanding job of connecting reliability engineering with organizational culture, resilience, automation, and the rapidly evolving role of AI, making this a valuable resource for both practitioners and leaders. -->
+<!-- > -->
+<!-- > Lipi Deepaakshi Patnaik, software development engineer at Uber -->
 
 > 本書は、SREについてのきわめて包括的で先を見据えたガイドであり、基礎となる原則と、現代の本番環境に向けた実践的で技術的に厳密な指針とを兼ね備えている。著者たちは、信頼性エンジニアリングを、組織文化、弾力性、自動化、そして急速に進化するAIの役割と見事に結び付けており、本書を実践者にとってもリーダーにとっても価値ある情報源にしている。
 >
@@ -153,11 +143,9 @@
 <!-- AI: ジョン・オコナー、シティバンク、可観測性部門、シニアSRE -->
 <!-- AI: ____ -->
 <!-- === -->
-> *Site Reliability Engineering*, 2nd ed., is the definitive book in the SRE industry, building on Google’s original work that helped establish SRE as a discipline. The authors—Betsy Beyer, Chris Jones, Christof Leng, David Huska, Jennifer Petoff, and Niall Richard Murphy—bring exceptional real-world Google SRE experience, making this particularly valuable for anyone working at a senior or leadership level in reliability engineering.
->
-> John O’Connor, senior SRE, Observability, at Citi Bank
-
-（日本語訳）
+<!-- > *Site Reliability Engineering*, 2nd ed., is the definitive book in the SRE industry, building on Google’s original work that helped establish SRE as a discipline. The authors—Betsy Beyer, Chris Jones, Christof Leng, David Huska, Jennifer Petoff, and Niall Richard Murphy—bring exceptional real-world Google SRE experience, making this particularly valuable for anyone working at a senior or leadership level in reliability engineering. -->
+<!-- > -->
+<!-- > John O’Connor, senior SRE, Observability, at Citi Bank -->
 
 > 『Site Reliability Engineering』第2版は、SREを1つの分野として確立するのに貢献したGoogleの最初の著作の上に立つ、SRE業界の決定版である。著者のBetsy Beyer、Chris Jones、Christof Leng、David Huska、Jennifer Petoff、Niall Richard Murphyは、GoogleのSREとしての卓越した実地の経験を持ち寄っており、本書は、信頼性エンジニアリングの分野でシニアやリーダーの立場で働くすべての人にとって、特に価値のあるものになっている。
 >
@@ -178,11 +166,9 @@
 <!-- AI: リズ・フォン＝ジョーンズ、Honeycomb テクニカルフェロー、『_可観測性 Engineering_』共著者 -->
 <!-- AI: ____ -->
 <!-- === -->
-> A comprehensive and essential guide to modern Site Reliability Engineering in an era of rapid changes to how engineering teams work and manage systems in production.
->
-> Liz Fong-Jones, technical fellow at Honeycomb; coauthor of *Observability Engineering*
-
-（日本語訳）
+<!-- > A comprehensive and essential guide to modern Site Reliability Engineering in an era of rapid changes to how engineering teams work and manage systems in production. -->
+<!-- > -->
+<!-- > Liz Fong-Jones, technical fellow at Honeycomb; coauthor of *Observability Engineering* -->
 
 > エンジニアリングチームの働き方と、本番環境のシステムの管理のしかたが急速に変わりつつある時代に向けた、現代のサイトリライアビリティエンジニアリングについての包括的で欠かせないガイドだ。
 >
@@ -203,11 +189,9 @@
 <!-- AI: 自動車業界で働くAIエンジニア -->
 <!-- AI: ____ -->
 <!-- === -->
-> *Site Reliability Engineering*, 2nd ed., is an indispensable guide to building resilient systems in an era of accelerating complexity and AI. Its authors unite hard-won operational wisdom with a deeply human understanding of culture, risk, and learning—essential reading for anyone entrusted with systems that must earn and retain users’ trust.
->
-> AI engineer working in automotive industry
-
-（日本語訳）
+<!-- > *Site Reliability Engineering*, 2nd ed., is an indispensable guide to building resilient systems in an era of accelerating complexity and AI. Its authors unite hard-won operational wisdom with a deeply human understanding of culture, risk, and learning—essential reading for anyone entrusted with systems that must earn and retain users’ trust. -->
+<!-- > -->
+<!-- > AI engineer working in automotive industry -->
 
 > 『Site Reliability Engineering』第2版は、複雑さとAIが加速する時代に、弾力性のあるシステムを構築するための欠かせないガイドである。著者たちは、苦労して得た運用の知恵と、文化、リスク、学びについての深く人間的な理解とを融合させている。ユーザーの信頼を勝ち取り、保ち続けなければならないシステムを任されているすべての人にとって、必読の書だ。
 >
@@ -228,11 +212,9 @@
 <!-- AI: ヘスス・クリメント、Mercadona TechのSRE -->
 <!-- AI: ____ -->
 <!-- === -->
-> A must read for anyone running large scale services … or any scale, really. The new AI material provides a great introduction on how your SRE team can use it to support your organization.
->
-> Jesus Climent, SRE at Mercadona Tech
-
-（日本語訳）
+<!-- > A must read for anyone running large scale services … or any scale, really. The new AI material provides a great introduction on how your SRE team can use it to support your organization. -->
+<!-- > -->
+<!-- > Jesus Climent, SRE at Mercadona Tech -->
 
 > 大規模なサービスを運用するすべての人にとって必読の書だ……いや、実のところ、どんな規模でもそうだ。新しく加わったAIの内容は、SREチームがAIを使って組織を支える方法への、すばらしい入門になっている。
 >
@@ -253,11 +235,9 @@
 <!-- AI: シルヴァン・カラッシュ、Rootly AI Labs責任者 -->
 <!-- AI: ____ -->
 <!-- === -->
-> Software is transitioning from deterministic to AI-driven systems where traditional reliability playbooks no longer apply. This book provides the actionable framework engineering leaders need to build and maintain reliability in the AI era.
->
-> Sylvain Kalache, head of AI Labs, Rootly
-
-（日本語訳）
+<!-- > Software is transitioning from deterministic to AI-driven systems where traditional reliability playbooks no longer apply. This book provides the actionable framework engineering leaders need to build and maintain reliability in the AI era. -->
+<!-- > -->
+<!-- > Sylvain Kalache, head of AI Labs, Rootly -->
 
 > ソフトウェアは、決定論的なシステムから、従来の信頼性の手順書がもはや通用しないAI駆動のシステムへと移りつつある。本書は、エンジニアリングリーダーがAI時代に信頼性を築き、維持するために必要な、実行可能なフレームワークを提供している。
 >
@@ -278,11 +258,9 @@
 <!-- AI: クリス・デヴァース、ソフトウェア・ツールスミス -->
 <!-- AI: ____ -->
 <!-- === -->
-> A decade ago, *Site Reliability Engineering* quickly became the definitive guide for teams tasked with building and maintaining reliable services at global scale. This edition updates that guidance for the AI era, where some aspects of the work are easier, and some are much more challenging. I expect it to be just as essential to practitioners in the years ahead.
->
-> Chris Devers, software toolsmith
-
-（日本語訳）
+<!-- > A decade ago, *Site Reliability Engineering* quickly became the definitive guide for teams tasked with building and maintaining reliable services at global scale. This edition updates that guidance for the AI era, where some aspects of the work are easier, and some are much more challenging. I expect it to be just as essential to practitioners in the years ahead. -->
+<!-- > -->
+<!-- > Chris Devers, software toolsmith -->
 
 > 10年前、『SRE サイトリライアビリティエンジニアリング』は、信頼性の高いサービスをグローバルな規模で構築し維持する役目を負ったチームにとって、たちまち決定版のガイドになった。今回の版は、その指針をAI時代に向けて更新している。AI時代には、仕事の一部は容易になり、一部ははるかに難しくなっている。これからの数年も、本書は実践者にとって同じように欠かせないものになるだろう。
 >
@@ -303,11 +281,9 @@
 <!-- AI: ローラ・ノーラン、シニア・スタッフ・ソフトウェアエンジニアリング -->
 <!-- AI: ____ -->
 <!-- === -->
-> Having contributed to the original *Site Reliability Engineering* book and spent the years since applying these ideas in industry, I’m delighted to see a second edition that engages seriously with how SRE has evolved in practice. It tackles challenges that matter enormously outside Google—from different models of SRE engagement to the cultural and organizational foundations needed to make reliability engineering work. I’m particularly excited to see Google spearheading the application of STPA to software and operational reliability, bringing systems-safety thinking to a much wider engineering audience. This is not simply an update to a foundational text; it reflects a field that has matured, diversified, and learned from a decade of real-world experience.
->
-> Laura Nolan, senior staff software engineer
-
-（日本語訳）
+<!-- > Having contributed to the original *Site Reliability Engineering* book and spent the years since applying these ideas in industry, I’m delighted to see a second edition that engages seriously with how SRE has evolved in practice. It tackles challenges that matter enormously outside Google—from different models of SRE engagement to the cultural and organizational foundations needed to make reliability engineering work. I’m particularly excited to see Google spearheading the application of STPA to software and operational reliability, bringing systems-safety thinking to a much wider engineering audience. This is not simply an update to a foundational text; it reflects a field that has matured, diversified, and learned from a decade of real-world experience. -->
+<!-- > -->
+<!-- > Laura Nolan, senior staff software engineer -->
 
 > 初版の『SRE サイトリライアビリティエンジニアリング』の執筆に加わり、それ以来、業界でこれらの考え方を応用してきた者として、SREが実践の中でどう進化してきたかに真剣に向き合った第2版を目にできて、とてもうれしい。本書は、SREのさまざまなエンゲージメントモデルから、信頼性エンジニアリングを機能させるのに必要な文化と組織の基盤まで、Googleの外で非常に重要な課題に取り組んでいる。特に、GoogleがSTPAをソフトウェアと運用の信頼性に応用する先頭に立ち、システム安全の考え方をはるかに幅広いエンジニアに届けていることに、とてもわくわくしている。これは、基礎となる本の単なる改訂ではない。成熟し、多様化し、10年にわたる現実の経験から学んできた分野の姿を映し出している。
 >
@@ -328,11 +304,9 @@
 <!-- AI: アンドレア・スパダッチーニ、Microsoft SRE担当プリンシパル・ソフトウェアエンジニアリング担当 -->
 <!-- AI: ____ -->
 <!-- === -->
-> This is the clearest and most complete account of how the SRE discipline is evolving in response to the many changes of the past decade, from infrastructure trends to how AI shapes and is shaped by all factors that influence reliability. I recommend it to engineers who build and operate reliable systems, and to the leaders who need to understand what that work actually involves.
->
-> Andrea Spadaccini, principal software engineer, SRE at Microsoft
-
-（日本語訳）
+<!-- > This is the clearest and most complete account of how the SRE discipline is evolving in response to the many changes of the past decade, from infrastructure trends to how AI shapes and is shaped by all factors that influence reliability. I recommend it to engineers who build and operate reliable systems, and to the leaders who need to understand what that work actually involves. -->
+<!-- > -->
+<!-- > Andrea Spadaccini, principal software engineer, SRE at Microsoft -->
 
 > 本書は、過去10年の多くの変化に応じてSREという分野がどう進化しているかを、インフラストラクチャのトレンドから、信頼性に影響するあらゆる要因をAIがどう形づくり、またそれらにどう形づくられるかまで、最も明快かつ完全に説明したものだ。信頼性の高いシステムを構築し運用するエンジニアと、その仕事に実際に何が伴うのかを理解する必要があるリーダーに、本書を勧める。
 >
