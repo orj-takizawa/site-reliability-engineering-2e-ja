@@ -1,13 +1,14 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["Sphinx==9.2.0", "myst-parser==5.2.1", "budoux==0.7.0"]
+# dependencies = ["Sphinx==9.2.0", "myst-parser==5.2.1", "budoux==0.7.0", "PyMuPDF==2.3"]
 # ///
 """日本語版の PDF を作る。
 
     pdf/build.py                 # 本全体を pdf/_build/sre2e-ja-<revision>.pdf に作る
     pdf/build.py ch09 ch10       # 指定した原稿だけを作る（名前の最後に原稿名が付く）
     pdf/build.py --rev <rev>     # 指定したコミット、タグ、ブランチの原稿で作る
+    pdf/build.py --check         # 作った PDF に、本文の抜けや崩れがないかも調べる
 """
 
 import argparse
@@ -98,6 +99,10 @@ def main() -> None:
     parser.add_argument(
         "--rev", help="原稿を取り出すコミット、タグ、ブランチ。省略すると作業ツリーの原稿を使う",
     )
+    parser.add_argument(
+        "--check", action="store_true",
+        help="作った PDF を原稿と照合し、本文の抜けや、版面からのはみ出しなどがあれば失敗にする",
+    )
     args = parser.parse_args()
     if args.rev is None:
         build(args, REPO / "translate", BUILD / "doctrees", git_revision())
@@ -142,6 +147,17 @@ def build(args: argparse.Namespace, source: Path, doctrees: Path, revision: str)
         typst_dir / "main.typ", output,
     ], check=True)
     print(output)
+    if args.check:
+        run_check(output, typst_dir, doctrees)
+
+
+def run_check(output: Path, typst_dir: Path, doctrees: Path) -> None:
+    from check import check
+
+    problems, summary = check(output, typst_dir, doctrees)
+    if problems:
+        sys.exit("\n".join([*problems, f"検査: {len(problems)}件の問題があります（{summary}）"]))
+    print(f"検査: 問題ありません（{summary}）")
 
 
 if __name__ == "__main__":
