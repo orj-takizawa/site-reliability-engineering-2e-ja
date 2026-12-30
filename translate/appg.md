@@ -119,4 +119,4 @@ MLが特に効果的だと分かった分野の1つが、アラート後の異�
 <!-- >>> -->
 
 
-[^1]: Wilsonの区間スコアについては、囲み記事 [「二項検定の利用」](ch08.html#ch08_using_binomial_testing) で説明しています。
+[^1]: Wilsonスコア区間については、囲み記事 [「二項検定の利用」](ch08.html#ch08_using_binomial_testing) で説明しています。
