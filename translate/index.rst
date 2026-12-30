@@ -51,4 +51,5 @@ documentation for details.
    .. toctree::
       :maxdepth: 2
 
+      colophon01.md
       colo.md
