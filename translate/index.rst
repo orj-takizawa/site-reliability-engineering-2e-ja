@@ -14,7 +14,6 @@ documentation for details.
 .. cssclass:: prefeace
 
    .. toctree::
-      :nonumbered:
       :maxdepth: 2
 
       praise.md
@@ -50,7 +49,6 @@ documentation for details.
 .. cssclass:: postface
 
    .. toctree::
-      :nonumbered:
       :maxdepth: 2
 
       colo.md
