@@ -5,10 +5,10 @@
 # ///
 """日本語版の PDF を作る。
 
-    pdf/build.py                 # 本全体を pdf/_build/sre2e-ja-<revision>.pdf に作る
-    pdf/build.py ch09 ch10       # 指定した原稿だけを作る（名前の最後に原稿名が付く）
-    pdf/build.py --rev <rev>     # 指定したコミット、タグ、ブランチの原稿で作る
-    pdf/build.py --check         # 作った PDF に、本文の抜けや崩れがないかも調べる
+    tools/pdf/build.py                 # 本全体を tools/pdf/_build/sre2e-ja-<revision>.pdf に作る
+    tools/pdf/build.py ch09 ch10       # 指定した原稿だけを作る（名前の最後に原稿名が付く）
+    tools/pdf/build.py --rev <rev>     # 指定したコミット、タグ、ブランチの原稿で作る
+    tools/pdf/build.py --check         # 作った PDF に、本文の抜けや崩れがないかも調べる
 """
 
 import argparse
@@ -25,7 +25,7 @@ from pathlib import Path
 import fonts
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parent
+REPO = HERE.parents[1]
 BUILD = HERE / "_build"
 DOWNLOADED_FONTS = HERE / "_fonts"
 FONTS = [
@@ -94,7 +94,7 @@ def main() -> None:
     parser.add_argument("-o", "--output", type=Path, help="出力する PDF")
     parser.add_argument(
         "--font-dir", type=Path, default=os.environ.get("SRE_FONT_DIR") or None,
-        help="フォントのディレクトリ。省略すると pdf/_fonts を使い、なければ取得する",
+        help="フォントのディレクトリ。省略すると tools/pdf/_fonts を使い、なければ取得する",
     )
     parser.add_argument(
         "--rev", help="原稿を取り出すコミット、タグ、ブランチ。省略すると作業ツリーの原稿を使う",
@@ -126,7 +126,7 @@ def build(args: argparse.Namespace, source: Path, doctrees: Path, revision: str)
     typst_dir = BUILD / "typst"
     shutil.rmtree(typst_dir, ignore_errors=True)
 
-    # pdf/conf.py が、原稿と同じリビジョンの conf.py を読む
+    # tools/pdf/conf.py が、原稿と同じリビジョンの conf.py を読む
     os.environ["PDF_SOURCE_DIR"] = str(source)
     from sphinx.cmd.build import build_main
 

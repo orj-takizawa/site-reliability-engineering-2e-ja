@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # build.py --rev は、取り出した原稿の場所を PDF_SOURCE_DIR で渡す
-SOURCE = Path(os.environ.get("PDF_SOURCE_DIR") or HERE.parent / "translate")
+SOURCE = Path(os.environ.get("PDF_SOURCE_DIR") or HERE.parents[1] / "translate")
 exec(compile((SOURCE / "conf.py").read_text(encoding="utf-8"), SOURCE / "conf.py", "exec"))
 
 sys.path.insert(0, str(HERE))

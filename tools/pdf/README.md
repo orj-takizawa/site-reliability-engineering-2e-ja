@@ -8,7 +8,7 @@
 
 動作を確認したバージョンは、Typst 0.15.1 と Pandoc 3.11 です。Sphinx などの Python のパッケージは、`build.py` の実行時に uv が用意します。
 
-フォントは、最初の実行時に公式の配布元から `pdf/_fonts/` に取得し（約44MB）、次からはそれを使います。別のディレクトリにあるものを使う場合は、`--font-dir` か環境変数 `SRE_FONT_DIR` で指定します。指定したディレクトリに足りないフォントがあれば止まります。
+フォントは、最初の実行時に公式の配布元から `tools/pdf/_fonts/` に取得し（約44MB）、次からはそれを使います。別のディレクトリにあるものを使う場合は、`--font-dir` か環境変数 `SRE_FONT_DIR` で指定します。指定したディレクトリに足りないフォントがあれば止まります。
 
 取得するフォントの版と SHA-256 は `fonts.py` で固定しています。どれも SIL Open Font License で公開されているものです。OS に入っているフォントは使いません。
 
@@ -23,21 +23,21 @@
 ## 使い方
 
 ```bash
-pdf/build.py              # 本全体を pdf/_build/sre2e-ja-<revision>.pdf に作る（20秒前後）
-pdf/build.py ch09 appf    # 指定した原稿だけを作る（数秒）
-pdf/build.py -o out.pdf   # 出力先を変える
-pdf/build.py --rev main   # 指定したリビジョンの原稿で作る
-pdf/build.py --check      # 作った PDF の検査もする（数秒長くかかる）
+tools/pdf/build.py              # 本全体を tools/pdf/_build/sre2e-ja-<revision>.pdf に作る（20秒前後）
+tools/pdf/build.py ch09 appf    # 指定した原稿だけを作る（数秒）
+tools/pdf/build.py -o out.pdf   # 出力先を変える
+tools/pdf/build.py --rev main   # 指定したリビジョンの原稿で作る
+tools/pdf/build.py --check      # 作った PDF の検査もする（数秒長くかかる）
 ```
 
 `<revision>` は Git のリビジョン（短縮形）です。扉の下にも、同じリビジョンが日付とともに入ります。コミットしていない変更が `translate/` にあると、`sre2e-ja-d967182+.pdf` のように後ろに `+` が付きます。
 
 一部の原稿だけを作るときは、`sre2e-ja-<revision>-ch09-appf.pdf` のように原稿名が続きます。扉と目次を省き、範囲の外へのリンクを張りません。
 
-`--rev` には、コミット、タグ、ブランチを指定します。`translate/` をそのリビジョンから一時ディレクトリに取り出して組むので、作業ツリーは変わらず、コミットしていない変更も入りません。スタイルや変換の処理は、作業ツリーの `pdf/` のものを使います。リモートの最新の原稿で作るときは、先に `git fetch` をしてください。
+`--rev` には、コミット、タグ、ブランチを指定します。`translate/` をそのリビジョンから一時ディレクトリに取り出して組むので、作業ツリーは変わらず、コミットしていない変更も入りません。スタイルや変換の処理は、作業ツリーの `tools/pdf/` のものを使います。リモートの最新の原稿で作るときは、先に `git fetch` をしてください。
 
 ```bash
-git fetch origin && pdf/build.py --rev origin/main
+git fetch origin && tools/pdf/build.py --rev origin/main
 ```
 
 ## 検査
